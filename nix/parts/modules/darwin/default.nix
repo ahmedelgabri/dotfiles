@@ -163,7 +163,7 @@ let
 
           universalaccess = {
             reduceMotion = true;
-            reduceTransparency = true;
+            reduceTransparency = false;
           };
 
           # Extra config not directly supported by nix-darwin
