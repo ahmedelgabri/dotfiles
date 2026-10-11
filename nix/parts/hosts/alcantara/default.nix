@@ -1,20 +1,11 @@
 { inputs, ... }:
 let
   hostConfiguration =
-    {
-      pkgs,
-      ...
-    }:
+    { ... }:
     {
       networking = rec {
         hostName = "alcantara";
         computerName = hostName;
-      };
-
-      my.user = {
-        packages = with pkgs; [
-          llm-agents.amp
-        ];
       };
 
       homebrew = {

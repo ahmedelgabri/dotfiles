@@ -22,9 +22,8 @@ let
           llm-agents.claude-code
           llm-agents.codex
           llm-agents.pi
+          llm-agents.antigravity-cli
           llm-agents.qmd
-          llm-agents.agent-browser
-          llama-cpp
           ccpeek
         ];
       };
@@ -299,7 +298,10 @@ let
       {
         imports = [ module.commonModule ];
         config = {
-          homebrew.casks = [ "claude" ];
+          homebrew.casks = [
+            "claude"
+            "pi-roam"
+          ];
         };
       };
 
