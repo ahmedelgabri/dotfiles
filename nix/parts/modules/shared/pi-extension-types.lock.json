@@ -4,44 +4,44 @@
     "version": "0.129.0"
   },
   "@earendil-works/pi-agent-core": {
-    "hash": "sha256-QSJbBfdGsR8HbDSjVtWtmR+MCYfw96RYfxFuvsMY89I=",
-    "version": "1.10.0"
+    "hash": "sha256-yeEBpppQRqZoV6vjfZ+RdtVrq5C0fEdPN/h3ekKbftQ=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-ai": {
-    "hash": "sha256-9CBEAIPUAZ6VfrqoytZ9gYc8ZmIy8Ii5vE3UrlWNfBE=",
-    "version": "1.10.0"
+    "hash": "sha256-sczS9723h+2NfuclXnNUppH5oKYQit28ZjfvdRRT7gE=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-codemode": {
-    "hash": "sha256-+2iwibSVuuJUjPyia6tM5rFHCGkvOKPTPsGi3rmKU5U=",
-    "version": "1.10.0"
+    "hash": "sha256-1O6f6ZY6qZstGaex2hfKaBoiRcyOl5Hbi0sbIWW54t0=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-coding-agent": {
-    "hash": "sha256-qLbw4FqjDYagEVH66hpVcbiUeD+0wq78GBAFoRnyp/Q=",
-    "version": "1.10.0"
+    "hash": "sha256-qNamhK9MZ0Ta/BKnKljoWqGIU09U3uTbA6J346niY44=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-mcp": {
-    "hash": "sha256-zIuZNeIdfISNISN5+2hyf2JqpweN/J/gl2vviNjRGRo=",
-    "version": "1.10.0"
+    "hash": "sha256-xLBS99gwr7CRlSsk4b+Ios4oNR0tqqt9NTjGJU2yMN0=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-schema": {
-    "hash": "sha256-3tdyCiwo5rUe/pt1M/Xt+9/ttkNFm5IsPRT6yMVU+dg=",
-    "version": "1.10.0"
+    "hash": "sha256-BX8BLZJhdFGnfHV/vA73Y5vDIvf4ELjFTHPZYwPTU7A=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-telemetry": {
-    "hash": "sha256-+ZJRum/sSGIJEFRnkH2uQwh+4sfLNou6T7kRFJ4Oiu0=",
-    "version": "1.10.0"
+    "hash": "sha256-p3W6l8QiM/pFoP9RPrU6LSz5mGAOXrLWL7OZiR21D1A=",
+    "version": "1.11.0"
   },
   "@earendil-works/pi-tui": {
-    "hash": "sha256-5rjqUPv6GtOsH9YgvvgGfa/nVCN2ZHQ+FAIZiKfliTo=",
-    "version": "1.10.0"
+    "hash": "sha256-7Q89ehB/fnL2dkmVP8mUDukFwTZj16tp3kIiQMHQSdM=",
+    "version": "1.11.0"
   },
   "@google/genai": {
     "hash": "sha256-65zutVoyNltZbjwKpu0MkXBKEHzZB+5JnjXEjsU26bk=",
     "version": "3.6.1"
   },
   "@modelcontextprotocol/sdk": {
-    "hash": "sha256-uNUlU6S3k3wP2b5gxAE68/RsmkHF3d45t90GcuT+Ge8=",
-    "version": "1.32.2"
+    "hash": "sha256-BQSxpequDx4p2ujiFUBj+529zcgRj3NlBtUoAuKCARo=",
+    "version": "1.32.3"
   },
   "@silvia-odwyer/photon-node": {
     "hash": "sha256-WiMBXBzSw448SS3ZaSmYUke5L1LS/w+5SNKe3KUrxQo=",
@@ -128,8 +128,8 @@
     "version": "8.9.0"
   },
   "ws": {
-    "hash": "sha256-6ZPu4WF6Uq+ze7KN6Ge/8j2Lhs3nZYLYmbQ7Olc9gOM=",
-    "version": "8.23.3"
+    "hash": "sha256-WZkPi0sxCaetPOAHlr9b/FmofiiX6dEEt5ngUXM5rHY=",
+    "version": "8.23.4"
   },
   "zod": {
     "hash": "sha256-hO/RVb7ZMnAobnk/yVG+JwtTbL1bDusRHw+jlnIB1pg=",
