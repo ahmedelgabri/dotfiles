@@ -554,19 +554,11 @@ highlight('WinBarNC', { link = 'WinBar' })
 
 -- Render Markdown
 highlight('RenderMarkdownCode', { bg = colors.bg_very_subtle })
-highlight('RenderMarkdownH1Bg', { bg = nil })
-highlight('RenderMarkdownH2Bg', { bg = nil })
-highlight('RenderMarkdownH3Bg', { bg = nil })
-highlight('RenderMarkdownH4Bg', { bg = nil })
-highlight('RenderMarkdownH5Bg', { bg = nil })
-highlight('RenderMarkdownH6Bg', { bg = nil })
-
-highlight('RenderMarkdownH1Bg_border', { link = 'RenderMarkdownH1Bg' })
-highlight('RenderMarkdownH2Bg_border', { link = 'RenderMarkdownH2Bg' })
-highlight('RenderMarkdownH3Bg_border', { link = 'RenderMarkdownH3Bg' })
-highlight('RenderMarkdownH4Bg_border', { link = 'RenderMarkdownH4Bg' })
-highlight('RenderMarkdownH5Bg_border', { link = 'RenderMarkdownH5Bg' })
-highlight('RenderMarkdownH6Bg_border', { link = 'RenderMarkdownH6Bg' })
+for level = 1, 6 do
+	local group = 'RenderMarkdownH' .. level .. 'Bg'
+	highlight(group, { fg = colors.yellow, bg = colors.diff_change_bg })
+	highlight(group .. '_border', { link = group })
+end
 
 -- Snacks
 highlight('SnacksIndent', { link = 'Comment' })
