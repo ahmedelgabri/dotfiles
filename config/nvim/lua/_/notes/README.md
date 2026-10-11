@@ -31,7 +31,6 @@ Related files outside this directory:
 | `config/zk/templates/`                          | Holds the note content templates that `zk` uses for notes from the CLI and from Neovim.                        |
 | `nix/parts/modules/shared/zk.nix`               | Installs `zk` and links the `zk` config and templates.                                                         |
 | `nix/parts/modules/shared/vim.nix`              | Installs `markdown-oxide` and other Neovim tools.                                                              |
-| `nix/pkgs/markdown-oxide-follow-symlinks.patch` | Makes `markdown-oxide` index notes in symlinked folders. `nix/parts/outputs/overlays.nix` applies it.          |
 | `nix/pkgs/zk-follow-symlinks.patch`             | Makes `zk index` index notes in symlinked folders. `nix/parts/outputs/overlays.nix` applies it.                |
 
 ## Creation model
@@ -209,7 +208,7 @@ Frontmatter normalization runs:
 2. When Neovim opens or creates an empty Markdown file in `$NOTES_DIR`.
 3. When you run `:NoteFrontmatter`.
 
-Item 2 is important for `markdown_oxide`. Its missing-link code action creates an empty Markdown file. When you open that file in Neovim, the file gets the fallback frontmatter.
+For a missing link, the `markdown_oxide` **Create File** code action creates an empty note and opens it in Neovim by default. If the note is in `$NOTES_DIR`, Neovim adds the fallback frontmatter when it opens the file.
 
 ## LSP responsibilities
 
@@ -240,13 +239,13 @@ zk til 'Something I learned'
 
 ## Symlinked folders
 
-The notebook can include folders from other places through directory symlinks, for example `main/foo -> ../foo`. The upstream tools do not follow these links. The Nix overlay patches both tools until the upstream fixes are released.
+The notebook can include folders from other places through directory symlinks, for example `main/foo -> ../foo`. `markdown-oxide` 0.26.0 follows these links by default. The Nix overlay patches `zk` to follow them too.
 
 - `markdown-oxide` indexes the notes behind a link under the path of the link (`foo/note.md`).
   - It ignores links that point back to a parent folder.
   - A link to a folder that is already in the vault indexes the same notes two times. Two links to the same folder do the same.
   - Upstream PR: https://github.com/Feel-ix-343/markdown-oxide/pull/522
-- `markdown-oxide` probably does not see edits to notes behind a link until it restarts, when the edits come from outside Neovim (Obsidian, iCloud sync, the `zk` CLI). Its file watcher does not follow symlinks. It sees edits in Neovim buffers.
+- `markdown-oxide` sees edits in Neovim buffers. If another app edits a note in a symlinked folder, the index can stay out of date. When Neovim reports a change to any watched Markdown file in the notebook, `markdown-oxide` rebuilds the index, including notes in symlinked folders. No restart is needed.
 - `zk` also indexes the notes behind a link under the path of the link.
   - It reads each folder one time. Link cycles, and links to a folder that is already in the notebook, do not index a note two times.
   - It skips folders that it cannot read.
