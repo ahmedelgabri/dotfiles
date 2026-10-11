@@ -2139,6 +2139,9 @@ instant_prompt_my_git() {
 ##############################################################################
 # my_jj: custom async jj segment
 #
+# An inactive jj-ws root shows POWERLEVEL9K_MY_JJ_WORKSPACE_ROOT_ICON
+# instead of a change, like the Git worktree root.
+#
 # Renders `[<workspace>] <change>[*][✗][ <bookmarks>]` for jj
 # repos. The `[<workspace>] ` prefix appears only when the current workspace
 # isn't the `default` one. The fields come from the `prompt_fields()`
@@ -2169,6 +2172,7 @@ typeset -g POWERLEVEL9K_MY_JJ_WORKSPACE_FOREGROUND=${POWERLEVEL9K_MY_JJ_WORKSPAC
 typeset -g POWERLEVEL9K_MY_JJ_BOOKMARK_FOREGROUND=${POWERLEVEL9K_MY_JJ_BOOKMARK_FOREGROUND:-4}
 typeset -g POWERLEVEL9K_MY_JJ_DIRTY_FOREGROUND=${POWERLEVEL9K_MY_JJ_DIRTY_FOREGROUND:-1}
 typeset -g POWERLEVEL9K_MY_JJ_CONFLICT_ICON=${POWERLEVEL9K_MY_JJ_CONFLICT_ICON:-✗}
+typeset -g POWERLEVEL9K_MY_JJ_WORKSPACE_ROOT_ICON=${POWERLEVEL9K_MY_JJ_WORKSPACE_ROOT_ICON:-≡}
 typeset -g POWERLEVEL9K_MY_JJ_VISUAL_IDENTIFIER_EXPANSION=
 
 typeset -gA _my_jj_state
@@ -2232,6 +2236,16 @@ _my_jj_find_root() {
   return 1
 }
 
+# A forgotten child also lacks @, but only the project root owns the repo.
+_my_jj_is_workspace_root() {
+  [[ -d .jj/repo ]] || return 1
+  local enabled active
+  enabled=$(command jj config list --ignore-working-copy --repo jj-ws.enabled -T value 2>/dev/null) || return 1
+  [[ $enabled == true ]] || return 1
+  active=$(command jj workspace list --ignore-working-copy -T 'if(current_workspace, "active")' 2>/dev/null) || return 1
+  [[ -z $active ]]
+}
+
 _my_jj_async() {
   local pwd=$1
   cd -q -- "$pwd" 2>/dev/null || return
@@ -2241,8 +2255,11 @@ _my_jj_async() {
   # --ignore-working-copy keeps the prompt from snapshotting, which would
   # race the user's own jj commands; the dirty flag therefore reflects the
   # last jj operation rather than live edits.
-  out=$(command jj log --ignore-working-copy --no-graph --color never -r 'prompt_revs()' -T 'prompt_fields()' \
-    2>/dev/null) || { print -r -- 'ok=0'; return; }
+  if ! out=$(command jj log --ignore-working-copy --no-graph --color never -r 'prompt_revs()' -T 'prompt_fields()' \
+    2>/dev/null); then
+    _my_jj_is_workspace_root || { print -r -- 'ok=0'; return; }
+    out="change=$POWERLEVEL9K_MY_JJ_WORKSPACE_ROOT_ICON"
+  fi
 
   print -r -- 'ok=1'
   print -r -- "$out"
