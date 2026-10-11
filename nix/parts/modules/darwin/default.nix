@@ -162,7 +162,7 @@ let
           };
 
           universalaccess = {
-            reduceMotion = true;
+            reduceMotion = false;
             reduceTransparency = false;
           };
 
