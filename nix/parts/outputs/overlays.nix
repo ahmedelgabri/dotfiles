@@ -26,6 +26,7 @@
 
     inherit (inputs.gh-gfm-preview.packages.${prev.stdenv.hostPlatform.system}) gh-gfm-preview;
     inherit (inputs.git-wt.packages.${prev.stdenv.hostPlatform.system}) git-wt;
+    inherit (inputs.jj-ws.packages.${prev.stdenv.hostPlatform.system}) jj-ws;
     inherit (inputs.ccpeek.packages.${prev.stdenv.hostPlatform.system}) ccpeek;
     nixfmt-rs = inputs.nixfmt-rs.packages.${prev.stdenv.hostPlatform.system}.default;
   };

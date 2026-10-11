@@ -11,6 +11,7 @@ let
           environment.systemPackages = with pkgs; [
             git
             git-wt
+            jj-ws
           ];
 
           my.user.packages = with pkgs; [

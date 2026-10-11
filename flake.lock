@@ -230,6 +230,26 @@
         "type": "github"
       }
     },
+    "jj-ws": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798674503,
+        "narHash": "sha256-wCaDiyHv/VtkAWV4Lj0aWIAqGduQPd/fe11+o7HStJE=",
+        "owner": "ahmedelgabri",
+        "repo": "jj-ws",
+        "rev": "1cc9e00986589f1833d6f004245d9cc53007a16d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ahmedelgabri",
+        "repo": "jj-ws",
+        "type": "github"
+      }
+    },
     "llm-agents": {
       "inputs": {
         "bun2nix": "bun2nix",
@@ -336,6 +356,7 @@
         "gh-gfm-preview": "gh-gfm-preview",
         "git-wt": "git-wt",
         "home-manager": "home-manager",
+        "jj-ws": "jj-ws",
         "llm-agents": "llm-agents",
         "nix-homebrew": "nix-homebrew",
         "nixfmt-rs": "nixfmt-rs",

@@ -71,6 +71,11 @@
       };
     };
 
+    jj-ws = {
+      url = "github:ahmedelgabri/jj-ws";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     ccpeek = {
       url = "github:ahmedelgabri/ccpeek";
       inputs = {
