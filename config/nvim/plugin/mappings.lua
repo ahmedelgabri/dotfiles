@@ -102,19 +102,6 @@ local mode_keymaps = {
 		},
 	},
 
-	['Q'] = {
-		{
-			modes = { 'n' },
-			action = '@@',
-			opts = { desc = 'Replay [Q] macro' },
-		},
-		{
-			modes = { 'x' },
-			action = [[:'<,'>:normal @q<CR>]],
-			opts = { desc = 'Execute [Q] macro over visual lines' },
-		},
-	},
-
 	['.'] = {
 		{
 			modes = { 'v' },
