@@ -17,6 +17,7 @@ let
           "peel"
           "ahmedelgabri/tap/mycal"
           "hiddenbar"
+          "anomalyco/tap/hex"
         ];
       };
     };
