@@ -155,7 +155,6 @@ let
                   };
 
                 systemPackages = with pkgs; [
-                  cachix
                   curl
                   direnv
                   fzf
@@ -170,7 +169,6 @@ let
                   wget
                   zoxide
                   mise
-                  devenv
                   (pkgs.writeShellScriptBin "nixup" ''
                     pushd "$DOTFILES"/ || exit
                     nix flake update
@@ -543,24 +541,21 @@ let
                 XDG_STATE_HOME = xdg.stateHome;
               };
 
-              systemPackages =
-                with pkgs;
-                [
-                  openssl
-                  gawk
-                  gnused
-                  coreutils
-                  findutils
-                  # nh builds as the user, whose environment already has
-                  # NIX_SSL_CERT_FILE, and keeps it when it calls sudo to
-                  # activate. Homebrew gets its certificate and git settings
-                  # from homebrew.onActivation.extraEnv, because nix-darwin
-                  # runs `brew bundle` through `sudo env` and drops the rest.
-                  (pkgs.writeShellScriptBin "nixsw" ''
-                    exec nh darwin switch "$DOTFILES" --hostname "${config.my.hostName}" "$@"
-                  '')
-                ]
-                ++ (lib.optional (stdenv.hostPlatform.system == "aarch64-darwin") lnav);
+              systemPackages = with pkgs; [
+                openssl
+                gawk
+                gnused
+                coreutils
+                findutils
+                # nh builds as the user, whose environment already has
+                # NIX_SSL_CERT_FILE, and keeps it when it calls sudo to
+                # activate. Homebrew gets its certificate and git settings
+                # from homebrew.onActivation.extraEnv, because nix-darwin
+                # runs `brew bundle` through `sudo env` and drops the rest.
+                (pkgs.writeShellScriptBin "nixsw" ''
+                  exec nh darwin switch "$DOTFILES" --hostname "${config.my.hostName}" "$@"
+                '')
+              ];
             };
           };
         };

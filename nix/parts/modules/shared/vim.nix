@@ -12,10 +12,7 @@ let
             environment = {
               shellAliases.e = "$EDITOR";
 
-              systemPackages = with pkgs; [
-                vim
-                neovim-unwrapped
-              ];
+              systemPackages = [ pkgs.neovim-unwrapped ];
             };
 
             environment.variables = {
@@ -64,7 +61,10 @@ let
           imports = [ commonModule ];
 
           config = {
-            environment.systemPackages = with pkgs; [ gcc ];
+            environment.systemPackages = with pkgs; [
+              gcc
+              vim
+            ];
           };
         };
     in
