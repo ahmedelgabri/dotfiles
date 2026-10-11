@@ -153,7 +153,7 @@ local function frontmatter_end(lines)
 	end
 
 	for index = 2, #lines do
-		if lines[index] == '---' or lines[index] == '...' then
+		if lines[index]:match '^%-%-%-[ \t]*$' or lines[index] == '...' then
 			return index
 		end
 	end

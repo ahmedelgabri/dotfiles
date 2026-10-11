@@ -18,6 +18,7 @@ Run these commands from the repository root.
 | [aerc hooks](#aerc-hooks)                                 | `aerc-mailsync-hooks`                            | —                                 |
 | [mx](#mx)                                                 | `mx`                                             | —                                 |
 | [mx in Rex](#mx-in-rex)                                   | —                                                | `nix/pkgs/mx/tests/live-rex.sh`   |
+| [Note frontmatter](#note-frontmatter)                     | `notes-frontmatter`                              | —                                 |
 | [Rex config](#rex-config)                                 | `rex-init`                                       | `live/rex-init.sh`                |
 | [resume-report](#resume-report)                           | `resume-report`                                  | —                                 |
 | [Resume after a Rex restart](#resume-after-a-rex-restart) | —                                                | `live/rex-resume.sh`              |
@@ -195,6 +196,14 @@ nix build .#mx && MX_BIN=$PWD/result/bin bash nix/pkgs/mx/tests/live-rex.sh
 This suite needs the Rex app in `/Applications`. Rex is not in nixpkgs, so this is a live test with no Nix check.
 
 The suite starts a real Rex server on a private socket. It runs the built `mx` with `MX_BACKEND=rex` against that server. Every `rex` call goes through a wrapper that pins `-S` to the private socket. The suite stops if `rex whoami` does not report that socket. For what it covers, see [nix/pkgs/mx/README.md](../nix/pkgs/mx/README.md#tests).
+
+## Note frontmatter
+
+```sh
+nvim --headless -u NONE -i NONE -n -l tests/notes_frontmatter.lua
+```
+
+Checks that normalization preserves the ID, title, and body when the closing delimiter has trailing spaces or tabs. Uses scratch buffers only.
 
 ## Rex config
 

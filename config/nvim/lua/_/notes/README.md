@@ -129,7 +129,7 @@ Use this command for existing notes, for notes that other tools created without 
 
 ## Frontmatter normalization
 
-`frontmatter.lua` normalizes the frontmatter. It does not use Obsidian.nvim.
+`frontmatter.lua` normalizes the frontmatter. It does not use Obsidian.nvim. Like Obsidian, it accepts spaces and tabs after the closing `---`.
 
 After normalization, these fields are always present:
 

@@ -56,6 +56,12 @@
           lua ${source}/tests/hammerspoon_prayer.lua ${source}
         '';
 
+        notes-frontmatter = mkCheck "notes-frontmatter-check" [ pkgs.neovim-unwrapped pkgs.stylua ] ''
+          cd ${source}
+          stylua --check tests/notes_frontmatter.lua
+          nvim --headless -u NONE -i NONE -n -l tests/notes_frontmatter.lua
+        '';
+
         # Rex runs its config with Lua 5.1.
         rex-init = mkCheck "rex-init-check" [ pkgs.lua5_1 pkgs.stylua ] ''
           stylua --config-path ${source}/.stylua.toml --check ${source}/tests/rex_init.lua
