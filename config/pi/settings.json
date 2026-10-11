@@ -5,7 +5,7 @@
     "+codemode"
   ],
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-sol",
+  "defaultModel": "gpt-6.3-astra",
   "enabledModels": [
     "anthropic/claude-fable-*",
     "anthropic/claude-opus-5*",
@@ -29,5 +29,6 @@
   "terminal": {
     "hyperlinks": true
   },
-  "lastChangelogVersion": "1.7.0"
+  "lastChangelogVersion": "1.11.0",
+  "radiusIntroShown": true
 }
