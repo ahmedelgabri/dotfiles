@@ -22,6 +22,7 @@ Run these commands from the repository root.
 | [Rex config](#rex-config)                                 | `rex-init`                                       | `live/rex-init.sh`                |
 | [resume-report](#resume-report)                           | `resume-report`                                  | —                                 |
 | [Resume after a Rex restart](#resume-after-a-rex-restart) | —                                                | `live/rex-resume.sh`              |
+| [Git wrapper](#git-wrapper)                               | —                                                | `live/g.sh`                       |
 | [jj templates](#jj-templates)                             | `jj-templates`                                   | —                                 |
 | [Pi extensions](#pi-extensions)                           | `pi-diff`, `pi-simplify`, `pi-loop`, `pi-notify` | Next to each extension            |
 
@@ -277,6 +278,14 @@ Steps:
 5. It checks that Rex starts the same command in the restored pane.
 
 The suite does not cover Codex, because the Codex hook needs approval in Codex through `/hooks`.
+
+## Git wrapper
+
+```sh
+bash tests/live/g.sh
+```
+
+Requires Git, jj and an authenticated `gh`. Checks `g browse` and `g pull-request` at an inactive `jw` root and in a colocated workspace. It prints browser URLs to the test and uses `--help` to avoid creating a pull request.
 
 ## jj templates
 

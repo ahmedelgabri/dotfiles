@@ -32,6 +32,15 @@ set -ue -o pipefail
 
 GIT=$(command -v git) || exit 0
 
+is_jw_root() {
+	local enabled active
+	[[ -d .jj/repo && ! -e .git ]] || return 1
+	enabled=$(jj config list --ignore-working-copy --repo jj-ws.enabled -T value 2>/dev/null) || return 1
+	[[ $enabled == true ]] || return 1
+	active=$(jj workspace list --ignore-working-copy -T 'if(current_workspace, "active")' 2>/dev/null) || return 1
+	[[ -z $active ]]
+}
+
 time_since_last_commit() {
 	local fmt='%C(238)%cr%Creset %C(blue)%h%Creset %s - %C(cyan)%aN'
 
@@ -77,8 +86,17 @@ elif [ "$1" = "browse" ]; then
 		exit 1
 	}
 
+	if is_jw_root; then
+		GIT_DIR=$(jj git root --ignore-working-copy)
+		export GIT_DIR
+	fi
 	exec gh repo view --web
 elif [ "$1" = "pull-request" ]; then
+	if is_jw_root; then
+		printf 'g: the project root has no checkout; run g pull-request from a workspace instead.\n' >&2
+		exit 1
+	fi
+
 	command -v gh >/dev/null || {
 		printf "g: pull-request requires gh\n" >&2
 		exit 1
