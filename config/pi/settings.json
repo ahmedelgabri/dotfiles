@@ -23,6 +23,7 @@
   "collapseChangelog": false,
   "quietStartup": "header",
   "tuiMode": "fullscreen",
+  "fullscreenScrollbar": "hidden",
   "treeFilterMode": "default",
   "theme": "system",
   "terminal": {
