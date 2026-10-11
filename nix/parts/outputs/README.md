@@ -14,7 +14,7 @@ Each file here adds one kind of flake output through flake-parts. There are two 
 1. It runs `nix flake check --all-systems`.
 2. It runs the zizmor online audits (see [Online workflow audits](#online-workflow-audits)).
 
-CI runs the same app on Ubuntu (`.github/workflows/nix-eval.yml`).
+CI runs the same app on Ubuntu for pushes to `main`, pull requests and the weekly schedule (`.github/workflows/nix-eval.yml`).
 
 ### Lint and format
 
@@ -50,6 +50,7 @@ CI runs the same app on Ubuntu (`.github/workflows/nix-eval.yml`).
 | `hammerspoon-agents`  | The plan limit parsing, limit rows, bars, and colours of the agents menu, in a controlled Lua runtime                                                                         |
 | `notes-frontmatter`   | Neovim preserves note metadata when the closing delimiter has trailing spaces or tabs                                                                                         |
 | `rex-init`            | The keymap, pane focus, tab, and `mx` picker actions of `config/rex/init.lua`, in Lua 5.1 against a substitute `rex` table. See [tests](../../../tests/README.md#rex-config). |
+| `atuin`               | Agent recording, filtering and exact selection and deletion with the nixpkgs Atuin CLI. See [tests](../../../tests/README.md#atuin).                                          |
 | `mx`                  | The `mx` session launcher against a private tmux server. See [mx](../../pkgs/mx/README.md#tests).                                                                             |
 | `resume-report`       | The `resume-report` output is the same, byte for byte, as the Program Resume Protocol example                                                                                 |
 | `jj-templates`        | The jj log, show, and annotate templates in `config/jj/config.toml` against a real repository                                                                                 |
@@ -65,7 +66,6 @@ CI runs the same app on Ubuntu (`.github/workflows/nix-eval.yml`).
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
 | `<host>-eval`    | Every darwin host of the current system evaluates, including its `-without-pragmatapro` variant               |
 | `doctor`         | The `doctor` app builds. The build runs the `writeShellApplication` shellcheck.                               |
-| `zh`             | The Rust package builds, and its `cargo test` suite passes. See [zh](../../pkgs/zh/README.md#build-and-test). |
 
 ### Darwin host evaluation
 

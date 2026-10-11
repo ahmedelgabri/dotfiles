@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Record agent calls and resolve exact commands for the Atuin fzf picker."""
+
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
+import tomllib
+from pathlib import Path
+
+AGENT = 2
+
+
+def _atuin(*args: str, env: dict[str, str] | None = None) -> str:
+    binary = shutil.which("atuin")
+    if binary is None:
+        sys.exit("atuin not found on PATH")
+    # Only invoke Atuin, never the command in the payload.
+    result = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]
+        [binary, *args], env=env, stdout=subprocess.PIPE, text=True, check=False
+    )
+    if result.returncode:
+        sys.exit(result.returncode)
+    return result.stdout
+
+
+def _record(author: str) -> None:
+    event = json.load(sys.stdin)
+    tool = event.get("tool_input") or {}
+    command = tool.get("command")
+    if not isinstance(command, str) or not command or "\0" in command:
+        return
+    intent = tool.get("description") or ""
+    # Atuin filters the command, but not the description sent by Claude.
+    if intent:
+        config = Path(__file__).resolve().parents[3] / "atuin/config.toml"
+        with config.open("rb") as file:
+            filters = tomllib.load(file)["history_filter"]
+        if any(re.search(pattern, intent) for pattern in filters):
+            return
+
+    env = os.environ.copy()
+    env["ATUIN_COMMAND_LINE"] = command
+    env["ATUIN_HISTORY_INTENT"] = intent
+    if event.get("session_id"):
+        env["ATUIN_SESSION"] = event["session_id"]
+    if event.get("cwd"):
+        os.chdir(event["cwd"])
+        env["PWD"] = str(Path.cwd())
+    entry = _atuin(
+        "history",
+        "start",
+        "--author-kind",
+        "agent",
+        "--author",
+        author,
+        "--command-from-env",
+        env=env,
+    ).strip()
+    if entry:
+        # A post-tool notification has no reliable exit code or elapsed time.
+        _atuin("history", "end", "--exit=-1", "--duration=0", entry)
+
+
+def _lookup(entry: str, *, forget: bool) -> None:
+    # Atuin trims {command} in search output. Read by ID to preserve whitespace.
+    path = _atuin("config", "get", "--resolved", "db_path").rstrip("\n")
+    with sqlite3.connect(Path(path).as_uri() + "?mode=ro", uri=True) as db:
+        row = db.execute(
+            "SELECT command, author_kind FROM history "
+            "WHERE id = ? AND deleted_at IS NULL",
+            (entry,),
+        ).fetchone()
+    if not row:
+        sys.exit("History entry no longer exists")
+    command, kind = row
+    if not forget:
+        sys.stdout.write(command)
+    elif kind == AGENT:
+        # A bare search would delete fuzzy matches. Encode the regex delimiter too.
+        literal = "".join(f"\\x{{{ord(char):x}}}" for char in command)
+        _atuin(
+            "search",
+            "--delete",
+            "--filter-mode",
+            "global",
+            "--search-mode",
+            "fulltext",
+            "--author",
+            "$all-agent",
+            rf"r/\A{literal}\z/",
+        )
+
+
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case ["record", author]:
+            _record(author)
+        case ["get" | "forget" as action, entry]:
+            _lookup(entry, forget=action == "forget")
+        case _:
+            sys.exit("usage: atuin-agent record AUTHOR | get ID | forget ID")

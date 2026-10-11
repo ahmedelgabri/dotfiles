@@ -93,7 +93,7 @@ _: {
 
       packages = {
         inherit doctor;
-        inherit (pkgs) mx next-prayer zh;
+        inherit (pkgs) atuin mx next-prayer;
       };
     };
 }

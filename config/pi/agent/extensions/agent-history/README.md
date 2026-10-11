@@ -1,29 +1,7 @@
-# Agent history
+# Atuin history for Pi
 
-This extension records the commands of the Pi `bash` tool in the agent-only history database, `$ZDOTDIR/.zh.db`. Each record has the agent name `pi`. The extension runs automatically. It adds no command, shortcut, or tool.
+This is the history part of [Atuin's Pi extension](https://github.com/atuinsh/atuin/blob/c25713e9ec7989a8ca4865cb1531d52198ff0cbb/crates/atuin-common/res/harnesstools/pi/atuin.ts). The local version uses Pi's installed SDK and passes the Pi session ID to Atuin. The Atuin daemon captures Threads separately. This extension omits the Hub session and desktop prompt hooks. Do not install a second copy with `atuin setup`.
 
-## Requirements
+The extension runs `atuin history start` for Bash tool calls and pairs each ID with `atuin history end` when the tool finishes. Parallel calls can finish in any order. If a later handler blocks a call, Atuin can record it as failed. User-shell commands (`!` and `!!`) are not Bash tool calls.
 
-- `zh` (from `nix/pkgs/zh`) must be on `PATH`.
-
-## What it records
-
-The extension listens for the `tool_result` event. Pi sends this event only for tool calls that ran:
-
-| Tool call                                      | Recorded |
-| ---------------------------------------------- | -------- |
-| A command that ran and succeeded               | Yes      |
-| A command that ran and failed                  | Yes      |
-| A call that another extension blocked          | No       |
-| A call that stopped before its process started | No       |
-| A `!` or `!!` user-shell command               | No       |
-
-This matches the `PostToolUse` hooks for Claude Code and Codex. Pi has no event like the Claude `PostToolUseFailure`, so this extension does not record calls that did not run.
-
-Each record contains the Pi working directory and the Pi session ID. To show the commands of one session, run `zh list --session ID`.
-
-## How it records
-
-The extension starts `zh record pi` with the data on stdin and a timeout of ten seconds. If the recorder fails, Pi shows its message as a warning. The tool result does not change.
-
-See [extension loading](../README.md#activation).
+Atuin must be on `PATH`. Its failures do not block Pi. Run `atuin search --author pi` to see the records. See [history search](../../../../atuin/README.md) and [extension loading](../README.md#activation).

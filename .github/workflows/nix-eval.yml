@@ -5,6 +5,7 @@ name: Checks
 # which evaluates them without building.
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: '0 6 * * 1'

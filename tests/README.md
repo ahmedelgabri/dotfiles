@@ -9,6 +9,7 @@ Run these commands from the repository root.
 | Suite                                                     | Nix check                                        | Live E2E test                     |
 | --------------------------------------------------------- | ------------------------------------------------ | --------------------------------- |
 | [Python tooling](#python-tooling)                         | `ruff`, `ty`                                     | —                                 |
+| [Atuin](#atuin)                                           | `atuin`                                          | —                                 |
 | [Python startup](#python-startup)                         | `python-startup`                                 | —                                 |
 | [Prayer wrapper](#prayer-wrapper)                         | `get-prayer`                                     | `live/get_prayer_test.py`         |
 | [Hammerspoon prayer module](#hammerspoon-prayer-module)   | `hammerspoon-prayer`                             | `live/hammerspoon_prayer_test.py` |
@@ -61,6 +62,14 @@ The configuration gives the reason for each narrow Ruff exception:
 Some exceptions on single source lines document these cases: REPL output that is intentional, the external editor launch, the standard-library `locals` parameter, and unit tests that load checked-in definitions.
 
 The Python test helpers have explicit signatures and command-response types. Executable and regex lookups fail before a missing result can get to a subprocess or path constructor. The tests assert exit statuses explicitly, also for expected failures.
+
+## Atuin
+
+```sh
+nix build .#checks.aarch64-darwin.atuin
+```
+
+[atuin.sh](atuin.sh) uses the real CLI and an isolated history database. It checks agent attribution, secret filtering, multiline selection and exact deletion without changing user history. The same check runs the Pi extension's exit status tests.
 
 ## Python startup
 

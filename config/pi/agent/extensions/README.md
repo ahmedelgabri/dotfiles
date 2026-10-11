@@ -16,7 +16,7 @@ The README of each extension gives its usage, requirements, configuration, and s
 
 | Extension                                        | Commands, tools, or behavior                                                        |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [agent-history](agent-history/README.md)         | Records Bash tool calls in the agent history file                                   |
+| [agent-history](agent-history/README.md)         | Records Bash tool calls in Atuin                                                    |
 | [answer](answer/README.md)                       | `/answer` and `Ctrl+.` put the questions of a response into a form                  |
 | [diff](diff/README.md)                           | `/diff` opens a review in the browser, with annotation tools                        |
 | [edit-answers](edit-answers/README.md)           | `/edit-answer` and `Ctrl+Shift+V` open the latest response in an editor             |

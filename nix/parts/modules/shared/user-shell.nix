@@ -186,9 +186,7 @@ let
                   shell = pkgs.zsh;
                   packages = with pkgs; [
                     _1password-cli
-                    # Called by the Claude/Codex hooks, the pi extension, and the
-                    # Ctrl-R widget; see nix/pkgs/zh/README.md.
-                    zh
+                    atuin
                     # buku
                     eza
                     fd
@@ -409,6 +407,7 @@ let
                       # This breaks p10k instant prompt if I inline the file, but sourcing works fine
                       source "${pkgs.grc}/etc/grc.zsh"
 
+                      source ${mkShellInit "atuin" "${lib.getExe pkgs.atuin} init zsh --disable-up-arrow --disable-ctrl-r"}
                       source ${mkShellInit "fzf" "${lib.getExe pkgs.fzf} --zsh"}
                       source ${mkShellInit "jj-completion" "COMPLETE=zsh ${lib.getExe pkgs.jujutsu}"}
                       source ${mkShellInit "direnv" "${lib.getExe pkgs.direnv} hook zsh"}
@@ -581,6 +580,8 @@ let
               targetRoot = "zsh/bin";
             }
             // {
+              "atuin/config.toml".source =
+                config.lib.file.mkOutOfStoreSymlink "${dotfilesConfig}/atuin/config.toml";
               "zsh/.zshrc".text = "";
               "direnv/direnvrc".text = ''
                 source ${pkgs.nix-direnv}/share/nix-direnv/direnvrc

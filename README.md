@@ -34,7 +34,7 @@ The repository has two main parts: reusable Nix modules in [nix/](./nix/), and a
 | Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                                           |
 | Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost                        |
 | Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp                        |
-| AI / agent tooling      | Claude, Pi, Codex, the [`zh`](./nix/pkgs/zh/README.md) agent shell history, and related llm-agents tools and config           |
+| AI / agent tooling      | Claude, Pi, Codex, [Atuin history](./config/atuin/README.md), and related llm-agents tools and config                         |
 
 ### Codex
 
@@ -416,9 +416,9 @@ The flake has some outputs that help when you edit this repository:
 | `nix develop`              | Opens the default development shell, including Python, Ruff, and ty                                                                                                                                                 |
 | `nix fmt`                  | Formats the Nix code with `nixfmt-rs`                                                                                                                                                                               |
 | `nix develop .#go`         | Opens the Go dev shell                                                                                                                                                                                              |
-| `nix develop .#rust`       | Opens the Rust dev shell, with jj, git, and zsh for the [`zh`](./nix/pkgs/zh/README.md) tests                                                                                                                       |
+| `nix develop .#rust`       | Opens the Rust dev shell                                                                                                                                                                                            |
 | `nix build .#<host>`       | Builds the system of a darwin host, but does not switch to it                                                                                                                                                       |
-| `nix run .#lint`           | Runs every repository check that CI runs: formatting, dead-code, type, shell, spelling, workflow, test, Go, Rust, and host evaluation [checks](./nix/parts/outputs/README.md#checks), plus the zizmor online audits |
+| `nix run .#lint`           | Runs every repository check that CI runs: formatting, dead-code, type, shell, spelling, workflow, test, Go, and host evaluation [checks](./nix/parts/outputs/README.md#checks), plus the zizmor online audits       |
 
 All Python files, including the interactive startup script, use the strict Ruff and ty settings in [`pyproject.toml`](./pyproject.toml). For the local commands and the documented rule exceptions, see [Python checks and tests](./tests/README.md#python-tooling).
 

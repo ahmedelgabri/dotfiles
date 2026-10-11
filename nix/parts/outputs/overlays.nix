@@ -7,7 +7,6 @@
       hcron = prev.callPackage ../../pkgs/hcron.nix { };
 
       next-prayer = prev.callPackage ../../pkgs/next-prayer/next-prayer.nix { };
-      zh = prev.callPackage ../../pkgs/zh/zh.nix { };
       mx = prev.callPackage ../../pkgs/mx/mx.nix { };
 
       # `zk index` walks the notebook without following symlinks, so notes in

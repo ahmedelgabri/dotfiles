@@ -37,11 +37,6 @@
             rustfmt
             clippy
             rust-analyzer
-            # nix/pkgs/zh tests spawn jj and git to find repo roots, and zsh to
-            # write history files.
-            jujutsu
-            git
-            zsh
           ];
         };
       };
