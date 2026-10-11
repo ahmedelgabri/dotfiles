@@ -35,8 +35,9 @@ if ! fields=$(jq -ers --arg home "$HOME" '
 		elif . >= 1000 then (. / 1000 | fixed1) + "s"
 		else tostring + "ms" end;
 
+	# Pick the unit after rounding to the shown precision, so 999,950 is 1M, not 1000k
 	def token_count:
-		if . >= 1000000 then ((. / 100000 | round) / 10 | tostring) + "M"
+		if (. / 100 | round) >= 10000 then ((. / 100000 | round) / 10 | tostring) + "M"
 		elif . >= 1000 then ((. / 100 | round) / 10 | tostring) + "k"
 		else tostring end;
 
