@@ -34,7 +34,7 @@ The repository has two main parts: reusable Nix modules in [nix/](./nix/), and a
 | Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                                           |
 | Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost                        |
 | Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp                        |
-| AI / agent tooling      | Claude, Pi, Codex, the [`zh`](./nix/pkgs/zh/README.md) agent shell history, and related llm-agents tools and config           |
+| AI / agent tooling      | Claude, Pi, Codex, [Atuin history](./config/atuin/README.md), and related llm-agents tools and config                         |
 
 ### Codex
 

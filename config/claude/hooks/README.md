@@ -9,8 +9,7 @@ This directory holds the hook scripts for Claude Code. Home Manager links the di
 | `SessionStart`       | `log-event.sh SessionStart`, `inject-repo-info.sh`, `rex __internal session-start` | Log the session start. Add the repository VCS context. Tell Claude its Rex session and pane, and how to resume after a Rex restart. |
 | `PostCompact`        | `inject-repo-info.sh`                                                              | Add the repository VCS context again after compaction.                                                                              |
 | `SessionEnd`         | `log-event.sh SessionEnd`                                                          | Log the session end.                                                                                                                |
-| `PostToolUse`        | `zh record claude` (matcher `Bash`)                                                | Record Bash commands in the agent history.                                                                                          |
-| `PostToolUseFailure` | `zh record claude` (matcher `Bash`)                                                | Record Bash calls that did not run (denied, tool error).                                                                            |
+| `PostToolUse`        | `atuin-agent record claude-code` (matcher `Bash`)                                  | Record Bash commands in Atuin.                                                                                                      |
 | `Stop`               | `run-ccpeek.sh`                                                                    | Refresh the `ccpeek` index.                                                                                                         |
 | `Notification`       | `log-event.sh Notification`, `notify.sh`                                           | Log the notification and show it as a desktop notification.                                                                         |
 
@@ -56,21 +55,9 @@ This directory holds the hook scripts for Claude Code. Home Manager links the di
   - The report names the nearest `codex` process above the hook, because Rex compares that process with the command.
   - The resume command has no other flags.
 
-### `zh` (from `nix/pkgs/zh`)
+### `atuin-agent`
 
-- **Events**: `PostToolUse` and `PostToolUseFailure`, matcher `Bash`. Codex connects `zh record codex` to `PostToolUse` only, in `config/codex/hooks.json`.
-- **What it does**: adds one record to `$ZDOTDIR/.zh.db`, the agent-only history. The zsh Ctrl-R widget searches this history with CTRL-A and CTRL-D. A record has these fields:
-  - the Bash command
-  - its working directory
-  - the session id
-  - Claude's description of the call
-  - if the event was `PostToolUseFailure`
-- **Which calls it records**:
-  - `PostToolUse` fires for each command that ran, with any exit status.
-  - `PostToolUseFailure` fires for calls that did not run (denied, tool error). Thus the history also shows what an agent tried to do.
-  - A call that you stop with Esc sends no event, so `zh` does not record it.
-  - `zh` drops commands that match credential patterns.
-- **Failure mode**: a bad payload or a file that `zh` cannot write makes it exit with status 1 and a message on stderr. A `PostToolUse` hook only shows a warning for a non-zero exit, so it never blocks the agent.
+The Bash `PostToolUse` hooks send executed commands to [Atuin](../../atuin/README.md). Claude uses the author `claude-code` and Codex uses `codex`. Neither records denied calls. The hook passes the working directory, session and description when present. Recording failures do not block the tool.
 
 ### `run-ccpeek.sh`
 

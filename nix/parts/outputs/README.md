@@ -50,6 +50,7 @@ CI runs the same app on Ubuntu (`.github/workflows/nix-eval.yml`).
 | `hammerspoon-agents`  | The plan limit parsing, limit rows, bars, and colours of the agents menu, in a controlled Lua runtime                                                                         |
 | `notes-frontmatter`   | Neovim preserves note metadata when the closing delimiter has trailing spaces or tabs                                                                                         |
 | `rex-init`            | The keymap, pane focus, tab, and `mx` picker actions of `config/rex/init.lua`, in Lua 5.1 against a substitute `rex` table. See [tests](../../../tests/README.md#rex-config). |
+| `atuin`               | Agent recording, filtering and exact selection and deletion with the AI-free Atuin package. See [tests](../../../tests/README.md#atuin).                                      |
 | `mx`                  | The `mx` session launcher against a private tmux server. See [mx](../../pkgs/mx/README.md#tests).                                                                             |
 | `resume-report`       | The `resume-report` output is the same, byte for byte, as the Program Resume Protocol example                                                                                 |
 | `jj-templates`        | The jj log, show, and annotate templates in `config/jj/config.toml` against a real repository                                                                                 |

@@ -6,6 +6,19 @@
       pragmatapro = prev.callPackage ../../pkgs/pragmatapro.nix { };
       hcron = prev.callPackage ../../pkgs/hcron.nix { };
 
+      # Build only the CLI: the workspace also contains AI crates, and
+      # the default octavo feature enables AI even without an explicit ai flag.
+      atuin = prev.atuin.overrideAttrs {
+        cargoBuildNoDefaultFeatures = true;
+        cargoBuildFeatures = [
+          "client"
+          "daemon"
+          "pty-proxy"
+          "sync"
+        ];
+        cargoBuildFlags = [ "--package=atuin" ];
+      };
+
       next-prayer = prev.callPackage ../../pkgs/next-prayer/next-prayer.nix { };
       zh = prev.callPackage ../../pkgs/zh/zh.nix { };
       mx = prev.callPackage ../../pkgs/mx/mx.nix { };

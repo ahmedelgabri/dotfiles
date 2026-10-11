@@ -2,13 +2,7 @@
 
 `zh` records and searches the shell commands that coding agents (Claude Code, Codex, pi) run.
 
-These commands go in their own SQLite history next to `.zsh_history`, not in it. Thus they do not show in up-arrow, substring search, or inline suggestions. You can still search them with the Ctrl-R widget in `config/zsh.d/zsh/config/extras.zsh`.
-
-| Caller                       | Subcommands used         |
-| ---------------------------- | ------------------------ |
-| Claude and Codex hooks       | `record`                 |
-| pi `agent-history` extension | `record`                 |
-| Ctrl-R widget                | `list`, `show`, `forget` |
+This standalone package reads the separate SQLite history at `$ZDOTDIR/.zh.db`. Use `nix run .#zh -- stats` to inspect it. The shell picker and agent hooks use [Atuin](../../../config/atuin/README.md), not this database.
 
 ## Commands
 

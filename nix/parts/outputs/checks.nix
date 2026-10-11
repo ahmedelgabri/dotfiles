@@ -41,6 +41,11 @@
     in
     {
       checks = darwinHostEvalChecks // {
+        atuin = mkCheck "atuin-check" [ pkgs.atuin pkgs.bash pkgs.jq pkgs.nodejs pkgs.python3 ] ''
+          bash ${source}/tests/atuin.sh
+          node --test ${source}/config/pi/agent/extensions/agent-history/agent-history.test.ts
+        '';
+
         get-prayer = mkCheck "get-prayer-check" [ pkgs.python3 pkgs.bash pkgs.jq pkgs.next-prayer ] ''
           export NEXT_PRAYER_BIN=${pkgs.next-prayer}/bin/next-prayer
           python3 ${source}/tests/get_prayer_test.py

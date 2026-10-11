@@ -1,117 +1,68 @@
-# One fzf picker over shell history and the agent history written by
-# zh (nix/pkgs/zh). fzf's own history widget knows a
-# single source, so this borrows its lossless approach instead: rows are
-# "id\ttime\tdir\tcmd", and a shell row is resolved from $history[id] on
-# accept. Agent rows carry an empty id and are used verbatim.
-#
-# Shell rows come from the interactive shell, but reload binds run in a
-# subprocess, so they go to a temp file once and CTRL-R reloads from there.
-#
-# Shell rows are one printf over the history array (newest first): fc is
-# refused inside ZLE ("no interactive history within ZLE") and takes
-# seconds when forked into a subshell, while the printf finishes in tens of
-# milliseconds. The array carries no timestamps, so shell rows leave the
-# time and dir columns empty.
-fzf-history-rows() {
-  (( $#history )) || return 0
-  printf '%s\t\t\t%s\0' "${(kv)history[@]}"
-}
-
-# Prints the command a selected row stands for.
-fzf-history-command() {
-  local row=$1 id rest
-  id=${row%%$'\t'*}
-  rest=${row#*$'\t'}
-  rest=${rest#*$'\t'}
-  rest=${rest#*$'\t'}
-  if [[ -n $id ]]; then
-    print -rn -- "${history[$id]}"
-  else
-    print -rn -- "$rest"
-  fi
-}
-
+# Atuin owns history, but fzf owns matching, scope changes and the tmux popup.
 fzf-history-widget() {
-  local selected tmp
+  local selected command
   setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
-  zmodload -F zsh/parameter p:history 2>/dev/null || return 1
-
-  tmp=$(mktemp "${TMPDIR:-/tmp}/fzf-history.XXXXXX") || return 1
-  {
-    # >| because NO_CLOBBER is set and mktemp already created the file.
-    fzf-history-rows >|"$tmp"
-
-    # The active agent source lives in the border label, which fzf exports
-    # to its child processes, so reloads, forget, and the preview all ask
-    # zh for the same scope. The scope reaches them through the
-    # environment rather than being spliced into each action, so the
-    # directory stays one argument whatever characters it holds.
-    local -x FZF_HISTORY_DIR=$PWD
-    local -x FZF_HISTORY_SCOPE='case $FZF_BORDER_LABEL in
-  " repo ") set -- --repo "$FZF_HISTORY_DIR" ;;
-  " claude ") set -- --agent claude ;;
-  " codex ") set -- --agent codex ;;
-  " pi ") set -- --agent pi ;;
+  local -x FZF_HISTORY_FORMAT='{uuid}\t{relativetime}\t{author}\t{directory}\t{command}'
+  local -x FZF_HISTORY_SCOPE='case $FZF_BORDER_LABEL in
+  " repo ") set -- --filter-mode workspace --author "\$all-agent" ;;
+  " agents ") set -- --author "\$all-agent" ;;
+  " claude ") set -- --author claude-code ;;
+  " codex ") set -- --author codex ;;
+  " pi ") set -- --author pi ;;
+  " user ") set -- --author "\$all-user" ;;
   *) set -- ;;
 esac'
-    local agent_rows='eval "$FZF_HISTORY_SCOPE"; zh list "$@"'
-    # Each CTRL-A moves to the next agent, then back to all of them.
-    local next_agent='case $FZF_BORDER_LABEL in
+  local rows='eval "$FZF_HISTORY_SCOPE"; atuin search --print0 --format "$FZF_HISTORY_FORMAT" "$@"'
+  # Each CTRL-A moves to the next agent, then back to all of them.
+  local next_agent='case $FZF_BORDER_LABEL in
   " agents ") next=claude ;;
   " claude ") next=codex ;;
   " codex ") next=pi ;;
   *) next=agents ;;
 esac
-printf "change-border-label( %s )+reload:%s" "$next" '"'${agent_rows}'"
-    # fzf reads transform output as actions, so forget's own output is
-    # discarded and an error goes out through change-header:, whose colon
-    # form takes the rest literally even if the message holds ")" or "+".
-    local forget_row='[ -z {1} ] || exit 0
-if err=$(zh forget -- {s4..} 2>&1 >/dev/null); then
-  printf %s '"'reload:${agent_rows}'"'
+printf "change-border-label( %s )+reload:%s" "$next" '"'${rows}'"
+  # fzf reads transform output as actions, so forget's own output is
+  # discarded and an error goes out through change-header:, whose colon
+  # form takes the rest literally even if the message holds ")" or "+".
+  local forget_row='if err=$(atuin-agent forget {1} 2>&1 >/dev/null); then
+  printf %s '"'reload:${rows}'"'
 else
   printf change-header:%s "$(printf %s "$err" | tr "\n" " ")"
 fi'
 
-    local fzf_opts=(
-      "--height=${FZF_TMUX_HEIGHT:-80%}"
-      $'--delimiter=\t'
-      "--with-nth=4.."
-      "--scheme=history"
-      "--preview=if [ -n {1} ]; then printf '%s\\n' {s4..}; else eval \"\$FZF_HISTORY_SCOPE\"; zh show \"\$@\" -- {s4..}; fi"
-      "--preview-window=next:7:hidden:wrap"
-      "--bind=?:toggle-preview"
-      "--query=${LBUFFER}"
-      "--no-multi"
-      "--highlight-line"
-      "--read0"
-      "--print0"
-      "--id-nth=4.."
-      "--header=CTRL-R shell · CTRL-A agents (again: next agent) · CTRL-D agents in repo · CTRL-X forget · CTRL-Y copy · ALT-M metadata"
-      "--bind=alt-m:change-with-nth(4..|2..),ctrl-y:execute-silent(printf '%s' {s4..} | pbcopy)+abort"
-      "--bind=ctrl-r:change-border-label()+reload(cat ${(q)tmp})"
-      # The colon form must end a --bind, so each of these gets its own.
-      "--bind=ctrl-a:transform:${next_agent}"
-      "--bind=ctrl-d:change-border-label( repo )+reload:${agent_rows}"
-      "--bind=ctrl-x:transform:${forget_row}"
-    )
+  local fzf_opts=(
+    "--height=${FZF_TMUX_HEIGHT:-80%}"
+    $'--delimiter=\t'
+    "--with-nth=5.."
+    "--accept-nth=1"
+    "--tac"
+    "--scheme=history"
+    "--preview=atuin-agent get {1}"
+    "--preview-window=next:7:hidden:wrap"
+    "--bind=?:toggle-preview"
+    "--query=${LBUFFER}"
+    "--no-multi"
+    "--highlight-line"
+    "--read0"
+    "--id-nth=1"
+    "--header=CTRL-R all · CTRL-U user · CTRL-A agents (again: next agent) · CTRL-D agents in repo · CTRL-X forget agent command · CTRL-Y copy · ALT-M metadata"
+    "--bind=alt-m:change-with-nth(5..|2..),ctrl-y:execute-silent(atuin-agent get {1} | pbcopy)+abort"
+    "--bind=ctrl-r:change-border-label()+reload:${rows}"
+    "--bind=ctrl-u:change-border-label( user )+reload:${rows}"
+    # The colon form must end a --bind, so each of these gets its own.
+    "--bind=ctrl-a:transform:${next_agent}"
+    "--bind=ctrl-d:change-border-label( repo )+reload:${rows}"
+    "--bind=ctrl-x:transform:${forget_row}"
+  )
 
-    if [[ -n ${TMUX-} ]]; then
-      fzf_opts+=("--popup=center,80%,80%" "--border=none")
-    fi
+  if [[ -n ${TMUX-} ]]; then
+    fzf_opts+=("--popup=center,80%,80%" "--border=none")
+  fi
 
-    # fzf must run in the foreground to own the terminal, so $(...) it is;
-    # the sentinel keeps trailing newlines that $(...) would strip.
-    selected=$(fzf "${fzf_opts[@]}" <"$tmp"; print -n .)
-    selected=${selected%.}
-    selected=${selected%$'\0'}
-  } always {
-    rm -f "$tmp"
-  }
-
+  selected=$(atuin search --print0 --format "$FZF_HISTORY_FORMAT" | fzf "${fzf_opts[@]}")
   if [[ -n $selected ]]; then
-    LBUFFER=$(fzf-history-command "$selected"; print -n .)
-    LBUFFER=${LBUFFER%.}
+    # The sentinel keeps trailing newlines that command substitution would strip.
+    command=$(atuin-agent get "$selected" && print -n .) && LBUFFER=${command%.}
   fi
 
   zle reset-prompt

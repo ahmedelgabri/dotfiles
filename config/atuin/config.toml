@@ -1,0 +1,70 @@
+dialect = "uk"
+timezone = "local"
+update_check = false
+
+# Without an explicit server, Atuin defaults to its hosted service.
+auto_sync = false
+# sync_address = "http://192.168.2.251:8888"
+
+search_mode = "daemon-fuzzy"
+workspaces = true
+style = "compact"
+invert = true
+show_preview = true
+history_filter = [
+  '(?i)\b[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|API_?KEY)[A-Z0-9_]*=',
+  '(?i)--(password|token|secret|api-key)[=\s]',
+  "(?i)authorization: ?(?:bearer|basic) ",
+  "(?i)^sshpass ",
+  "(?i)gh auth login --with-token",
+  '(?i)[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@',
+  '(?i)AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}',
+  '(?i)xox[baprs]-[0-9A-Za-z-]{10,}|hooks\.slack\.com/services/|[sr]k_(live|test)_[0-9A-Za-z]{24,}',
+  '(?i)\bsk-(ant-(api|admin|oat)[0-9]{2}-[A-Za-z0-9_-]{20,}|(proj|svcacct|admin)-[A-Za-z0-9_-]{40,}|[A-Za-z0-9]{48}\b)',
+  '(?i)glpat-[A-Za-z0-9_-]{20,}|\bnpm_[A-Za-z0-9]{36}\b|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY',
+]
+max_preview_height = 6
+enter_accept = true
+
+[stats]
+common_subcommands = [
+  "apt",
+  "atuin",
+  "brew",
+  "bun",
+  "cargo",
+  "composer",
+  "devenv",
+  "dnf",
+  "docker",
+  "gh",
+  "git",
+  "g",         # Git function
+  "go",
+  "ip",
+  "jj",
+  "kubectl",
+  "mise",
+  "nh",
+  "nix",
+  "nmcli",
+  "npm",
+  "pecl",
+  "pnpm",
+  "p",         # pnpm alias
+  "podman",
+  "port",
+  "systemctl",
+  "tmux",
+  "yarn",
+  "y",         # Yarn alias
+]
+
+[daemon]
+enabled = true
+autostart = true
+
+[tmux]
+enabled = true
+width = "80%"
+height = "80%"

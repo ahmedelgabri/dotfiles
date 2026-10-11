@@ -90,19 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "zh record claude",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "zh record claude",
+            "command": "atuin-agent record claude-code",
             "async": true
           }
         ]

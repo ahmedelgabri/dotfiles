@@ -6,7 +6,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "zh record codex"
+						"command": "atuin-agent record codex"
 					}
 				]
 			}
