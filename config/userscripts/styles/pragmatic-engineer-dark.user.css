@@ -1,12 +1,12 @@
 /* ==UserStyle==
-@name         The Pragmatic Engineer - Dark Mode
+@name         Substack - Dark Mode
 @namespace    https://gabri.me
 @version      1.0.0
 @author       Ahmed El Gabri <ahmed@gabri.me>
 @updateURL    http://127.0.0.1:7337/styles/pragmatic-engineer-dark.user.css
 ==/UserStyle== */
 
-@-moz-document domain("newsletter.pragmaticengineer.com") {
+@-moz-document domain("newsletter.pragmaticengineer.com"), domain("lennysnewsletter.com"), domain("substack.com"), domain("systemdesign.one") {
 	@media screen and (prefers-color-scheme: dark) {
 		/* Substack uses theme variables, so override the palette at every
        publication-theme boundary, not just on the HTML element. */
