@@ -29,6 +29,7 @@ let
         config,
         inputs,
         myConfig,
+        pkgs,
         ...
       }:
       {
@@ -71,7 +72,7 @@ let
             };
 
             "yazi/plugins/glow.yazi/main.lua" = {
-              source = "${inputs.yazi-glow}/main.lua";
+              source = "${pkgs.yaziPlugins.glow.src}/main.lua";
             };
           };
       };

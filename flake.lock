@@ -342,7 +342,6 @@
         "nixpkgs": "nixpkgs",
         "treefmt-nix": "treefmt-nix",
         "yazi": "yazi",
-        "yazi-glow": "yazi-glow",
         "yazi-plugins": "yazi-plugins",
         "zsh-completions": "zsh-completions",
         "zsh-history-substring-search": "zsh-history-substring-search"
@@ -438,22 +437,6 @@
       "original": {
         "owner": "sxyazi",
         "repo": "yazi",
-        "type": "github"
-      }
-    },
-    "yazi-glow": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1749849023,
-        "narHash": "sha256-mzW/ut/LTEriZiWF8YMRXG9hZ70OOC0irl5xObTNO40=",
-        "owner": "Reledia",
-        "repo": "glow.yazi",
-        "rev": "bd3eaa58c065eaf216a8d22d64c62d8e0e9277e9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Reledia",
-        "repo": "glow.yazi",
         "type": "github"
       }
     },

@@ -52,11 +52,6 @@
       flake = false;
     };
 
-    yazi-glow = {
-      url = "github:Reledia/glow.yazi";
-      flake = false;
-    };
-
     gh-gfm-preview = {
       url = "github:thiagokokada/gh-gfm-preview";
       inputs.nixpkgs.follows = "nixpkgs";
