@@ -1,1 +1,3 @@
 pi-extension-types.lock.json
+# pi rewrites this file with JSON.stringify on every settings change.
+config/pi/settings.json

@@ -1,8 +1,9 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "enableInstallTelemetry": false,
   "defaultThinkingLevel": "high",
-  "defaultTools": ["+codemode"],
+  "defaultTools": [
+    "+codemode"
+  ],
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-sol",
   "enabledModels": [
@@ -27,5 +28,5 @@
   "terminal": {
     "hyperlinks": true
   },
-  "lastChangelogVersion": "1.6.0"
+  "lastChangelogVersion": "1.7.0"
 }
