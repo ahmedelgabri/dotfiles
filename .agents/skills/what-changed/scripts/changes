@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Prints what a `nixsw` run changed: the two system generations, the
+# top-level packages whose version changed or that were added or removed,
+# Homebrew items upgraded during activation, and the warnings that evaluating
+# the checkout prints now.
+#
+# Usage: changes [OLD [NEW]]
+#   OLD and NEW are system generation numbers. NEW defaults to the current
+#   generation and OLD to the one before NEW.
+
+set -euo pipefail
+
+profiles=/nix/var/nix/profiles
+dotfiles=${DOTFILES:-$HOME/.dotfiles}
+
+generations() {
+	# Generation numbers only, oldest first. Link names are plain ASCII.
+	# shellcheck disable=SC2012
+	ls "$profiles" | sed -n 's/^system-\([0-9]*\)-link$/\1/p' | sort -n
+}
+
+current=$(readlink "$profiles/system" | sed -n 's/^system-\([0-9]*\)-link$/\1/p')
+new=${2:-$current}
+old=${1:-$(generations | awk -v n="$new" '$1 < n { prev = $1 } END { print prev }')}
+
+if [[ -z $old || ! -e $profiles/system-$old-link || ! -e $profiles/system-$new-link ]]; then
+	printf 'changes: generations %s and %s must both exist in %s\n' "${old:-?}" "$new" "$profiles" >&2
+	exit 1
+fi
+
+old_link=$profiles/system-$old-link
+new_link=$profiles/system-$new-link
+
+# Matches how Nix splits a store name: the version starts at the first dash
+# that is followed by a digit.
+pname() {
+	sed -E 's|^/nix/store/[a-z0-9]{32}-||; s/-[0-9].*$//'
+}
+
+top_level() {
+	local gen=$1 user_profile
+	user_profile="$gen/etc/profiles/per-user/$USER"
+	{
+		nix-store -q --references "$gen/sw"
+		[[ -e $user_profile ]] && nix-store -q --references "$user_profile"
+	} | pname
+}
+
+json() {
+	jq -r ".$1 // \"?\"" "$2/darwin-version.json" 2>/dev/null || echo "?"
+}
+
+# The link's own time is when the generation was made; its store target is
+# always dated 1970. GNU and BSD stat and date take different flags.
+link_time() {
+	local t
+	t=$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1")
+	date -d "@$t" '+%F %R' 2>/dev/null || date -r "$t" '+%F %R'
+}
+
+printf '# Generations\n\n'
+printf 'old: %s (%s), nixpkgs %s\n' "$old" "$(link_time "$old_link")" "$(json nixpkgsRevision "$old_link")"
+printf 'new: %s (%s), nixpkgs %s\n' "$new" "$(link_time "$new_link")" "$(json nixpkgsRevision "$new_link")"
+printf 'checkout at switch: %s\n' "$(json configurationRevision "$new_link")"
+printf 'old path: %s\nnew path: %s\n' "$(readlink -f "$old_link")" "$(readlink -f "$new_link")"
+
+printf '\n# Top-level package changes\n\n'
+# Packages from either generation count, so removals show too.
+names=$(sort -u <(top_level "$old_link") <(top_level "$new_link"))
+nix store diff-closures "$old_link" "$new_link" |
+	sed -E 's/\x1b\[[0-9;]*m//g' |
+	awk -v names="$names" '
+		BEGIN { n = split(names, list, "\n"); for (i = 1; i <= n; i++) top[list[i]] = 1 }
+		{ name = $1; sub(/:$/, "", name) }
+		top[name] && /→/ { print }
+	'
+
+printf '\n# Homebrew items installed or upgraded since generation %s\n\n' "$new"
+if command -v brew >/dev/null; then
+	prefix=$(brew --prefix)
+	# Activation upgrades Homebrew after the generation is made, so the window
+	# runs from NEW's link to the next generation's link, if there is one.
+	next=$(generations | awk -v n="$new" '$1 > n { print; exit }')
+	before=()
+	[[ -n $next ]] && before=(-not -newer "$profiles/system-$next-link")
+	# `find -newer` compares against the link's own time; fd can't take a file
+	# as a time reference.
+	find "$prefix/Caskroom" "$prefix/Cellar" -mindepth 2 -maxdepth 2 \
+		-newer "$new_link" "${before[@]}" -not -name .metadata 2>/dev/null |
+		sed -E "s|^$prefix/Caskroom/([^/]+)/(.*)|cask \1 \2|; s|^$prefix/Cellar/([^/]+)/(.*)|formula \1 \2|" |
+		sort || true
+else
+	echo "brew is not installed"
+fi
+
+printf '\n# Warnings from evaluating the checkout\n\n'
+host=$(scutil --get LocalHostName 2>/dev/null || hostname -s)
+# A cached evaluation prints no warnings.
+nix build --no-link --dry-run --no-eval-cache "$dotfiles#darwinConfigurations.$host.system" 2>&1 |
+	awk '
+		/^(trace: )?(evaluation )?warning:/ && !/Git tree .* is dirty/ { on = 1 }
+		/^these [0-9]+ (derivations|paths) will be/ || /^Using saved setting/ { on = 0 }
+		on { print }
+	' || true
