@@ -1,7 +1,7 @@
 /*
  * pi diff review — "instrument" theme.
  *
- * A monospace-native review console: PragmataPro Mono everywhere, hairline
+ * A monospace-native review console: PragmataPro VF Mono everywhere, hairline
  * borders, an engineering-grid backdrop, and two signal colors that double as
  * voice identities — amber/gold for pi, teal for you. Light + dark via
  * light-dark(); the embedded diff/tree widgets follow via --diffs-font-family
@@ -37,7 +37,7 @@
 	--ring: light-dark(#9a6a00, #f0b429);
 
 	--mono:
-		'PragmataPro Mono', 'PragmataPro', ui-monospace, 'SF Mono', SFMono-Regular,
+		'PragmataPro VF Mono', 'PragmataPro VF', ui-monospace, 'SF Mono', SFMono-Regular,
 		Menlo, Consolas, monospace;
 	--diffs-font-family: var(--mono);
 

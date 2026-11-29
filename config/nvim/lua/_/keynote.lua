@@ -1,7 +1,7 @@
 local function keynote(range)
 	vim.cmd.packadd 'nvim.tohtml'
 	local html = require('tohtml').tohtml(0, {
-		font = 'PragmataPro Mono Liga',
+		font = 'PragmataPro VF Mono Liga',
 		number_lines = false,
 		range = range,
 	})

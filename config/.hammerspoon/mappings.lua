@@ -25,7 +25,7 @@ local DEFAULT_SETTINGS = {
 
 local OVERLAY_STYLE = {
 	backgroundColor = { white = 0.08, alpha = 0.82 },
-	font = 'PragmataPro Mono',
+	font = 'PragmataPro VF Mono',
 	fontSize = 14,
 	lineHeight = 18,
 	margin = 0,

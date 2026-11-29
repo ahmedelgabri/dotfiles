@@ -60,7 +60,7 @@ while IFS=$'\t' read -r item state name; do
 		# which differ in width, cycle.
 		args+=(--add item "$item.sep" left --set "$item.sep" "${SEPARATOR[@]}"
 			--add item "$item" left
-			--set "$item" icon.font="PragmataPro Liga:Regular:13.0" icon.width=12
+			--set "$item" icon.font="PragmataPro VF Liga:Regular:13.0" icon.width=12
 			icon.padding_right=4 label.color=0xff666666)
 	fi
 	glyph="" color=""

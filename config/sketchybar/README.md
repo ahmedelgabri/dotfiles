@@ -33,7 +33,7 @@ Agent glyphs match tmux's `window-status-format`: a cyan spinner while working, 
 
 ## Gotchas
 
-- Use `PragmataPro Liga`, not `PragmataPro Mono Liga`: the Mono faces shrink Nerd Font icons to one cell. macOS has no system-wide Nerd Font, and PragmataPro lacks U+F0A77, the location icon in front of the prayer time.
+- Use `PragmataPro VF Liga`, not `PragmataPro VF Mono Liga`: the Mono faces shrink Nerd Font icons to one cell, and macOS has no system-wide Nerd Font to draw them at full width.
 - `next-prayer` prints tmux markup only when `$TMUX` is set and ANSI escapes otherwise, so the prayer segment runs it with `TMUX=1`.
 - launchd's PATH lacks the Nix profiles, `/usr/sbin` (for `networksetup`), and Rex's app bundle, so `segments.sh` sets PATH itself.
 - macOS 27 breaks SketchyBar's `alias` items ([FelixKratz/SketchyBar#849](https://github.com/FelixKratz/SketchyBar/issues/849)), so other apps' menu bar items can't be mirrored.

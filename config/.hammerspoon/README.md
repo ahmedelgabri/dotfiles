@@ -668,7 +668,7 @@ margins.
 
 ### Grid UI defaults
 
-- font: `PragmataPro Mono`
+- font: `PragmataPro VF Mono`
 - text size: `24`
 
 ### Shortcut behavior

@@ -52,7 +52,7 @@ let
       };
 
       console = {
-        font = "PragmataPro Mono Liga16";
+        font = "PragmataPro VF Mono Liga16";
         keyMap = "us";
       };
 

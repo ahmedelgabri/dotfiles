@@ -47,7 +47,7 @@ git-always-force-push = true
 git-pull-request-merge-method = "squash"
 
 [desktop.appearanceLightChromeTheme.fonts]
-code = '"PragmataPro Mono Liga"'
+code = '"PragmataPro VF Mono Liga"'
 
 [desktop.appearanceDarkChromeTheme.fonts]
-code = '"PragmataPro Mono Liga"'
+code = '"PragmataPro VF Mono Liga"'

@@ -11,13 +11,13 @@ sketchybar --bar position=top height=32 color=0xff111111 padding_left=10 padding
 
 sketchybar --default \
 	icon.drawing=off \
-	label.font="PragmataPro Liga:Regular:13.0" \
+	label.font="PragmataPro VF Liga:Regular:13.0" \
 	label.color=0xffc5c8c6 \
 	padding_left=6 padding_right=6
 
 # Left side, laid out from the screen edge inward.
 sketchybar --add item front_app left \
-	--set front_app label.font="PragmataPro Liga:Bold:13.0" script="$HERE/front_app.sh" \
+	--set front_app label.font="PragmataPro VF Liga:Bold:13.0" script="$HERE/front_app.sh" \
 	--subscribe front_app front_app_switched
 
 # `agents` never draws: its script adds one `agent.*` item per agent after it.

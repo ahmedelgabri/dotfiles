@@ -12,7 +12,7 @@ local state = {
 }
 
 hs.grid.ui.textSize = 24
-hs.grid.ui.fontName = 'PragmataPro Mono'
+hs.grid.ui.fontName = 'PragmataPro VF Mono'
 
 hs.grid.setGrid '12x12'
 hs.grid.setMargins(hs.geometry.size(0, 0))
