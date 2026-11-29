@@ -95,7 +95,7 @@ return {
 
 tmux and Rex only report a process's name. To keep the exact commands, a zsh hook in [`extras.zsh`](../../../config/zsh.d/zsh/config/extras.zsh) writes the running command to `${XDG_STATE_HOME:-~/.local/state}/mx/commands/<pane>` and deletes it at the next prompt. `<pane>` is `tmux-<server pid>-<pane id>` in tmux and the block id in Rex. A command started outside an integrated zsh, or with a leading space, becomes a `-- running <process>` comment. Review the exported commands for secrets before you save the file.
 
-After a Rex server restart, Rex itself brings back programs that support its [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume), such as Claude Code (through Rex's own hook), Codex ([`codex-resume.sh`](../../../config/claude/hooks/README.md#codex-resumesh)) and pi ([`rex-resume`](../../../config/pi/agent/extensions/rex-resume/README.md)), and starts a plain shell in every other pane. mx plays no part in it.
+After a Rex server restart, Rex itself brings back programs that support its [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume), such as Claude Code (through Rex's own hook), Codex ([`codex-resume.sh`](../../../config/claude/hooks/README.md#codex-resumesh)) and pi ([on its own](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/terminal-setup.md#program-resume), trusted by the `pi` rule in [`init.lua`](../../../config/rex/init.lua)), and starts a plain shell in every other pane. mx plays no part in it.
 
 ## Migrating old definitions
 

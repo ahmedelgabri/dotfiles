@@ -264,10 +264,19 @@ rex.action {
 -- = Program Resume
 -- =======================================================================
 
--- Rex ships rules for Claude Code and Codex but none for pi, whose rex-resume
--- extension (config/pi/agent/extensions/rex-resume) reports this command.
+-- Rex ships rules for Claude Code and Codex but none for pi. Pi puts
+-- `--agent-dir` in the command it reports when PI_CODING_AGENT_DIR moves its
+-- config away from ~/.pi/agent, and a rule only trusts the exact command.
+-- The Rex server does not get PI_CODING_AGENT_DIR, so this repeats the path
+-- that nix/parts/modules/shared/ai.nix sets.
 rex.set('resume.trust.pi', {
-	command = { 'pi', '--session-id', rex.match.uuid },
+	command = {
+		'pi',
+		'--agent-dir',
+		os.getenv 'HOME' .. '/.config/pi/agent',
+		'--session',
+		rex.match.uuid,
+	},
 })
 
 -- =======================================================================
