@@ -52,7 +52,6 @@ let
               typos
               typos-lsp
               markdown-oxide
-              copilot-language-server
               stylelint-lsp
               astro-language-server
             ];
