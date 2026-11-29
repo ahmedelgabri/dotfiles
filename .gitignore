@@ -1,9 +1,6 @@
 scratch
 !.ignore
 result
-.claude
-.codex
-.opencode
 config/nvim/nvim-pack-lock.json
 config/pi/agent/extensions/node_modules
 # Rex rewrites these per machine ("rex terminfo setup", "rex terminfo host")
@@ -13,4 +10,5 @@ config/rex/terminfo-hosts
 # (config/git/ignore), but that copy only protects checkouts where Home
 # Manager has already been deployed.
 CLAUDE.local.md
+.claude/settings.local.json
 .pi/todos
