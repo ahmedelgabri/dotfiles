@@ -6,6 +6,10 @@ extend-exclude = ["nix/secrets/*.age"]
 # Dutch word
 Stichting = "Stichting"
 
+[default.extend-identifiers]
+# Racket documentation's punctuation class, styled by pragmatapro-everywhere.user.css
+RktPn = "RktPn"
+
 [default]
 extend-ignore-re = [
   "(?Rm)^.*(#|//|--)\\s*spellchecker:disable-line$",

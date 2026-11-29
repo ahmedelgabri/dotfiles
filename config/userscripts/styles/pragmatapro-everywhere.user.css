@@ -1,0 +1,104 @@
+/* ==UserStyle==
+@name         PragmataPro everywhere!
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/pragmatapro-everywhere.user.css
+==/UserStyle== */
+
+@-moz-document regexp("(?!(?:https://www\\.freecodecamp\\.org/.*|https://ts-ast-viewer\\.com/.*|https://github\\.com/.*|https://gabri\\.me/.*|http://localhost.*|https://localhost.*|http://192\\.168\\.2\\.250/|https://www\\.monolisa\\.dev/.*|https://font\\.subf\\.dev/.*|https://try\\.jsonata\\.org/.*|https://www\\.codecademy\\.com/.*)$).*")
+{
+	.code code,
+	.code pre,
+	.react-monaco-editor-container *,
+	pre,
+	code,
+	tt,
+	kbd:not(.badmono),
+	samp,
+	.blob-code,
+	.file-data pre,
+	.line-data,
+	#gist-form .file .input textarea,
+	.blob-code-inner,
+	.hljs,
+	.EnlighterJSWrapper *,
+	table.diff-text,
+	.RktIn,
+	.RktRdr,
+	.RktPn,
+	.RktMeta,
+	.RktMod,
+	.RktKw,
+	.RktVar,
+	.RktSym,
+	.RktRes,
+	.RktOut,
+	.RktCmt,
+	.RktVal,
+	.RktBlk,
+	.RktErr,
+	.react-csv-table-body,
+	.react-csv-table-body *,
+	body[class*='sk-client'] .p-rich_text_block--no-overflow {
+		font-family:
+			'PragmataPro VF Liga', 'PragmataPro VF', 'Iosevka', 'Iosevka Term',
+			'IBM Plex Mono', Inconsolata, monospace !important;
+		font-feature-settings: 'calt' 1 !important;
+		letter-spacing: 0 !important;
+	}
+
+	tt,
+	kbd:not(.badmono),
+	samp,
+	.blob-code,
+	.file-data pre,
+	.line-data,
+	#gist-form .file .input textarea,
+	.blob-code-inner,
+	.hljs,
+	.RktIn,
+	.RktRdr,
+	.RktPn,
+	.RktMeta,
+	.RktMod,
+	.RktKw,
+	.RktVar,
+	.RktSym,
+	.RktRes,
+	.RktOut,
+	.RktCmt,
+	.RktVal,
+	.RktBlk,
+	.RktErr {
+		font-size: inherit !important;
+	}
+}
+
+@-moz-document url-prefix("https://www.typescriptlang.org")
+{
+	.docs-container pre code {
+		font-size: 1.5rem !important;
+	}
+}
+
+@-moz-document url-prefix("file:///Users/ahmed/"), url-prefix("https://mail.google.com")
+{
+	*[style*='font-size:0'] :is(pre, code) {
+		font-size: 1rem !important;
+	}
+}
+
+@-moz-document url-prefix("https://pi.dev/session/")
+{
+	body,
+	html,
+	body *,
+	html * {
+		font-family:
+			'PragmataPro VF Liga', 'PragmataPro VF', 'Iosevka', 'Iosevka Term',
+			'IBM Plex Mono', Inconsolata, monospace !important;
+		font-feature-settings: 'calt' 1 !important;
+		letter-spacing: 0 !important;
+	}
+}

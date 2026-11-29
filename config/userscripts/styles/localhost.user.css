@@ -1,0 +1,13 @@
+/* ==UserStyle==
+@name         127.0.0.1
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/localhost.user.css
+==/UserStyle== */
+
+@-moz-document domain("127.0.0.1") {
+	#markdown-body {
+		max-width: 120ch !important;
+	}
+}

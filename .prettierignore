@@ -1,3 +1,7 @@
 pi-extension-types.lock.json
 # pi rewrites this file with JSON.stringify on every settings change.
 config/pi/settings.json
+# Third-party userstyles in Stylus/Less syntax; Prettier's CSS parser would
+# break them.
+config/userscripts/styles/modern-hacker-news.user.css
+config/userscripts/styles/nixos-wiki-catppuccin.user.css

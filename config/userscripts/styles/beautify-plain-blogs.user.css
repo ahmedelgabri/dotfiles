@@ -1,0 +1,53 @@
+/* ==UserStyle==
+@name         beautify plain blogs
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/beautify-plain-blogs.user.css
+==/UserStyle== */
+
+@-moz-document url-prefix("https://danluu.com"), url-prefix("https://www.devever.net"), regexp("https://[^/]+\\.sourceforge\\.io/Doc/.*")
+{
+	:root {
+		--color: #666;
+		--bg: white;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--color: #b0b2da;
+			--bg: #111620;
+		}
+
+		a {
+			color: #48b8df !important;
+		}
+		a:visited {
+			color: #8a7fc4 !important;
+		}
+	}
+
+	pre,
+	code,
+	tt {
+		color: #449d54 !important;
+	}
+
+	body {
+		color: var(--color) !important;
+		background-color: var(--bg) !important;
+		font:
+			1.2rem/1.5 georgia,
+			serif !important;
+		max-width: 50em !important;
+		margin: 0 auto !important;
+		padding: 1rem !important;
+	}
+
+	blockquote {
+		color: var(--color) !important;
+		padding-left: 1rem !important;
+		border-left: 4px solid !important;
+		font-style: italic !important;
+	}
+}

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Userscripts</title>
+		<style>
+			:root {
+				--bg: #fbfaf7;
+				--fg: #1d1d1b;
+				--muted: #6b6a66;
+				--line: #e2e0da;
+				--accent: #8a5a00;
+				--chip: #f0eee8;
+				color-scheme: light;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--bg: #171716;
+					--fg: #e8e6e1;
+					--muted: #9a9892;
+					--line: #2d2c2a;
+					--accent: #e0b25c;
+					--chip: #23221f;
+					color-scheme: dark;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 2.5rem 1rem 4rem;
+				background: var(--bg);
+				color: var(--fg);
+				font:
+					14px/1.5 'PragmataPro VF Mono',
+					ui-monospace,
+					'SF Mono',
+					Menlo,
+					monospace;
+			}
+			main {
+				max-width: 60rem;
+				margin: 0 auto;
+			}
+			h1 {
+				font-size: 1.25rem;
+				margin: 0 0 0.25rem;
+			}
+			h2 {
+				font-size: 0.85rem;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				color: var(--muted);
+				margin: 2.5rem 0 0.5rem;
+				padding-bottom: 0.5rem;
+				border-bottom: 1px solid var(--line);
+			}
+			p {
+				color: var(--muted);
+				margin: 0;
+			}
+			ul {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			li {
+				padding: 0.9rem 0;
+				border-bottom: 1px solid var(--line);
+			}
+			.head {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.25rem 0.75rem;
+				align-items: baseline;
+			}
+			.name {
+				font-weight: 700;
+			}
+			.version,
+			.file {
+				color: var(--muted);
+			}
+			.install {
+				margin-left: auto;
+				color: var(--accent);
+				text-decoration: none;
+			}
+			.install:hover {
+				text-decoration: underline;
+			}
+			.description {
+				margin: 0.25rem 0 0;
+				color: var(--fg);
+			}
+			.targets {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.25rem;
+				margin-top: 0.5rem;
+			}
+			.targets code {
+				background: var(--chip);
+				padding: 0.05rem 0.4rem;
+				border-radius: 3px;
+				font: inherit;
+				font-size: 0.85em;
+				overflow-wrap: anywhere;
+			}
+			.empty {
+				padding: 0.9rem 0;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Userscripts</h1>
+			<p>
+				Served live from <code>config/userscripts</code>. Open an install link
+				and Violentmonkey or Stylus offers to install it.
+			</p>
+
+			<h2>Userscripts</h2>
+			<ul id="scripts"></ul>
+
+			<h2>Userstyles</h2>
+			<ul id="styles"></ul>
+		</main>
+
+		<script>
+			const kinds = {
+				scripts: {
+					suffix: '.user.js',
+					block: /\/\/\s*==UserScript==([\s\S]*?)\/\/\s*==\/UserScript==/,
+					targets: (text, meta) => [
+						...(meta.match ?? []),
+						...(meta.include ?? []),
+					],
+				},
+				styles: {
+					suffix: '.user.css',
+					block: /\/\*\s*==UserStyle==([\s\S]*?)==\/UserStyle==\s*\*\//,
+					// Userstyles name their sites in `@-moz-document` rules, not in
+					// the metadata block.
+					targets: (text) =>
+						[...text.matchAll(/@-moz-document\s+([^{]+)\{/g)].flatMap((m) =>
+							m[1]
+								.split(/,(?![^(]*\))/)
+								.map((target) => target.trim())
+								.filter(Boolean),
+						),
+				},
+			}
+
+			function parseMeta(text, block) {
+				const meta = {}
+				for (const line of (text.match(block)?.[1] ?? '').split('\n')) {
+					const m = line.match(/^\s*(?:\/\/)?\s*@([\w:-]+)\s+(.+?)\s*$/)
+					if (m) (meta[m[1]] ??= []).push(m[2])
+				}
+				return meta
+			}
+
+			function el(tag, className, text) {
+				const node = document.createElement(tag)
+				if (className) node.className = className
+				if (text != null) node.textContent = text
+				return node
+			}
+
+			function render(file, url, meta, targets) {
+				const item = el('li')
+				const head = el('div', 'head')
+				head.append(el('span', 'name', meta.name?.[0] ?? file))
+				if (meta.version) head.append(el('span', 'version', meta.version[0]))
+				head.append(el('span', 'file', file))
+				const install = el('a', 'install', 'install')
+				install.href = url
+				head.append(install)
+				item.append(head)
+
+				if (meta.description) {
+					item.append(el('p', 'description', meta.description[0]))
+				}
+				if (targets.length > 0) {
+					const list = el('div', 'targets')
+					for (const target of targets) list.append(el('code', null, target))
+					item.append(list)
+				}
+				return item
+			}
+
+			async function load(dir) {
+				const {suffix, block, targets} = kinds[dir]
+				const list = document.getElementById(dir)
+				const response = await fetch(`${dir}/`)
+				// The folder does not exist until the first file goes in.
+				const entries = response.ok ? await response.json() : []
+				const files = entries
+					.filter(
+						(entry) => entry.type === 'file' && entry.name.endsWith(suffix),
+					)
+					.map((entry) => entry.name)
+					.sort()
+
+				if (files.length === 0) {
+					list.append(el('li', 'empty', `No ${suffix} files in ${dir}/ yet.`))
+					return
+				}
+
+				const items = await Promise.all(
+					files.map(async (file) => {
+						const url = `${dir}/${encodeURIComponent(file)}`
+						const text = await (await fetch(url)).text()
+						const meta = parseMeta(text, block)
+						return render(file, url, meta, targets(text, meta))
+					}),
+				)
+				list.append(...items)
+			}
+
+			for (const dir of Object.keys(kinds)) {
+				load(dir).catch((error) => {
+					document
+						.getElementById(dir)
+						.append(
+							el('li', 'empty', `Could not load ${dir}/: ${error.message}`),
+						)
+				})
+			}
+		</script>
+	</body>
+</html>

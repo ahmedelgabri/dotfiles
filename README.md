@@ -42,6 +42,7 @@ application configuration in [config/](./config/). In practice it manages:
 | Source control          | Git, Jujutsu, gh, gh-dash, tig, and delta                                                              |
 | macOS automation        | Hammerspoon, Karabiner-Elements, SketchyBar, system defaults, and window management                    |
 | Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                    |
+| Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost |
 | Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp |
 | AI / agent tooling      | Claude, Pi, Codex, OpenCode, `sb`, and related llm-agents tooling/config                               |
 

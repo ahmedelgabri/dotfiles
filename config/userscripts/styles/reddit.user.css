@@ -1,0 +1,17 @@
+/* ==UserStyle==
+@name         www.reddit.com
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/reddit.user.css
+==/UserStyle== */
+
+@-moz-document url-prefix("https://www.reddit.com/")
+{
+	code,
+	pre {
+		background: none !important;
+		color: #75d377 !important;
+		font-size: inherit !important;
+	}
+}

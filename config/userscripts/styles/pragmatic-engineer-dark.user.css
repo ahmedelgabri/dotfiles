@@ -1,0 +1,199 @@
+/* ==UserStyle==
+@name         The Pragmatic Engineer - Dark Mode
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/pragmatic-engineer-dark.user.css
+==/UserStyle== */
+
+@-moz-document domain("newsletter.pragmaticengineer.com") {
+	@media screen and (prefers-color-scheme: dark) {
+		/* Substack uses theme variables, so override the palette at every
+       publication-theme boundary, not just on the HTML element. */
+		:root,
+		html,
+		body,
+		#main,
+		.pencraft[class*='pubTheme-'] {
+			color-scheme: dark !important;
+
+			--web_bg_color: #12151b !important;
+			--cover_bg_color: #12151b !important;
+			--cover_bg_color_secondary: #1d222b !important;
+			--color_theme_bg_elevated: #1a1f27 !important;
+			--color_theme_bg_elevated_secondary: #232a34 !important;
+			--color_theme_bg_elevated_tertiary: #2d3540 !important;
+
+			--background_contrast_1: #1d222b !important;
+			--background_contrast_2: #2b323e !important;
+			--background_contrast_3: #505b69 !important;
+			--background_contrast_4: #8793a2 !important;
+			--background_contrast_5: #cbd2dc !important;
+			--color_theme_bg_contrast_1: #1d222b !important;
+			--color_theme_bg_contrast_2: #2b323e !important;
+			--color_theme_bg_contrast_3: #505b69 !important;
+			--color_theme_bg_contrast_4: #8793a2 !important;
+			--color_theme_bg_contrast_5: #cbd2dc !important;
+
+			--print_on_web_bg_color: #e6e9ef !important;
+			--print_secondary_on_web_bg_color: #aab4c2 !important;
+			--cover_print_primary: #e6e9ef !important;
+			--cover_print_secondary: #aab4c2 !important;
+			--cover_print_tertiary: #838e9c !important;
+			--color_theme_detail: #343d49 !important;
+			--cover_border_color: #475160 !important;
+			--theme_bg_is_dark: 1 !important;
+
+			/* Pencraft UI tokens used by menus, buttons and modals. */
+			--color-bg: #12151b !important;
+			--color-bg-primary: #12151b !important;
+			--color-bg-secondary: #1d222b !important;
+			--color-bg-tertiary: #2b323e !important;
+			--color-bg-elevated: #232a34 !important;
+			--color-fg: #e6e9ef !important;
+			--color-fg-primary: #e6e9ef !important;
+			--color-fg-secondary: #aab4c2 !important;
+			--color-fg-secondary-themed: #aab4c2 !important;
+			--color-fg-tertiary: #838e9c !important;
+			--color-border: #343d49 !important;
+
+			/* Keep the publication's orange identity, but use a lighter
+         shade for links on dark backgrounds. */
+			--print_pop: #ff9d59 !important;
+			--color_theme_accent: #ff9d59 !important;
+			--background_pop: #ff7a22 !important;
+			--color_theme_bg_pop: #ff7a22 !important;
+			--background_pop_darken: #e6630d !important;
+			--color_theme_bg_pop_darken: #e6630d !important;
+			--print_on_pop: #11151b !important;
+			--color_theme_print_on_pop: #11151b !important;
+			--background_contrast_pop: rgba(255, 122, 34, 0.24) !important;
+			--color_theme_bg_contrast_pop: rgba(255, 122, 34, 0.24) !important;
+			--background_pop_rgb: 255, 122, 34 !important;
+			--color_theme_bg_pop_rgb: 255, 122, 34 !important;
+			--color_theme_accent_rgb: 255, 157, 89 !important;
+			--color_theme_bg_pop_20: rgba(255, 122, 34, 0.2) !important;
+			--color_theme_bg_pop_30: rgba(255, 122, 34, 0.3) !important;
+		}
+
+		/* Main surfaces and the fixed publication navigation bar. */
+		html,
+		body,
+		#entry,
+		#main,
+		.main,
+		.single-post-container,
+		.single-post,
+		article.newsletter-post,
+		.dt-post-body,
+		.available-content,
+		.body.markup,
+		[data-testid='navbar'],
+		[data-testid='navbar'] > div,
+		[data-testid='navbar'] [class*='topBar-'] {
+			background-color: #12151b !important;
+			color: #e6e9ef !important;
+		}
+
+		/* Reading typography: headings, bylines, dates and captions. */
+		article.newsletter-post .post-title,
+		article.newsletter-post .subtitle,
+		article.newsletter-post .body.markup,
+		article.newsletter-post .body.markup h1,
+		article.newsletter-post .body.markup h2,
+		article.newsletter-post .body.markup h3,
+		article.newsletter-post .body.markup h4,
+		[data-testid='navbar'] h1 {
+			color: #e6e9ef !important;
+		}
+		article.newsletter-post .image-caption,
+		article.newsletter-post figcaption,
+		article.newsletter-post time,
+		article.newsletter-post .post-label {
+			color: #aab4c2 !important;
+		}
+		article.newsletter-post
+			.body.markup
+			a:not(.image-link):not(.header-anchor) {
+			color: #ffad73 !important;
+			text-decoration-color: rgba(255, 173, 115, 0.65) !important;
+		}
+		article.newsletter-post
+			.body.markup
+			a:not(.image-link):not(.header-anchor):hover {
+			color: #ffd1ac !important;
+		}
+
+		/* Block quotes, horizontal rules, code and tables. */
+		article.newsletter-post .body.markup blockquote {
+			background-color: #1b242e !important;
+			color: #dce4ed !important;
+			border-left-color: #ff9d59 !important;
+		}
+		article.newsletter-post .body.markup blockquote * {
+			color: inherit;
+		}
+		article.newsletter-post .body.markup :is(pre, code) {
+			background-color: #202732 !important;
+			color: #e3e9f2 !important;
+		}
+		article.newsletter-post .body.markup pre code {
+			background: transparent !important;
+		}
+		article.newsletter-post .body.markup table,
+		article.newsletter-post .body.markup :is(th, td) {
+			background-color: #1b2029 !important;
+			color: #e6e9ef !important;
+			border-color: #3a4451 !important;
+		}
+		article.newsletter-post hr,
+		.single-post-container hr {
+			border-color: #343d49 !important;
+		}
+
+		/* Like, comment, share and small utility controls. */
+		article.newsletter-post button.post-ufi-button,
+		article.newsletter-post .post-ufi .style-button {
+			background-color: #202630 !important;
+			border-color: #3a4451 !important;
+			color: #e6e9ef !important;
+		}
+		article.newsletter-post button.post-ufi-button:hover {
+			background-color: #2a3340 !important;
+		}
+		article.newsletter-post button.post-ufi-button svg[fill='#000000'],
+		article.newsletter-post button.post-ufi-button svg[stroke='#000'] {
+			fill: none !important;
+			stroke: currentColor !important;
+		}
+
+		/* Popups, dropdowns and comment inputs. Avoid blanket rules for images. */
+		[role='dialog'],
+		[role='menu'],
+		[role='listbox'],
+		[data-base-ui-portal] > div,
+		[class*='popoverContent-'],
+		[class*='modalContent-'] {
+			background-color: #202630 !important;
+			color: #e6e9ef !important;
+			border-color: #3a4451 !important;
+		}
+		input:not([type='checkbox']):not([type='radio']),
+		textarea,
+		select {
+			background-color: #1d232c !important;
+			color: #e6e9ef !important;
+			border-color: #465161 !important;
+		}
+		input::placeholder,
+		textarea::placeholder {
+			color: #919ead !important;
+		}
+		::selection {
+			background: #8d4e2a !important;
+			color: #fff !important;
+		}
+
+		/* Images, figures, avatars, and embedded charts retain their original colors. */
+	}
+}

@@ -1,0 +1,13 @@
+/* ==UserStyle==
+@name         font-weight normal!
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/font-weight-normal.user.css
+==/UserStyle== */
+
+@-moz-document domain("dutchnews.nl"), domain("staffeng.com") {
+	body {
+		font-weight: normal !important;
+	}
+}

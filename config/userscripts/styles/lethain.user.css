@@ -1,0 +1,59 @@
+/* ==UserStyle==
+@name         lethain.com
+@namespace    https://gabri.me
+@version      1.0.0
+@author       Ahmed El Gabri <ahmed@gabri.me>
+@updateURL    http://127.0.0.1:7337/styles/lethain.user.css
+==/UserStyle== */
+
+@-moz-document domain("lethain.com") {
+	@media (prefers-color-scheme: dark) {
+		:root {
+			color-scheme: dark;
+		}
+
+		/* Surfaces */
+		body,
+		.bg-white,
+		.bg-near-white {
+			background-color: #121212 !important;
+		}
+		.bg-light-gray {
+			background-color: #1e1e1e !important;
+		}
+
+		/* Text (Tachyons color utilities used by header, nav, post list, dates, footer) */
+		body,
+		.black,
+		.black-90,
+		.near-black {
+			color: #e6e6e6 !important;
+		}
+		.black-50,
+		.mid-gray,
+		.dark-gray {
+			color: #a0a0a0 !important;
+		}
+
+		/* Article links (unstyled <a>) */
+		a {
+			color: #7ab4ff;
+		}
+		a:visited {
+			color: #b39ddb;
+		}
+
+		/* Borders */
+		.b--black-10,
+		.b--light-gray,
+		hr {
+			border-color: #333 !important;
+		}
+
+		/* Code: theme sets pre to #f5f5f5/#333 and Pygments is a light palette,
+	     so invert the whole block rather than re-theming every token. */
+		pre {
+			filter: invert(0.92) hue-rotate(180deg);
+		}
+	}
+}
