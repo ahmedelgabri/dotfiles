@@ -2,7 +2,7 @@
 useTabs: true
 singleQuote: true
 bracketSpacing: false
-proseWrap: 'always'
+proseWrap: 'preserve'
 arrowParens: 'always'
 trailingComma: 'all'
 semi: false

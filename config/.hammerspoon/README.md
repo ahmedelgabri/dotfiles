@@ -11,8 +11,7 @@ This directory contains a modular Hammerspoon setup for:
 - grid-based window management
 - manual runtime status snapshots from the Hammerspoon console
 
-The config is intentionally split into small Lua modules instead of a single
-large `init.lua`.
+The config is intentionally split into small Lua modules instead of a single large `init.lua`.
 
 ---
 
@@ -59,15 +58,13 @@ At startup, `init.lua` does the following:
    - `wifi`
    - `window-management`
 9. attempts to load a host override module named exactly after the current host
-10. runs setup/start hooks for spoons, mappings, window management, location,
-    prayer, Wi-Fi, layout, and lifecycle
+10. runs setup/start hooks for spoons, mappings, window management, location, prayer, Wi-Fi, layout, and lifecycle
 11. starts config watchers for:
     - `hs.configdir`
     - the host-specific extra module directory
 12. shows an alert and notification with initialization timing
 
-`status.lua` is **not** part of startup anymore. Require it manually from the
-Hammerspoon console when you want to inspect runtime state.
+`status.lua` is **not** part of startup anymore. Require it manually from the Hammerspoon console when you want to inspect runtime state.
 
 ---
 
@@ -87,8 +84,7 @@ and then tries to do the equivalent of:
 require(hostName)
 ```
 
-So for a machine whose localized name is `My MacBook Pro`, the override file
-would be:
+So for a machine whose localized name is `My MacBook Pro`, the override file would be:
 
 ```text
 ~/.local/share/My MacBook Pro/hammerspoon/My MacBook Pro.lua
@@ -96,21 +92,17 @@ would be:
 
 ### Load order
 
-The host override loads **after** the startup modules are required but
-**before** their `setup()` functions are called.
+The host override loads **after** the startup modules are required but **before** their `setup()` functions are called.
 
-That makes it a good place to customize modules that expose public config APIs,
-mainly:
+That makes it a good place to customize modules that expose public config APIs, mainly:
 
 - `layout`
 - `lifecycle`
 - `spoons`
 
-`status.lua` can also be required manually from an override if you want to use
-it there, but it is otherwise not loaded automatically.
+`status.lua` can also be required manually from an override if you want to use it there, but it is otherwise not loaded automatically.
 
-Modules that currently do **not** expose a stable runtime config API and are
-mostly configured in code:
+Modules that currently do **not** expose a stable runtime config API and are mostly configured in code:
 
 - `location`
 - `mappings`
@@ -146,8 +138,7 @@ spoons.configureURLDispatcher {
 }
 ```
 
-Because the config watcher also watches the host-specific directory, editing the
-override triggers a reload automatically.
+Because the config watcher also watches the host-specific directory, editing the override triggers a reload automatically.
 
 ---
 
@@ -160,8 +151,7 @@ Some functionality depends on macOS permissions:
 - **Notifications**: used by Wi-Fi, layout, and startup feedback
 - **Network access**: useful for Spoon updates and reverse geocoding
 
-If Location Services are disabled, the rest of the config still works, but
-manual status snapshots will show location-related degradation/errors.
+If Location Services are disabled, the rest of the config still works, but manual status snapshots will show location-related degradation/errors.
 
 ---
 
@@ -207,8 +197,7 @@ It does four main things:
 
 ### App resolution
 
-`init.lua` calls `utils.setup()` at startup, which resolves a built-in catalog
-of known apps.
+`init.lua` calls `utils.setup()` at startup, which resolves a built-in catalog of known apps.
 
 Known app keys include:
 
@@ -228,20 +217,17 @@ Most-used helpers:
 
 ### Merge behavior
 
-`utils.deepMerge()` recursively merges tables, but arrays/lists are replaced
-rather than merged element-by-element.
+`utils.deepMerge()` recursively merges tables, but arrays/lists are replaced rather than merged element-by-element.
 
 ### Debounce + reload watching
 
-`utils.startConfigWatcher()` watches one or more directories and only reloads
-for changed files ending in:
+`utils.startConfigWatcher()` watches one or more directories and only reloads for changed files ending in:
 
 - `.lua`
 - `.json`
 - `.jsonc`
 
-`utils.debounce()` and `utils.cancelDebounce()` remain public and are currently
-used mainly for:
+`utils.debounce()` and `utils.cancelDebounce()` remain public and are currently used mainly for:
 
 - lifecycle event coalescing
 - config reload coalescing
@@ -268,8 +254,7 @@ This module keeps the preferred browser on the **largest detected screen**.
 - enumerates all screens
 - chooses the largest by full-frame area
 - resolves a preferred browser from app keys or bundle IDs
-- applies a one-rule Hammerspoon layout that maximizes that browser on the
-  target screen
+- applies a one-rule Hammerspoon layout that maximizes that browser on the target screen
 - sends a notification when the target browser moves in a multi-monitor setup
 - watches screen layout changes (monitor added, removed, or rearranged) and reapplies immediately; moving focus to another screen does not trigger it
 
@@ -288,8 +273,7 @@ This module keeps the preferred browser on the **largest detected screen**.
 - Only maximizable windows are moved, so Picture-in-Picture windows keep their size and screen.
 - `priority` may be either a string or a list.
 - Candidates may be app keys like `firefox` or literal bundle IDs.
-- `layout.setup()` resets runtime state, but it does **not** clear the chosen
-  browser priority override.
+- `layout.setup()` resets runtime state, but it does **not** clear the chosen browser priority override.
 
 ### Example
 
@@ -303,8 +287,7 @@ layout.switchLayout()
 
 ## `lifecycle.lua`
 
-This module reacts to wake/unlock/session events and runs a delayed two-phase
-refresh flow.
+This module reacts to wake/unlock/session events and runs a delayed two-phase refresh flow.
 
 ### Default settings
 
@@ -365,8 +348,7 @@ lifecycle.run 'manual'
 
 ## `location.lua`
 
-This module retrieves the current location, reverse geocodes it, and writes a
-JSON payload to disk.
+This module retrieves the current location, reverse geocodes it, and writes a JSON payload to disk.
 
 ### Default settings
 
@@ -414,8 +396,7 @@ On setup it:
 
 - This module does **not** expose a runtime `configure()` API.
 - `setup()` resets settings back to `DEFAULT_SETTINGS`.
-- If you want a different output path or minimum update interval, edit the
-  module.
+- If you want a different output path or minimum update interval, edit the module.
 
 ### Manual refresh example
 
@@ -430,8 +411,7 @@ require('location').updateLocationData {
 
 ## `prayer.lua`
 
-This module creates a menubar item for the prayer times produced by
-`next-prayer`.
+This module creates a menubar item for the prayer times produced by `next-prayer`.
 
 ### Default settings
 
@@ -451,32 +431,14 @@ This module creates a menubar item for the prayer times produced by
 
 ### What it does
 
-- Gets the day's schedule from `get-prayer --json`, which prefers Mawaqit
-  (mosque-specific times) when location data is available and falls back to
-  Aladhan (city-level calculation); `next-prayer` owns its on-disk cache, this
-  module never reads the cache files.
-- Shows the next prayer in Arabic in the menu bar, without the 🕋 emoji, and
-  turns it red when it is within `warningThresholdMinutes`, matching
-  `next-prayer`/`get-prayer` behavior.
-- Shows location plus mosque name in the dropdown header when the mosque is
-  available from the schedule.
-- Shows the Hijri date in the dropdown using macOS's Umm al-Qura Islamic
-  calendar.
-- Shows the day's prayer times when clicked in three aligned columns: English
-  label, prayer time plus a slightly dimmed `(-hh:mm)` remaining-time label for
-  the upcoming prayer, and a right-aligned Arabic label; metadata and
-  non-upcoming prayer rows are disabled, the upcoming prayer row is checked, and
-  `Refresh` is the only action item.
-- Schedules a macOS notification timer for the next unsent prayer so the
-  notification fires at prayer time, with the Arabic prayer name as the title,
-  `حان الان وقت صلاة <prayer>` as the body, and the Guidance app icon as the
-  content image.
-- Watches `$TMPDIR/.location.json` for location changes (which force a fresh
-  fetch) and refreshes every minute.
-- Fetches the schedule asynchronously through a login shell, then refreshes
-  itself once the command exits; automatic retries are cooled down per day,
-  while the menu `Refresh` action drops the in-memory schedule and forces
-  another fetch.
+- Gets the day's schedule from `get-prayer --json`, which prefers Mawaqit (mosque-specific times) when location data is available and falls back to Aladhan (city-level calculation); `next-prayer` owns its on-disk cache, this module never reads the cache files.
+- Shows the next prayer in Arabic in the menu bar, without the 🕋 emoji, and turns it red when it is within `warningThresholdMinutes`, matching `next-prayer`/`get-prayer` behavior.
+- Shows location plus mosque name in the dropdown header when the mosque is available from the schedule.
+- Shows the Hijri date in the dropdown using macOS's Umm al-Qura Islamic calendar.
+- Shows the day's prayer times when clicked in three aligned columns: English label, prayer time plus a slightly dimmed `(-hh:mm)` remaining-time label for the upcoming prayer, and a right-aligned Arabic label; metadata and non-upcoming prayer rows are disabled, the upcoming prayer row is checked, and `Refresh` is the only action item.
+- Schedules a macOS notification timer for the next unsent prayer so the notification fires at prayer time, with the Arabic prayer name as the title, `حان الان وقت صلاة <prayer>` as the body, and the Guidance app icon as the content image.
+- Watches `$TMPDIR/.location.json` for location changes (which force a fresh fetch) and refreshes every minute.
+- Fetches the schedule asynchronously through a login shell, then refreshes itself once the command exits; automatic retries are cooled down per day, while the menu `Refresh` action drops the in-memory schedule and forces another fetch.
 
 ### Public functions
 
@@ -507,10 +469,8 @@ This module watches SSID changes.
 
 ### Notes
 
-- The first observed network becomes the baseline and does not generate a change
-  notification.
-- The location refresh attempt is direct; rate limiting is handled inside
-  `location.lua`.
+- The first observed network becomes the baseline and does not generate a change notification.
+- The location refresh attempt is direct; rate limiting is handled inside `location.lua`.
 
 ---
 
@@ -540,8 +500,7 @@ Default behavior includes:
 - old `https://nixos.wiki/...` URLs redirect to `https://wiki.nixos.org/...`
 - Slack redirect decoding enabled
 - setting the system handler enabled
-- default browser resolved from configured/default browser preference, then
-  Safari as a fallback if no configured browser can be resolved
+- default browser resolved from configured/default browser preference, then Safari as a fallback if no configured browser can be resolved
 
 ### Public functions
 
@@ -583,8 +542,7 @@ require('spoons').configureURLDispatcher {
 
 ## `mappings.lua`
 
-This module provides global hotkeys, modal launcher layers, and meeting mute
-integration.
+This module provides global hotkeys, modal launcher layers, and meeting mute integration.
 
 ### Default global hotkeys
 
@@ -634,8 +592,7 @@ The modal layers use:
 
 ### Overlay behavior
 
-When a modal layer opens, the config draws a small canvas overlay on the active
-screen showing the available keys. The overlay disappears when the modal exits.
+When a modal layer opens, the config draws a small canvas overlay on the active screen showing the available keys. The overlay disappears when the modal exits.
 
 ### Meeting mute behavior
 
@@ -663,8 +620,7 @@ Default per-app bindings:
 
 ## `window-management.lua`
 
-This module sets up grid-based window management with a `12x12` grid and zero
-margins.
+This module sets up grid-based window management with a `12x12` grid and zero margins.
 
 ### Grid UI defaults
 
@@ -673,9 +629,7 @@ margins.
 
 ### Shortcut behavior
 
-Directional shortcuts cycle through related layouts for the focused window. If
-you keep repeating the same chain within a short interval, the cycle wraps and
-can continue on the next screen.
+Directional shortcuts cycle through related layouts for the focused window. If you keep repeating the same chain within a short interval, the cycle wraps and can continue on the next screen.
 
 ### Shortcuts
 
@@ -696,8 +650,7 @@ can continue on the next screen.
 
 This module is now a manual snapshot/logging helper only.
 
-It is **not** required by `init.lua`, does **not** create a menubar item, does
-**not** run on a timer, and does **not** auto-log anything.
+It is **not** required by `init.lua`, does **not** create a menubar item, does **not** run on a timer, and does **not** auto-log anything.
 
 Require it from the Hammerspoon console when you want a runtime snapshot.
 
@@ -725,8 +678,7 @@ A snapshot contains:
 ### Behavior
 
 - `status.snapshot()` builds and caches a new snapshot.
-- `status.log()` prints the provided snapshot, or the last cached snapshot, or a
-  fresh snapshot if none exists.
+- `status.log()` prints the provided snapshot, or the last cached snapshot, or a fresh snapshot if none exists.
 - `status.getStatus()` returns lightweight metadata:
   - `hasSnapshot`
   - `lastLoggedAt`
@@ -776,8 +728,7 @@ except for:
 
 - `Spoons/SpoonInstall.spoon/`
 
-Note that the host-override mechanism in `init.lua` uses the external
-`~/.local/share/.../hammerspoon/` path, nothing inside this directory.
+Note that the host-override mechanism in `init.lua` uses the external `~/.local/share/.../hammerspoon/` path, nothing inside this directory.
 
 ---
 
@@ -877,8 +828,7 @@ Check:
 - that `URLDispatcher` installed successfully
 - `require('spoons').getStatus()`
 - whether the target app key resolves to an installed app
-- whether `configureURLDispatcher()` vs `setURLDispatcherConfig()` was the right
-  choice
+- whether `configureURLDispatcher()` vs `setURLDispatcherConfig()` was the right choice
 
 ### Hotkeys do nothing
 
@@ -894,19 +844,11 @@ Check:
 
 A few design choices are worth calling out:
 
-- **Event coalescing is used only where it still matters.** Config reloads and
-  lifecycle wake/unlock events are still debounced, but layout reapplication and
-  Wi-Fi-triggered location refreshes are direct.
-- **Location updates are rate-limited, not queued.** `location.lua` uses a
-  minimum update interval for ordinary refreshes instead of a separate
-  scheduling layer.
-- **Status inspection is manual.** `status.lua` is not part of startup, has no
-  UI, and only prints snapshots when explicitly required and called.
-- **Host overrides live outside the repo**, which keeps shared config separate
-  from machine-specific tweaks.
-- **App resolution is centralized** in `utils.lua`, so layout, launcher actions,
-  meeting mute behavior, and URL dispatching all use the same app-key
-  vocabulary.
+- **Event coalescing is used only where it still matters.** Config reloads and lifecycle wake/unlock events are still debounced, but layout reapplication and Wi-Fi-triggered location refreshes are direct.
+- **Location updates are rate-limited, not queued.** `location.lua` uses a minimum update interval for ordinary refreshes instead of a separate scheduling layer.
+- **Status inspection is manual.** `status.lua` is not part of startup, has no UI, and only prints snapshots when explicitly required and called.
+- **Host overrides live outside the repo**, which keeps shared config separate from machine-specific tweaks.
+- **App resolution is centralized** in `utils.lua`, so layout, launcher actions, meeting mute behavior, and URL dispatching all use the same app-key vocabulary.
 
 ---
 
@@ -922,5 +864,4 @@ If you only need the common customizations, start here:
 - location output path / minimum interval → `location.lua`
 - runtime inspection → `status.lua`
 
-For machine-specific behavior, prefer a host override file over editing shared
-modules directly.
+For machine-specific behavior, prefer a host override file over editing shared modules directly.

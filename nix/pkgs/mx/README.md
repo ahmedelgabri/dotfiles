@@ -16,14 +16,14 @@ mx --migrate        # convert old tmux and rx definitions to Lua
 
 `mx` uses Rex inside a Rex terminal (`REX_BLOCK` set). It uses tmux inside tmux, including tmux that runs in a Rex terminal, and everywhere else. `rex attach` only shows a session and does not send keys, so Rex cannot take over a terminal the way `tmux attach` does. Set `MX_BACKEND=tmux` or `MX_BACKEND=rex` to choose one.
 
-| | tmux | Rex |
-| --- | --- | --- |
-| Session name | `.` and `:` become `_` | the same name, used as the label |
-| An existing session | `switch-client` (inside tmux) or `attach` | `session.select` in the Rex app, which needs Remote Control turned on |
-| Shared windows | built once in `_shared` and linked into each session | copied into each session, because Rex cannot show one window in several sessions |
-| An emptied session | not possible: tmux removes a session with no windows | Rex keeps it, so `mx` builds its windows again |
-| `--pick` | an fzf popup | fzf inline, at 40% height |
-| Floating panes and layers | floating panes (tmux 3.8) are not exported | not exported; `--export` notes them in a comment |
+|                           | tmux                                                 | Rex                                                                              |
+| ------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Session name              | `.` and `:` become `_`                               | the same name, used as the label                                                 |
+| An existing session       | `switch-client` (inside tmux) or `attach`            | `session.select` in the Rex app, which needs Remote Control turned on            |
+| Shared windows            | built once in `_shared` and linked into each session | copied into each session, because Rex cannot show one window in several sessions |
+| An emptied session        | not possible: tmux removes a session with no windows | Rex keeps it, so `mx` builds its windows again                                   |
+| `--pick`                  | an fzf popup                                         | fzf inline, at 40% height                                                        |
+| Floating panes and layers | floating panes (tmux 3.8) are not exported           | not exported; `--export` notes them in a comment                                 |
 
 Rex allows duplicate labels. `mx` opens the first session with a matching label, so pick names that no unrelated session uses.
 

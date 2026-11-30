@@ -1,19 +1,18 @@
 # Claude Code Hooks
 
-This directory contains the hook scripts that are linked into `~/.claude/hooks`
-by Home Manager and wired from `config/claude/settings.json`.
+This directory contains the hook scripts that are linked into `~/.claude/hooks` by Home Manager and wired from `config/claude/settings.json`.
 
 ## Configured hooks
 
-| Event                | Hook commands                                                                                             | Purpose                                                                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Event                | Hook commands                                                                      | Purpose                                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SessionStart`       | `log-event.sh SessionStart`, `inject-repo-info.sh`, `rex __internal session-start` | Log session startup, inject repository VCS context, tell Claude its Rex session and pane and how to resume the session after a Rex restart. |
-| `PostCompact`        | `inject-repo-info.sh`                                                                                     | Restore repository VCS context after compaction.                                                                                    |
-| `SessionEnd`         | `log-event.sh SessionEnd`                                                                                 | Log session shutdown.                                                                                                               |
-| `PostToolUse`        | `zh record claude` (matcher `Bash`)                                                                       | Record Bash commands in the agent history.                                                                                          |
-| `PostToolUseFailure` | `zh record claude` (matcher `Bash`)                                                                       | Record Bash commands whose call failed (denied, tool error).                                                                        |
-| `Stop`               | `run-ccpeek.sh`                                                                                           | Refresh the `ccpeek` index.                                                                                                         |
-| `Notification`       | `log-event.sh Notification`, `notify.sh`                                                                  | Log notifications, mirror them to a desktop notification.                                                                           |
+| `PostCompact`        | `inject-repo-info.sh`                                                              | Restore repository VCS context after compaction.                                                                                            |
+| `SessionEnd`         | `log-event.sh SessionEnd`                                                          | Log session shutdown.                                                                                                                       |
+| `PostToolUse`        | `zh record claude` (matcher `Bash`)                                                | Record Bash commands in the agent history.                                                                                                  |
+| `PostToolUseFailure` | `zh record claude` (matcher `Bash`)                                                | Record Bash commands whose call failed (denied, tool error).                                                                                |
+| `Stop`               | `run-ccpeek.sh`                                                                    | Refresh the `ccpeek` index.                                                                                                                 |
+| `Notification`       | `log-event.sh Notification`, `notify.sh`                                           | Log notifications, mirror them to a desktop notification.                                                                                   |
 
 The `rex __internal session-start` hook is the one `rex skill setup` installs, with session naming off (`--feature-session-naming=false`), so Claude does not rename the Rex session. It is checked in because `settings.json` is managed by this repository, so setup finds it current and leaves the file alone; `config/codex/hooks.json` carries the Codex copy.
 
@@ -21,33 +20,18 @@ The `rex __internal session-start` hook is the one `rex skill setup` installs, w
 
 ### `log-event.sh`
 
-- **Events**: `SessionStart`, `SessionEnd`, `Notification`, passed as the first
-  argument.
-- **What it does**: logs the hook event and raw JSON input. Only these events
-  are logged because Claude Code's transcripts under `~/.claude/projects` never
-  record their payloads (the `SessionStart` `source`, the `SessionEnd` `reason`,
-  the `Notification` `message` and `notification_type`). Prompts, tool calls and
-  results, stops, subagents, and compaction are already in the transcripts, and
-  prompts also in `~/.claude/history.jsonl`. To inspect another event's payload
-  while debugging a hook, wire `log-event.sh <Event>` for that event
-  temporarily.
+- **Events**: `SessionStart`, `SessionEnd`, `Notification`, passed as the first argument.
+- **What it does**: logs the hook event and raw JSON input. Only these events are logged because Claude Code's transcripts under `~/.claude/projects` never record their payloads (the `SessionStart` `source`, the `SessionEnd` `reason`, the `Notification` `message` and `notification_type`). Prompts, tool calls and results, stops, subagents, and compaction are already in the transcripts, and prompts also in `~/.claude/history.jsonl`. To inspect another event's payload while debugging a hook, wire `log-event.sh <Event>` for that event temporarily.
 - **Log location**:
-  - `~/.claude/logs/<project-slug>/hook-events.jsonl` when Claude is running in
-    a project — the slug encodes `$CLAUDE_PROJECT_DIR` the same way Claude
-    Code's own `~/.claude/projects` does (`/` and `.` become `-`). Logs live
-    outside the project tree so archives, backups, and build contexts never ship
-    them.
+  - `~/.claude/logs/<project-slug>/hook-events.jsonl` when Claude is running in a project — the slug encodes `$CLAUDE_PROJECT_DIR` the same way Claude Code's own `~/.claude/projects` does (`/` and `.` become `-`). Logs live outside the project tree so archives, backups, and build contexts never ship them.
   - `~/.claude/logs/hook-events.jsonl` when no project directory is available.
 - **Format**: JSON Lines, one JSON object per line.
 - **Fields**: `timestamp`, `event`, `project_dir`, `input`.
 
 ### `inject-repo-info.sh`
 
-- **Events**: `SessionStart` and `PostCompact` in Claude Code. Codex wires it
-  from `config/codex/hooks.json`.
-- **What it does**: detects whether `$CLAUDE_PROJECT_DIR` is a Jujutsu or Git
-  repo and emits `hookSpecificOutput.additionalContext` so the agent knows which
-  VCS to use. `PostCompact` restores this context after compaction.
+- **Events**: `SessionStart` and `PostCompact` in Claude Code. Codex wires it from `config/codex/hooks.json`.
+- **What it does**: detects whether `$CLAUDE_PROJECT_DIR` is a Jujutsu or Git repo and emits `hookSpecificOutput.additionalContext` so the agent knows which VCS to use. `PostCompact` restores this context after compaction.
 
 ### `codex-resume.sh`
 
@@ -57,38 +41,21 @@ The `rex __internal session-start` hook is the one `rex skill setup` installs, w
 
 ### `zh` (from `nix/pkgs/zh`)
 
-- **Events**: `PostToolUse` and `PostToolUseFailure`, matcher `Bash`; Codex
-  wires the same command from `config/codex/hooks.json`.
-- **What it does**: appends the Bash command, its working directory, the session
-  id, Claude's description of the call, and whether it arrived through
-  `PostToolUseFailure` to `$ZDOTDIR/.zh.db`, the agent-only history the zsh
-  Ctrl-R widget searches under CTRL-A and CTRL-D. `PostToolUse` fires for every
-  command that ran, whatever its exit status; `PostToolUseFailure` fires for
-  calls that did not run (denied, tool error), so the history also shows what
-  an agent tried. A call stopped with Esc sends neither event, so it is not
-  recorded. Commands matching credential patterns are dropped.
-- **Failure mode**: a bad payload or unwritable file exits 1 with a message on
-  stderr; PostToolUse hooks only warn on a non-zero exit, so the agent is never
-  blocked.
+- **Events**: `PostToolUse` and `PostToolUseFailure`, matcher `Bash`; Codex wires the same command from `config/codex/hooks.json`.
+- **What it does**: appends the Bash command, its working directory, the session id, Claude's description of the call, and whether it arrived through `PostToolUseFailure` to `$ZDOTDIR/.zh.db`, the agent-only history the zsh Ctrl-R widget searches under CTRL-A and CTRL-D. `PostToolUse` fires for every command that ran, whatever its exit status; `PostToolUseFailure` fires for calls that did not run (denied, tool error), so the history also shows what an agent tried. A call stopped with Esc sends neither event, so it is not recorded. Commands matching credential patterns are dropped.
+- **Failure mode**: a bad payload or unwritable file exits 1 with a message on stderr; PostToolUse hooks only warn on a non-zero exit, so the agent is never blocked.
 
 ### `run-ccpeek.sh`
 
 - **Events**: `Stop`.
-- **What it does**: refreshes the `ccpeek` index; exits quietly when `ccpeek` is
-  not installed. `settings.json` is shared across platforms, so the script
-  resolves the log location at runtime.
-- **Log location**: `~/Library/Logs` on macOS, `$XDG_STATE_HOME` (default
-  `~/.local/state`) elsewhere.
+- **What it does**: refreshes the `ccpeek` index; exits quietly when `ccpeek` is not installed. `settings.json` is shared across platforms, so the script resolves the log location at runtime.
+- **Log location**: `~/Library/Logs` on macOS, `$XDG_STATE_HOME` (default `~/.local/state`) elsewhere.
 
 ### `notify.sh`
 
 - **Events**: `Notification`.
-- **What it does**: mirrors the notification message to a desktop notification —
-  `terminal-notifier` on macOS or `notify-send` elsewhere — picking the notifier
-  at runtime because `settings.json` is shared across platforms.
-- **Behavior**: a no-op inside Rex (`REX_BLOCK` set), which shows Claude's
-  notifications itself, when no notifier is installed, or when the message is
-  empty.
+- **What it does**: mirrors the notification message to a desktop notification — `terminal-notifier` on macOS or `notify-send` elsewhere — picking the notifier at runtime because `settings.json` is shared across platforms.
+- **Behavior**: a no-op inside Rex (`REX_BLOCK` set), which shows Claude's notifications itself, when no notifier is installed, or when the message is empty.
 
 ## Viewing logs
 
@@ -139,10 +106,8 @@ cat ~/.claude/logs/*/hook-events.jsonl | jq 'select(.project_dir == "/path/to/pr
 
 Hooks receive JSON input via stdin and can:
 
-- Exit 0 to allow the operation and optionally print JSON output for events that
-  support it.
-- Exit 2 from blocking hooks such as `PreToolUse` to block the operation and
-  return stderr feedback to Claude.
+- Exit 0 to allow the operation and optionally print JSON output for events that support it.
+- Exit 2 from blocking hooks such as `PreToolUse` to block the operation and return stderr feedback to Claude.
 
 ### Example: block writes to certain files
 

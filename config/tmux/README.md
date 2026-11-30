@@ -1,11 +1,8 @@
 # tmux Configuration
 
-Personal tmux setup managed via
-[Home Manager](https://github.com/nix-community/home-manager) (Nix). Files are
-symlinked from the Nix store into `~/.config/tmux/`.
+Personal tmux setup managed via [Home Manager](https://github.com/nix-community/home-manager) (Nix). Files are symlinked from the Nix store into `~/.config/tmux/`.
 
-Requires **tmux 3.8+** (theme detection, floating and modal panes, monitor
-hooks, and auto-hiding scrollbars).
+Requires **tmux 3.8+** (theme detection, floating and modal panes, monitor hooks, and auto-hiding scrollbars).
 
 ## File Structure
 
@@ -30,10 +27,7 @@ Reload the config at any time with `prefix + r`.
 
 ### Navigation
 
-Pane navigation is
-[vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator)-aware —
-the same `C-h/j/k/l` keys work seamlessly across tmux panes and Neovim splits.
-These work **without prefix** and also inside copy mode.
+Pane navigation is [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator)-aware — the same `C-h/j/k/l` keys work seamlessly across tmux panes and Neovim splits. These work **without prefix** and also inside copy mode.
 
 | Key                | Action                     |
 | ------------------ | -------------------------- |
@@ -81,30 +75,21 @@ All require prefix unless noted.
 | Mouse drag   | Copies selection to clipboard  |
 | `prefix + *` | Save entire scrollback to file |
 
-The line under the cursor is highlighted. `R` replaces tmux's default `r`
-(refresh), which is taken by rectangle selection.
+The line under the cursor is highlighted. `R` replaces tmux's default `r` (refresh), which is taken by rectangle selection.
 
-Clipboard uses tmux-native copy commands plus OSC 52 via `set-clipboard on`.
-This keeps copy mode simple and works well in terminals like Kitty and Ghostty
-without an external clipboard helper script.
+Clipboard uses tmux-native copy commands plus OSC 52 via `set-clipboard on`. This keeps copy mode simple and works well in terminals like Kitty and Ghostty without an external clipboard helper script.
 
 ### Popups
 
-| Key                   | Action                                        |
-| --------------------- | --------------------------------------------- |
-| `prefix + p`          | Toggle persistent popup shell (per directory) |
-| `prefix + t`          | Quick modal shell (75×75%, non-persistent)    |
-| `prefix + g`          | Project/session picker (`mx --pick`)          |
+| Key          | Action                                        |
+| ------------ | --------------------------------------------- |
+| `prefix + p` | Toggle persistent popup shell (per directory) |
+| `prefix + t` | Quick modal shell (75×75%, non-persistent)    |
+| `prefix + g` | Project/session picker (`mx --pick`)          |
 
-The persistent popup (`prefix + p`) creates a unique tmux session per working
-directory (named `popup_<basename>_<hash>`) that survives closing the popup. It
-opens anchored to the right side (40% width, full height). The status bar is
-hidden inside popup sessions. It stays a popup because floating panes cannot be
-hidden and shown again.
+The persistent popup (`prefix + p`) creates a unique tmux session per working directory (named `popup_<basename>_<hash>`) that survives closing the popup. It opens anchored to the right side (40% width, full height). The status bar is hidden inside popup sessions. It stays a popup because floating panes cannot be hidden and shown again.
 
-The quick shell (`prefix + t`) is a modal floating pane, centred in the window.
-It blocks the other panes until the shell exits, and a click outside closes it.
-Unlike a popup, it can be moved and resized with the mouse.
+The quick shell (`prefix + t`) is a modal floating pane, centred in the window. It blocks the other panes until the shell exits, and a click outside closes it. Unlike a popup, it can be moved and resized with the mouse.
 
 ## Mouse
 
@@ -113,8 +98,7 @@ Mouse is fully enabled:
 - Click to select pane
 - Drag to enter copy mode and select text (auto-copies on release)
 - Scroll wheel enters copy mode and scrolls history
-- Applications that capture the mouse (e.g., vim, less) receive mouse events
-  directly
+- Applications that capture the mouse (e.g., vim, less) receive mouse events directly
 - Scrollbars appear over the pane only while scrolling or hovering
 
 ## Status Bar
@@ -148,44 +132,32 @@ Position: **top**. Refresh interval: **15 seconds**.
 
 ### Pane Borders
 
-Borders are displayed at the **top** of each pane. In normal mode they use the
-terminal's muted ANSI color. In **copy mode**, a custom indicator appears:
+Borders are displayed at the **top** of each pane. In normal mode they use the terminal's muted ANSI color. In **copy mode**, a custom indicator appears:
 
 ```
   -- COPY --                                    (N results)  [offset/total]
 ```
 
 - Left: yellow `-- COPY --` marker
-- Right: scroll position as offset from top, plus search result count (with `+`
-  suffix if the search timed out)
+- Right: scroll position as offset from top, plus search result count (with `+` suffix if the search timed out)
 
-The default tmux position indicator is suppressed via a `pane-mode-changed`
-hook.
+The default tmux position indicator is suppressed via a `pane-mode-changed` hook.
 
 ### Colors
 
-The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours so it
-follows the terminal's dark/light palette without embedding xterm-256 grays.
-tmux detects the terminal's mode and resolves `theme*` colours from the
-`dark-theme-*` or `light-theme-*` options, which map them to the plain palette.
-That also styles tmux's own UI (menus, popups, copy mode, scrollbars, choose
-tree) in both modes. Structure (borders, separators, session name) uses
-`themedarkgrey`, because ANSI `black` is near the background only in plain-dark;
-dim text uses `bright black` — see the Color system section in the root README
-for the slot conventions.
+The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours so it follows the terminal's dark/light palette without embedding xterm-256 grays. tmux detects the terminal's mode and resolves `theme*` colours from the `dark-theme-*` or `light-theme-*` options, which map them to the plain palette. That also styles tmux's own UI (menus, popups, copy mode, scrollbars, choose tree) in both modes. Structure (borders, separators, session name) uses `themedarkgrey`, because ANSI `black` is near the background only in plain-dark; dim text uses `bright black` — see the Color system section in the root README for the slot conventions.
 
-| Element                   | Color                |
-| ------------------------- | -------------------- |
-| Prefix active             | bright blue          |
-| Current window            | blue                 |
-| Zoomed window             | yellow               |
-| Activity                  | bright black         |
-| Bell                      | bright red           |
-| Command line messages     | bright red           |
-| Pane borders              | themedarkgrey        |
-| Separators / session name | themedarkgrey        |
-| Status bar dim text       | bright black         |
-
+| Element                   | Color         |
+| ------------------------- | ------------- |
+| Prefix active             | bright blue   |
+| Current window            | blue          |
+| Zoomed window             | yellow        |
+| Activity                  | bright black  |
+| Bell                      | bright red    |
+| Command line messages     | bright red    |
+| Pane borders              | themedarkgrey |
+| Separators / session name | themedarkgrey |
+| Status bar dim text       | bright black  |
 
 ## Terminal Support
 
@@ -196,28 +168,19 @@ Explicit terminal features and overrides are configured for:
 | All      | RGB colour, undercurl/style                              |
 | Kitty    | Extended keys, OSC 8 hyperlinks, blinking text (`\E[5m`) |
 
-Escape sequence passthrough is enabled (`allow-passthrough on`) for shell
-theming and Yazi image previews.
+Escape sequence passthrough is enabled (`allow-passthrough on`) for shell theming and Yazi image previews.
 
 ## Status Bar Scripts
 
-All scripts are designed to be called via `#(...)` in the status bar. They
-handle their own caching and error recovery.
+All scripts are designed to be called via `#(...)` in the status bar. They handle their own caching and error recovery.
 
 ### `tmux-weather`
 
-Fetches weather from [wttr.in](https://wttr.in) via a `weather` CLI wrapper.
-Caches to `$TMPDIR/weather.tmp` for 1 hour. Guards against missing `weather`
-command and network unavailability (2s ping timeout).
+Fetches weather from [wttr.in](https://wttr.in) via a `weather` CLI wrapper. Caches to `$TMPDIR/weather.tmp` for 1 hour. Guards against missing `weather` command and network unavailability (2s ping timeout).
 
 ### `tmux-statuspage`
 
-One parameterized script (`tmux-statuspage <name> <statuspage-id> <icon>`) that
-polls any [statuspage.io](https://www.githubstatus.com/api) status API;
-`tmux.conf` invokes it for GitHub and npm. Results are cached to `$TMPDIR` for 5
-minutes per service. Curl timeout is 5 seconds. Only displays an icon when
-there's an active incident. Icons are passed as Unicode codepoint escapes rather
-than embedded raw glyphs.
+One parameterized script (`tmux-statuspage <name> <statuspage-id> <icon>`) that polls any [statuspage.io](https://www.githubstatus.com/api) status API; `tmux.conf` invokes it for GitHub and npm. Results are cached to `$TMPDIR` for 5 minutes per service. Curl timeout is 5 seconds. Only displays an icon when there's an active incident. Icons are passed as Unicode codepoint escapes rather than embedded raw glyphs.
 
 | Severity            | Color  |
 | ------------------- | ------ |
@@ -227,31 +190,22 @@ than embedded raw glyphs.
 
 ### `tmux-battery`
 
-Thin wrapper around the `battery` CLI used by the status bar. It restores the
-charging icon and appends the separator only when battery output is available,
-so the status bar stays clean on systems without the helper installed.
+Thin wrapper around the `battery` CLI used by the status bar. It restores the charging icon and appends the separator only when battery output is available, so the status bar stays clean on systems without the helper installed.
 
 ### `get-prayer`
 
 Wrapper script that determines the prayer times source:
 
-1. If `$TMPDIR/.location.json` exists and is valid JSON, extracts
-   latitude/longitude and calls `next-prayer mawaqit` (location-aware, uses
-   nearest mosque)
+1. If `$TMPDIR/.location.json` exists and is valid JSON, extracts latitude/longitude and calls `next-prayer mawaqit` (location-aware, uses nearest mosque)
 2. Otherwise, falls back to `next-prayer aladhan` (city-based)
 
-When location data is available, the segment is prefixed with a location icon.
-The prayer time turns **red** when ≤30 minutes remain.
+When location data is available, the segment is prefixed with a location icon. The prayer time turns **red** when ≤30 minutes remain.
 
-With `--json` as the first argument, the script passes `-json` to `next-prayer`
-and prints the day's full schedule as JSON with no icon or tmux styling; this is
-the interface machine consumers like the Hammerspoon `prayer.lua` module use.
+With `--json` as the first argument, the script passes `-json` to `next-prayer` and prints the day's full schedule as JSON with no icon or tmux styling; this is the interface machine consumers like the Hammerspoon `prayer.lua` module use.
 
 ## `next-prayer` CLI
 
-A Go CLI tool that calculates the next Islamic prayer time. The sources live in
-[nix/pkgs/next-prayer/](../../nix/pkgs/next-prayer/) (only the installed binary
-is needed here), built via Nix (`next-prayer.nix`) or `make build`.
+A Go CLI tool that calculates the next Islamic prayer time. The sources live in [nix/pkgs/next-prayer/](../../nix/pkgs/next-prayer/) (only the installed binary is needed here), built via Nix (`next-prayer.nix`) or `make build`.
 
 ### Usage
 
@@ -275,17 +229,9 @@ next-prayer aladhan -json
 
 ### Caching
 
-Prayer times are cached per day to
-`$TMPDIR/.prayer-<source>[_v-<parameters-hash>][_<mosque>][_<city>_<country>]_<DD-MM-YYYY>.json`,
-where `<source>` is `mawaqit` or `aladhan` and the mosque part is present only
-for Mawaqit. The parameter hash covers Mawaqit coordinates or the Aladhan
-calculation method and tuning. A new API call is made when the source, mosque,
-location, calculation settings, or date changes.
+Prayer times are cached per day to `$TMPDIR/.prayer-<source>[_v-<parameters-hash>][_<mosque>][_<city>_<country>]_<DD-MM-YYYY>.json`, where `<source>` is `mawaqit` or `aladhan` and the mosque part is present only for Mawaqit. The parameter hash covers Mawaqit coordinates or the Aladhan calculation method and tuning. A new API call is made when the source, mosque, location, calculation settings, or date changes.
 
-The cache file name format is private to `next-prayer`; external consumers such
-as the Hammerspoon `prayer.lua` menubar module get the day's schedule through
-`get-prayer --json` (which passes `-json` to `next-prayer`) instead of reading
-the cache files.
+The cache file name format is private to `next-prayer`; external consumers such as the Hammerspoon `prayer.lua` menubar module get the day's schedule through `get-prayer --json` (which passes `-json` to `next-prayer`) instead of reading the cache files.
 
 ### Environment Variables
 
@@ -324,10 +270,7 @@ Sessions are created and attached with [`mx`](../../nix/pkgs/mx/README.md), reac
 
 ## Host-Specific Overrides
 
-The config sources `$HOST_CONFIGS/tmux.conf` at the end if it exists. This
-allows per-machine customization (e.g., different status bar segments, colors,
-or bindings) without modifying the shared config. Host-local session definitions
-live in `$HOST_CONFIGS/mx/sessions/`.
+The config sources `$HOST_CONFIGS/tmux.conf` at the end if it exists. This allows per-machine customization (e.g., different status bar segments, colors, or bindings) without modifying the shared config. Host-local session definitions live in `$HOST_CONFIGS/mx/sessions/`.
 
 ## Dependencies
 
