@@ -111,8 +111,10 @@ pack.add {
 								'--use-tabs',
 								'--single-quote',
 								'--no-bracket-spacing',
+								-- Prose is soft-wrapped in the editor (see `_.utils.plaintext`), so
+								-- hard line breaks only add noise to diffs.
 								'--prose-wrap',
-								'always',
+								'never',
 								'--arrow-parens',
 								'always',
 								'--trailing-comma',

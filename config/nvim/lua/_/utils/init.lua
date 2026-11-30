@@ -25,13 +25,12 @@ function M.get_icon(icon_name)
 end
 
 function M.plaintext()
-	vim.wo.linebreak = true
-	vim.wo.list = false
+	-- opt_local, not vim.wo: window options set here would otherwise stay on
+	-- for the next buffer opened in the same window.
+	vim.opt_local.linebreak = true
+	vim.opt_local.list = false
+	vim.opt_local.wrap = true
 	vim.bo.expandtab = true
-
-	if vim.bo.filetype ~= 'markdown' then
-		vim.wo.wrap = true
-	end
 
 	if vim.bo.filetype == 'gitcommit' then
 		-- Git commit messages body are constraied to 72 characters
