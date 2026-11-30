@@ -1,11 +1,29 @@
 # Agent history
 
-Record commands issued through Pi's `bash` tool in the agent-only history database, `$ZDOTDIR/.zh.db`, with agent `pi`. This runs automatically and adds no command, shortcut, or tool.
+This extension records the commands of the Pi `bash` tool in the agent-only history database, `$ZDOTDIR/.zh.db`. Each record has the agent name `pi`. The extension runs automatically. It adds no command, shortcut, or tool.
 
-## Requirements and behavior
+## Requirements
 
-`zh` (from `nix/pkgs/zh`) must be on PATH. The extension listens on `tool_result`, which Pi emits only for tool calls that actually executed: calls blocked by another extension, or aborted before the process started, produce no record, while commands that ran and failed are recorded like successful ones. This matches the `PostToolUse` hooks used for Claude Code and Codex; pi has no equivalent of Claude's `PostToolUseFailure`, so calls that never ran are not recorded here.
+- `zh` (from `nix/pkgs/zh`) must be on `PATH`.
 
-Each record uses the Pi working directory and the Pi session id, so `zh list --session ID` can show one session's commands. The recorder is spawned with a ten-second timeout and the payload on stdin; when it fails, its message is shown as a Pi warning and the tool result is left untouched. It does not record the separate `!` and `!!` user-shell events.
+## What it records
+
+The extension listens for the `tool_result` event. Pi sends this event only for tool calls that ran:
+
+| Tool call                                      | Recorded |
+| ---------------------------------------------- | -------- |
+| A command that ran and succeeded               | Yes      |
+| A command that ran and failed                  | Yes      |
+| A call that another extension blocked          | No       |
+| A call that stopped before its process started | No       |
+| A `!` or `!!` user-shell command               | No       |
+
+This matches the `PostToolUse` hooks for Claude Code and Codex. Pi has no event like the Claude `PostToolUseFailure`, so this extension does not record calls that did not run.
+
+Each record contains the Pi working directory and the Pi session ID. To show the commands of one session, run `zh list --session ID`.
+
+## How it records
+
+The extension starts `zh record pi` with the data on stdin and a timeout of ten seconds. If the recorder fails, Pi shows its message as a warning. The tool result does not change.
 
 See [extension loading](../README.md#activation).

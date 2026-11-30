@@ -1,10 +1,13 @@
 # Agent skills
 
-Skills shared by every agent harness live in [skills/](./skills/). Home Manager links them into `~/.agents/skills`, which Pi and Codex read on their own, and into `~/.claude/skills`, because Claude Code does not read `~/.agents/skills`.
+Put skills for all agent harnesses in [skills/](./skills/). Home Manager links them into two directories:
 
-The `rex` skill is not checked in. Install it from the Rex app with `rex skill setup`, which writes it to `~/.agents/skills/rex` and `~/.claude/skills/rex`. Its `SessionStart` hooks are already in `config/claude/settings.json` and `config/codex/hooks.json`, with session naming off, so setup only adds the skill. Pi has no command hooks; the [`rex-session-start`](../pi/agent/extensions/rex-session-start/README.md) pi extension adds the same context.
+- `~/.agents/skills`. Pi and Codex read this directory.
+- `~/.claude/skills`. Claude Code does not read `~/.agents/skills`, so it needs this second link.
 
-A skill that only one harness should see goes in that harness's `skills` directory instead:
+## Skills for one harness
+
+Put a skill that only one harness must see in the `skills` directory of that harness:
 
 | Source                 | Target                                                      |
 | ---------------------- | ----------------------------------------------------------- |
@@ -13,10 +16,30 @@ A skill that only one harness should see goes in that harness's `skills` directo
 | `config/pi/skills`     | `~/.config/pi/agent/skills` (`$PI_CODING_AGENT_DIR/skills`) |
 | `config/codex/skills`  | `~/.config/codex/skills` (`$CODEX_HOME/skills`)             |
 
-Each file is a separate symlink into the checkout, so edits apply without a rebuild, but new or removed files need one. A harness directory may be missing; Git does not track empty directories, and the Nix module skips any that do not exist.
+A harness directory can be missing. Git does not track empty directories, and the Nix module skips a directory that does not exist.
 
-Pi extensions can also ship their own skills from a `skills/` folder next to their `index.ts`, through Pi's `resources_discover` event, as [loop](../pi/agent/extensions/loop/README.md) does. Those skills reach only Pi.
+A Pi extension can also supply its own skills from a `skills/` directory next to its `index.ts`. It uses the Pi `resources_discover` event, as [loop](../pi/agent/extensions/loop/README.md) does. Only Pi gets these skills.
 
-When a harness skill and a shared skill have the same name, the harness files win path by path. Files that exist only in the shared copy still get linked, so give a harness-only skill its own name unless you mean to override specific files.
+## Links and rebuilds
 
-To add a harness, add an entry to `skillTrees` in [nix/parts/modules/shared/ai.nix](../../nix/parts/modules/shared/ai.nix) with its source directory and target paths. If the harness does not read `~/.agents/skills`, also add its skills path to the `targets` of the `agents/skills` entry.
+Each file is a separate symlink into the checkout:
+
+- An edit to an existing file applies without a rebuild.
+- A new or deleted file needs a rebuild.
+
+## Name collisions
+
+A harness skill and a shared skill can have the same name. Then the harness files win, path by path. Files that are only in the shared copy still get links. Thus give a harness-only skill its own name, unless you want to override specific files.
+
+## Add a harness
+
+1. Add an entry to `skillTrees` in [nix/parts/modules/shared/ai.nix](../../nix/parts/modules/shared/ai.nix), with its source directory and target paths.
+2. If the harness does not read `~/.agents/skills`, add its skills path to the `targets` of the `agents/skills` entry.
+
+## The `rex` skill
+
+The `rex` skill is not in this repository. To install it, run `rex skill setup` from the Rex app. The command writes the skill to `~/.agents/skills/rex` and `~/.claude/skills/rex`.
+
+The `SessionStart` hooks of the skill are already in `config/claude/settings.json` and `config/codex/hooks.json`, with session naming off. Thus the setup adds only the skill.
+
+Pi has no command hooks. The [`rex-session-start`](../pi/agent/extensions/rex-session-start/README.md) Pi extension adds the same context.

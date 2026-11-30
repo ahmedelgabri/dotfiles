@@ -1,9 +1,29 @@
 # Python startup
 
-The Python feature sets `PYTHONSTARTUP` to `.pythonrc.py`. It adds colored prompts for supported terminals, tab completion, pretty-printing, readline history at `$XDG_CACHE_HOME/.pyhistory`, and `\e` to edit the previous input. The history keeps up to 1,000 entries. `XDG_CACHE_HOME` must name an existing writable directory.
+The `python` feature sets `PYTHONSTARTUP` to `.pythonrc.py`. Python runs this file when an interactive shell starts.
 
-Pretty-printing stores the last non-`None` result in Python's `builtins` namespace so `_` also works when the startup code is executed with a dictionary namespace.
+## Features
 
-`EDITOR` defaults to `vi`. Its executable and quoted arguments are split with `shlex` and launched without a shell. Buffer paths containing spaces remain single arguments, editor failures are reported, and temporary buffers are cleaned up on success or failure. Shell pipelines and redirections in `EDITOR` are not interpreted; put those in an executable wrapper script instead.
+| Feature         | Details                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| Colored prompts | Only in terminals that the file knows. Other terminals get no color codes.                 |
+| Tab completion  | Uses readline.                                                                             |
+| Pretty-printing | Prints each result with `pprint`.                                                          |
+| History         | Keeps up to 1,000 entries in `$XDG_CACHE_HOME/.pyhistory`.                                 |
+| `\e`            | Opens the previous input in `$EDITOR`. Python runs the edited text when the editor closes. |
 
-The flake's Python 3.14 is the lint and type-checking target. Ruff and ty check this file alongside the tests. See [Python tooling and startup tests](../../tests/README.md#python-tooling) for commands.
+`XDG_CACHE_HOME` must name a directory that exists and that you can write to.
+
+Pretty-printing stores the last result that is not `None` in Python's `builtins` namespace. Thus `_` also works when the startup code runs with a dictionary namespace.
+
+## Editor
+
+- `EDITOR` defaults to `vi`.
+- `shlex` splits `EDITOR` into the executable and its quoted arguments. Python starts the editor without a shell.
+- The path of the temporary buffer stays one argument, also when it contains spaces.
+- An editor failure shows as an error. The temporary buffer is deleted after success and after failure.
+- Python does not interpret shell pipelines or redirections in `EDITOR`. Put them in an executable wrapper script, and set `EDITOR` to that script.
+
+## Lint and type checks
+
+Ruff and ty check this file together with the tests. Their target is the flake's Python 3.14. For the commands, see [Python tooling and startup tests](../../tests/README.md#python-tooling).

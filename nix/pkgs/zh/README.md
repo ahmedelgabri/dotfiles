@@ -1,10 +1,46 @@
 # zh
 
-Shell commands run by coding agents (Claude Code, Codex, pi) are kept in their own SQLite history next to `.zsh_history` instead of inside it, so they never surface in up-arrow, substring search, or inline suggestions while staying searchable from the Ctrl-R widget in `config/zsh.d/zsh/config/extras.zsh`. `zh` is the recorder and query tool for that history: the Claude and Codex hooks and the pi `agent-history` extension call `zh record`, and the widget calls `list`, `show`, and `forget`. It replaced a Bash script and keeps its subcommands, output bytes, exit codes, and SQLite schema. The schema is created with all its columns on first write; tables from before `session`, `status`, and `description` existed are not migrated, since no database with that schema is in use.
+`zh` records and searches the shell commands that coding agents (Claude Code, Codex, pi) run.
+
+These commands go in their own SQLite history next to `.zsh_history`, not in it. Thus they do not show in up-arrow, substring search, or inline suggestions. You can still search them with the Ctrl-R widget in `config/zsh.d/zsh/config/extras.zsh`.
+
+| Caller                       | Subcommands used         |
+| ---------------------------- | ------------------------ |
+| Claude and Codex hooks       | `record`                 |
+| pi `agent-history` extension | `record`                 |
+| Ctrl-R widget                | `list`, `show`, `forget` |
+
+## Commands
+
+| Command                    | What it does                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `zh record AGENT`          | Reads a Claude-Code-style hook payload from stdin and records its Bash command for `AGENT`.   |
+| `zh list [FILTERS]`        | Prints NUL-separated `id\ttime\tdir\tcmd` rows, newest first. `id` is always empty.           |
+| `zh show [FILTERS] -- CMD` | Prints the newest record of `CMD` in the filters.                                             |
+| `zh forget CMD`            | Deletes all records of `CMD`. If `CMD` starts with `-`, use `zh forget -- CMD`.               |
+| `zh stats [OPTIONS]`       | Counts the most used command prefixes. See [Stats over zsh history](#stats-over-zsh-history). |
+| `zh import-atuin [PATH]`   | Copies the commands that agents ran from an atuin database.                                   |
+
+`list`, `show`, and `stats` accept these filters. You can give each filter more than one time. `stats` always counts all rows, so `--all` has no effect there.
+
+| Filter         | Selects                                                |
+| -------------- | ------------------------------------------------------ |
+| `--dir DIR`    | records from `DIR` and its subdirectories              |
+| `--repo DIR`   | records from the jj workspace or Git worktree of `DIR` |
+| `--agent NAME` | records from one agent                                 |
+| `--session ID` | records from one agent session                         |
+| `--all`        | all records: no deduplication, failed calls included   |
+
+`-h` and `--help` print help and exit with status 0, for `zh` and for each subcommand.
 
 ## Database
 
-`$ZDOTDIR/.zh.db` (falling back to `$HOME` when `ZDOTDIR` is unset or empty), created with mode 0600 in WAL mode. One table holds every record; `import-atuin [PATH]` reads atuin's `history` table from a separate database (default `${XDG_DATA_HOME:-~/.local/share}/atuin/history.db`) attached for the duration of the import, and skips rows it already copied.
+The database is `$ZDOTDIR/.zh.db`. When `ZDOTDIR` is unset or empty, it is `$HOME/.zh.db`.
+
+- The first write creates the file with mode 0600, in WAL mode, with all columns.
+- If a `commands` table already exists, `zh` does not change it. `zh` does not migrate tables that do not have the `session`, `status`, and `description` columns, because no such database is in use.
+- One table holds all records.
+- `import-atuin` attaches atuin's database while it runs and reads its `history` table. The default path is `${XDG_DATA_HOME:-~/.local/share}/atuin/history.db`. A second run skips the rows that are already copied.
 
 ```mermaid
 erDiagram
@@ -29,20 +65,87 @@ erDiagram
     atuin_history ||..o{ commands : "import-atuin copies agent rows"
 ```
 
-Every column except `id` is `NOT NULL`. `status` is `failed` only for Claude's `PostToolUseFailure` hook events; Codex and pi always record `ran`. `list` reads `commands` newest first (`ts DESC, id DESC`), deduplicated by `cmd` unless `--all`, and hides `failed` rows unless `--all`; `stats` groups every row in scope by command prefix.
+- All columns except `id` are `NOT NULL`.
+- `status` is `failed` only for Claude's `PostToolUseFailure` hook events. Codex and pi always record `ran`.
+- `list` reads `commands` newest first (`ts DESC, id DESC`). Without `--all`, it shows each `cmd` one time and does not show `failed` rows.
+- `stats` groups all rows in the filters by command prefix.
+
+## Recording
+
+- `zh` does not record a call when its command or its description matches the credential filter. The filter uses Rust's `regex` with simple case folding and Unicode word boundaries. Thus it records some shapes, such as `PAßWORD=x` or a zero-width joiner before `TOKEN=`.
+- A `cwd`, `session_id`, or `description` that is not a string is recorded as empty. The record does not fail.
+- `zh` removes NUL characters from all fields.
 
 ## Stats over zsh history
 
-`zh stats` counts the most used command prefixes across agent records and the interactive zsh history, printing `count\tfailed\tprefix`.
+`zh stats` counts the most used command prefixes in the agent records and in the interactive zsh history. It prints `count\tfailed\tprefix` for each prefix.
 
-- `--words N` sets how many words make a prefix (default 2), and `--limit N` how many prefixes to print (default 30). Words are whitespace runs, not shell syntax, so an env prefix or `cd x &&` counts as words.
-- `--source shell|agents|all` picks the history; the default is `all`. zsh history has no directory, agent, or session, so `--dir`, `--repo`, `--agent`, and `--session` apply to agent records only: given without `--source` they select `agents`, and with `--source shell` or `all` they are a usage error, so a total never mixes filtered and unfiltered entries.
-- `--histfile PATH` reads another history file; the default is `${ZDOTDIR:-$HOME}/.zsh_history`. `$HISTFILE` is not used, since `zh` runs from hooks where it is unset. A missing file counts as empty. `--histfile` with only agent records in scope (`--source agents`, or an agent-only filter) is a usage error.
-- `--since WHEN` and `--until WHEN` limit both sources and are both inclusive at the precision given: `YYYY-MM-DD` (a whole local day), `"YYYY-MM-DD HH:MM"` (a whole local minute), or a number of hours, days, or weeks before now such as `12h`, `3d`, or `2w` (fixed 1, 24, and 168 hours). `--since 2026-09-01 --until 2026-09-30` is September. A local time skipped by a DST change is an error; one repeated by a DST change means its earlier occurrence. Entries without a timestamp are left out whenever a bound is given.
+| Option                        | What it does                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `--words N`                   | The number of words in a prefix. The default is 2.                             |
+| `--limit N`                   | The number of prefixes to print. The default is 30.                            |
+| `--source shell\|agents\|all` | The history to count. The default is `all`.                                    |
+| `--histfile PATH`             | A different zsh history file. The default is `${ZDOTDIR:-$HOME}/.zsh_history`. |
+| `--since WHEN`                | Only entries from `WHEN`.                                                      |
+| `--until WHEN`                | Only entries up to `WHEN`.                                                     |
 
-The history is read the way zsh reads it: metafied bytes are restored, continuation lines are joined before headers are recognised, and zsh's escapes for a trailing backslash and a leading colon are undone. A test has real zsh write a history file and checks every command reads back unchanged.
+### Words
 
-Shell counts are the entries zsh kept, not every execution: `HIST_IGNORE_DUPS` and its siblings drop repeats that the agent database keeps, so compare counts within a source rather than across. zsh records no exit status, so shell entries never count toward `failed`. Shell entries pass through the same credential filter as agent records before grouping; the filter is best-effort, and the prefixes `stats` prints are only as clean as it is.
+Words are runs of characters between whitespace, not shell syntax. Thus an env prefix or `cd x &&` counts as words.
+
+### Sources and filters
+
+- zsh history has no directory, agent, or session. Thus `--dir`, `--repo`, `--agent`, and `--session` apply to agent records only.
+- Without `--source`, these filters select `agents`.
+- With `--source shell` or `--source all`, these filters are a usage error. Thus a total never mixes filtered and unfiltered entries.
+- `--histfile` is a usage error when only agent records are in scope (`--source agents`, or an agent-only filter).
+- `zh` does not use `$HISTFILE`, because `zh` runs from hooks, where it is unset.
+- A history file that does not exist counts as empty.
+
+### Time bounds
+
+`--since` and `--until` apply to both sources. Both bounds include the full unit that you give:
+
+| Form                 | Meaning                                                       |
+| -------------------- | ------------------------------------------------------------- |
+| `YYYY-MM-DD`         | a full local day                                              |
+| `"YYYY-MM-DD HH:MM"` | a full local minute                                           |
+| `12h`, `3d`, `2w`    | hours, days, or weeks before now (fixed 1, 24, and 168 hours) |
+
+- For example, `--since 2026-09-01 --until 2026-09-30` is all of September.
+- A local time that a DST change skips is an error.
+- A local time that a DST change repeats means its first occurrence.
+- When you give a bound, entries without a timestamp are not counted.
+
+### Reading zsh history
+
+`zh` reads the history file as zsh does:
+
+- It restores metafied bytes.
+- It joins continuation lines before it finds the headers.
+- It undoes zsh's escapes for a trailing backslash and a leading colon.
+
+A test makes real zsh write a history file, and then checks that each command reads back unchanged.
+
+### Limits of the shell counts
+
+- Shell counts are the entries that zsh kept, not all executions. `HIST_IGNORE_DUPS` and related options drop repeats, but the agent database keeps them. Thus compare counts in one source, not across sources.
+- zsh does not record exit status, so shell entries never count as `failed`.
+- Shell entries go through the same credential filter as agent records before grouping. The filter does not catch all secrets, so the prefixes that `stats` prints are only as clean as the filter.
+
+## Exit codes
+
+| Code | When                                                                                                                                                                                                  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Success, `-h`/`--help`, or output to a closed pipe (`zh` stops without a message).                                                                                                                    |
+| 1    | A failure, or an argument error in a subcommand.                                                                                                                                                      |
+| 64   | A missing or unknown subcommand. A bad value for an option that only `stats` has, such as `--words`, `--limit`, or `--since`. A `stats` usage error from [Sources and filters](#sources-and-filters). |
+
+Argument error messages come from clap.
+
+## Output details
+
+`list` shows a tab in the directory of a record as `␉`. The stored directory does not change. This is necessary because the command starts after the third tab of each row.
 
 ## Layout
 
@@ -57,9 +160,9 @@ Shell counts are the entries zsh kept, not every execution: `HIST_IGNORE_DUPS` a
 | `src/when.rs`     | `--since`/`--until` parsing and local-time resolution                       |
 | `tests/cli.rs`    | integration tests that run the built binary against real SQLite             |
 | `tests/fixtures/` | synthetic database, atuin database, hook payloads, and the golden case list |
-| `tests/golden/`   | outputs the Bash implementation produced for each case                      |
+| `tests/golden/`   | the expected output of each case                                            |
 
-Unit tests live next to the code in each file's `tests` module.
+The unit tests are next to the code, in the `tests` module of each file.
 
 ## Build and test
 
@@ -70,20 +173,18 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-`nix build .#zh` and `nix flake check` build the package and run the same tests in the sandbox; `git` and `jujutsu` are check inputs because the `--repo` tests create repositories, and `zsh` because the history tests have it write a history file. Dependencies are pinned by `Cargo.lock`, which the Nix build reads directly, so there is no vendor hash to update.
+`nix build .#zh` and `nix flake check` build the package and run the same tests in the sandbox. The check inputs are:
+
+- `git` and `jujutsu`, because the `--repo` tests create repositories
+- `zsh`, because the history tests make it write a history file
+
+`Cargo.lock` pins the dependencies, and the Nix build reads it directly. Thus there is no vendor hash to update.
 
 ## Golden tests
 
-`tests/fixtures/cases.json` lists invocations; `tests/golden/<name>.json` holds the exit code, stdout, and stderr the Bash implementation gave for each run, plus the resulting rows where a case sets `rows`. The integration test replays every case against the binary and compares stdout and the unchanged stderr messages byte for byte. Argument errors and help are not in the golden files: their wording is clap's, and `tests/cli.rs` asserts their exit codes separately.
+- `tests/fixtures/cases.json` lists the invocations.
+- `tests/golden/<name>.json` holds the exit code, stdout, and stderr of each run. When a case sets `rows`, the file also holds the rows that the run leaves in the database. A Bash script made these outputs. `zh` keeps the same subcommands, output bytes, exit codes, and SQLite schema as that script.
+- The integration test runs each case against the binary. It compares stdout and the stderr messages byte for byte.
+- Argument errors and help are not in the golden files, because clap writes their text. `tests/cli.rs` checks their exit codes separately.
 
 The fixtures are synthetic. Never add real history to them.
-
-## Differences from the Bash implementation
-
-- Argument errors are clap's messages; exit codes are unchanged (64 for a missing or unknown subcommand and for bad values of options only `stats` has, such as `--words` and `--limit`; 1 for other argument errors).
-- `-h`/`--help` prints help and exits 0 at the top level and for every subcommand.
-- `forget` parses its argument like any other: a command starting with `-` needs `forget -- CMD`.
-- The credential filter uses Rust's `regex`: simple case folding and Unicode word boundaries, so shapes like `PAßWORD=x` or a zero-width joiner before `TOKEN=` are recorded where jq's Oniguruma dropped them.
-- A non-string `cwd`, `session_id`, or `description` in a payload is recorded as empty instead of failing the record, and NUL characters are removed from every field.
-- Output to a closed pipe ends quietly with exit 0.
-- `list` shows a tab inside a record's directory as `␉` (the stored directory is unchanged), because the command starts after the third tab of each row.

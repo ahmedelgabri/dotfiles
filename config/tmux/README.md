@@ -1,8 +1,22 @@
 # tmux Configuration
 
-Personal tmux setup managed via [Home Manager](https://github.com/nix-community/home-manager) (Nix). Each file is linked into `~/.config/tmux/` out of the Nix store, so edits apply on reload without a rebuild (a new file needs one).
+Personal tmux setup, managed with [Home Manager](https://github.com/nix-community/home-manager) (Nix). Home Manager links each file into `~/.config/tmux/`, out of the Nix store. An edit applies when you reload the config. A new file needs a rebuild.
 
-Requires **tmux 3.8+** (theme detection, floating and modal panes, and auto-hiding scrollbars).
+The config needs **tmux 3.8 or later**. It uses these 3.8 features: theme detection, floating and modal panes, and auto-hiding scrollbars.
+
+## Dependencies
+
+| Dependency    | Purpose                              | Required   |
+| ------------- | ------------------------------------ | ---------- |
+| tmux ≥ 3.8    | See the requirement above            | Yes        |
+| Neovim        | vim-tmux-navigator                   | Optional   |
+| `jq`          | JSON parsing in scripts              | Yes        |
+| `curl`        | GitHub/npm status APIs               | Yes        |
+| `battery`     | Battery status bar segment           | Optional   |
+| `wifi`        | Wi-Fi status bar segment             | Optional   |
+| `weather`     | Weather status bar segment           | Optional   |
+| `next-prayer` | Prayer times                         | Optional   |
+| Go ≥ 1.24     | Local `next-prayer` builds and tests | Build only |
 
 ## File Structure
 
@@ -19,15 +33,18 @@ tmux/
 
 ## Prefix
 
-The prefix is **`C-a`** (`Ctrl-a`). The default `C-b` is unbound.
+The prefix is **`C-a`** (`Ctrl-a`). The default prefix `C-b` has no binding.
 
-Reload the config at any time with `prefix + r`.
+To reload the config, press `prefix + r`.
 
 ## Key Bindings
 
 ### Navigation
 
-Pane navigation is [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator)-aware — the same `C-h/j/k/l` keys work seamlessly across tmux panes and Neovim splits. These work **without prefix**; `C-h/j/k/l` also work inside copy mode.
+Pane navigation works with [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator). The same `C-h/j/k/l` keys move between tmux panes and Neovim splits.
+
+- The keys in this table work **without the prefix**.
+- `C-h/j/k/l` also work in copy mode.
 
 | Key                | Action                     |
 | ------------------ | -------------------------- |
@@ -43,7 +60,7 @@ Pane navigation is [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-
 
 ### Windows & Panes
 
-All require prefix unless noted.
+All keys in this table need the prefix.
 
 | Key              | Action                                             |
 | ---------------- | -------------------------------------------------- |
@@ -75,9 +92,11 @@ All require prefix unless noted.
 | Mouse drag   | Copies selection to clipboard  |
 | `prefix + *` | Save entire scrollback to file |
 
-The line under the cursor is highlighted. `r` is tmux's default refresh key in copy mode, but here it toggles rectangle selection, so the follow-output toggle (`refresh-toggle`) goes on `R`.
+Copy mode highlights the line under the cursor.
 
-Clipboard uses tmux-native copy commands plus OSC 52 via `set-clipboard on`. This keeps copy mode simple and works well in terminals like Kitty and Ghostty without an external clipboard helper script.
+In tmux's default copy mode, `r` refreshes the pane. This config uses `r` for rectangle selection. Thus the follow-output toggle (`refresh-toggle`) is on `R`.
+
+The clipboard uses tmux's own copy commands and OSC 52 (`set-clipboard on`). This works in terminals such as Kitty and Ghostty. No external clipboard helper script is necessary.
 
 ### Popups
 
@@ -87,23 +106,33 @@ Clipboard uses tmux-native copy commands plus OSC 52 via `set-clipboard on`. Thi
 | `prefix + t` | Quick modal shell (75×75%, non-persistent)    |
 | `prefix + g` | Project/session picker (`mx --pick`)          |
 
-The persistent popup (`prefix + p`) creates a unique tmux session per working directory (named `popup_<basename>_<hash>`) that survives closing the popup. It opens anchored to the right side (40% width, full height). The status bar is hidden inside popup sessions. It stays a popup because floating panes cannot be hidden and shown again.
+The persistent popup (`prefix + p`):
 
-The quick shell (`prefix + t`) is a modal floating pane, centred in the window. It blocks the other panes until the shell exits, and a click outside closes it. Unlike a popup, it can be moved and resized with the mouse.
+- Makes one tmux session for each working directory, named `popup_<basename>_<hash>`.
+- Keeps the session when you close the popup.
+- Opens on the right side, at 40% width and full height.
+- Hides the status bar in popup sessions.
+- Is a popup, not a floating pane, because tmux cannot hide a floating pane and show it again.
+
+The quick shell (`prefix + t`) is a modal floating pane in the center of the window:
+
+- It blocks the other panes until the shell exits.
+- A click outside the pane closes it.
+- You can move and resize it with the mouse. You cannot do this with a popup.
 
 ## Mouse
 
-Mouse is fully enabled:
+Mouse support is on (`mouse on`):
 
-- Click to select pane
-- Drag to enter copy mode and select text (auto-copies on release)
-- Scroll wheel enters copy mode and scrolls history
-- Applications that capture the mouse (e.g., vim, less) receive mouse events directly
-- Scrollbars appear over the pane only while scrolling or hovering
+- Click a pane to select it.
+- Drag to start copy mode and select text. tmux copies the text when you release the button.
+- Scroll to start copy mode and scroll the history.
+- Applications that capture the mouse (for example, vim and less) get the mouse events directly.
+- Scrollbars show over the pane only while you scroll or hover.
 
 ## Status Bar
 
-Position: **top**. Refresh interval: **15 seconds**.
+The status bar is at the **top**. It refreshes every **15 seconds**.
 
 ### Layout
 
@@ -116,36 +145,43 @@ Position: **top**. Refresh interval: **15 seconds**.
 
 | Position | Segment     | Description                                                                                                    |
 | -------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
-| Left     | Session     | Session name — highlights blue when prefix is active                                                           |
+| Left     | Session     | Session name, blue while the prefix is active                                                                  |
 | Center   | Window list | `⦁` per window: dark=inactive, grey=activity, red `▲`=bell. Current window shows name (yellow `` when zoomed) |
-| Right    | Prefix      | Shows `^A` in blue while prefix key is held                                                                    |
-|          | npm         | npm icon — only visible during incidents (5 min cache)                                                         |
-|          | GitHub      | GitHub icon — only visible during incidents (5 min cache)                                                      |
+| Right    | Prefix      | `^A` in blue while the prefix is active                                                                        |
+|          | npm         | npm icon, only during incidents (5 min cache)                                                                  |
+|          | GitHub      | GitHub icon, only during incidents (5 min cache)                                                               |
 |          | Weather     | Condition, temp, humidity, wind, moon phase (1 hr cache)                                                       |
 |          | Battery     | Percentage with charging icon via `tmux-battery`                                                               |
 |          | Wi-Fi       | Network name, or an icon when on another interface or offline                                                  |
-|          | Prayer      | Next prayer name and time — turns red when ≤30 min remain                                                      |
+|          | Prayer      | Next prayer name and time, red when 30 min or less remain                                                      |
 |          | CAI         | Cairo time                                                                                                     |
-|          | Date/time   | local day, date and time                                                                                       |
+|          | Date/time   | Local day, date and time                                                                                       |
 
 ## Appearance
 
 ### Pane Borders
 
-Borders are displayed at the **top** of each pane. In normal mode they use `themedarkgrey`. In **copy mode**, a custom indicator appears:
+Each pane has its border at the **top**. In normal mode, the border uses `themedarkgrey`. In **copy mode**, the border shows this indicator:
 
 ```
   -- COPY --                                    (N results)  [offset/total]
 ```
 
-- Left: yellow `-- COPY --` marker
-- Right: scroll position as offset from top, plus search result count (with `+` suffix if the search timed out)
+- Left: a yellow `-- COPY --` marker.
+- Right: the scroll position, counted from the top, and the number of search results. A `+` after the number means that the search timed out.
 
-The default tmux position indicator is suppressed via a `pane-mode-changed` hook.
+A `pane-mode-changed` hook hides tmux's default position indicator.
 
 ### Colors
 
-The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours so it follows the terminal's dark/light palette without embedding xterm-256 grays. tmux detects the terminal's mode and resolves `theme*` colours from the `dark-theme-*` or `light-theme-*` options, which map them to the plain palette. That also styles tmux's own UI (menus, popups, copy mode, scrollbars, choose tree) in both modes. Structure (borders, separators, session name) uses `themedarkgrey`, because ANSI `black` is near the background only in plain-dark; dim text uses `bright black` — see the [Color system](../../README.md#color-system) section in the root README for the slot conventions.
+The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours. Thus it follows the terminal's dark or light palette, without fixed xterm-256 grays.
+
+- tmux detects the terminal's mode. It gets the `theme*` colours from the `dark-theme-*` or `light-theme-*` options, which map them to the plain palette.
+- The theme colours also style tmux's own UI (menus, popups, copy mode, scrollbars, choose tree) in both modes.
+- Structure (borders, separators, session name) uses `themedarkgrey`. ANSI `black` is near the background only in plain-dark, so it cannot do this job in both modes.
+- Dim text uses `bright black`.
+
+For the slot conventions, see the [Color system](../../README.md#color-system) section in the root README.
 
 | Element                   | Color         |
 | ------------------------- | ------------- |
@@ -161,26 +197,35 @@ The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours so it 
 
 ## Terminal Support
 
-Explicit terminal features and overrides are configured for:
+The config sets terminal features and overrides for these terminals:
 
 | Terminal | Support                                                  |
 | -------- | -------------------------------------------------------- |
 | All      | RGB colour, undercurl/style                              |
 | Kitty    | Extended keys, OSC 8 hyperlinks, blinking text (`\E[5m`) |
 
-Escape sequence passthrough is enabled (`allow-passthrough on`) for shell theming and Yazi image previews. `clear-on-attach off` keeps the shell output from before attaching in the terminal's scrollback.
+- `allow-passthrough on` lets escape sequences through, for shell theming and Yazi image previews.
+- `clear-on-attach off` keeps the shell output from before you attach in the terminal's scrollback.
 
 ## Status Bar Scripts
 
-All scripts are designed to be called via `#(...)` in the status bar. They handle their own caching and error recovery.
+The status bar calls each script with `#(...)`. Each script does its own caching and error recovery.
 
 ### `tmux-weather`
 
-Fetches weather from [wttr.in](https://wttr.in) via a `weather` CLI wrapper. Caches to `$TMPDIR/weather.tmp` for 1 hour. Guards against missing `weather` command and network unavailability (2s ping timeout).
+- Gets the weather from [wttr.in](https://wttr.in) through the `weather` CLI wrapper.
+- Caches the result in `$TMPDIR/weather.tmp` for 1 hour.
+- Prints nothing when the `weather` command is missing.
+- Refreshes only when a ping (2 s timeout) succeeds. Offline, it keeps the cached data.
 
 ### `tmux-statuspage`
 
-One parameterized script (`tmux-statuspage <name> <statuspage-id> <icon>`) that polls any [statuspage.io](https://www.githubstatus.com/api) status API; `tmux.conf` invokes it for GitHub and npm. Results are cached to `$TMPDIR` for 5 minutes per service. Curl timeout is 5 seconds. Only displays an icon when there's an active incident. Icons are passed as Unicode codepoint escapes rather than embedded raw glyphs.
+One script checks any [statuspage.io](https://www.githubstatus.com/api) status API: `tmux-statuspage <name> <statuspage-id> <icon>`. `tmux.conf` uses it for GitHub and npm.
+
+- Caches the result in `$TMPDIR` for 5 minutes, one file per service.
+- Uses a curl timeout of 5 seconds.
+- Shows an icon only during an active incident.
+- Takes the icon as a Unicode codepoint escape, not as a raw glyph.
 
 | Severity            | Color  |
 | ------------------- | ------ |
@@ -190,22 +235,22 @@ One parameterized script (`tmux-statuspage <name> <statuspage-id> <icon>`) that 
 
 ### `tmux-battery`
 
-Thin wrapper around the `battery` CLI used by the status bar. It restores the charging icon and appends the separator only when battery output is available, so the status bar stays clean on systems without the helper installed.
+A small wrapper around the `battery` CLI. It adds the charging icon. It adds the separator only when `battery` prints output. Thus the status bar shows no empty segment on a system without `battery`.
 
 ### `get-prayer`
 
-Wrapper script that determines the prayer times source:
+A wrapper script that selects the prayer times source:
 
-1. If `$TMPDIR/.location.json` exists and has a latitude and longitude, calls `next-prayer mawaqit` with them (location-aware, uses the configured mosque), plus the city and country for the cache key
-2. Otherwise, or when the Mawaqit call fails, falls back to `next-prayer aladhan` (city-based)
+1. If `$TMPDIR/.location.json` has a latitude and longitude, it runs `next-prayer mawaqit` with them. Mawaqit uses the configured mosque. The script also passes the city and country, for the cache key.
+2. If there is no location, or the Mawaqit call fails, it runs `next-prayer aladhan` (city-based).
 
-When location data is available, the segment is prefixed with a location icon. The prayer time turns **red** when ≤30 minutes remain.
+When location data is available, the segment starts with a location icon. The prayer time is **red** when 30 minutes or less remain.
 
-With `--json` as the first argument, the script passes `-json` to `next-prayer` and prints the day's full schedule as JSON with no icon or tmux styling; this is the interface machine consumers like the Hammerspoon `prayer.lua` module use.
+With `--json` as the first argument, the script passes `-json` to `next-prayer`. It then prints the full schedule for the day as JSON, without an icon or tmux styling. Programs such as the Hammerspoon `prayer.lua` module use this interface.
 
 ## `next-prayer` CLI
 
-A Go CLI tool that calculates the next Islamic prayer time. The sources live in [nix/pkgs/next-prayer/](../../nix/pkgs/next-prayer/) (only the installed binary is needed here), built via Nix (`next-prayer.nix`). Its [README](../../nix/pkgs/next-prayer/README.md) documents the config file, all flags, and the tests.
+A Go CLI tool that finds the next Islamic prayer time. The source is in [nix/pkgs/next-prayer/](../../nix/pkgs/next-prayer/), and Nix builds it with `next-prayer.nix`. This config needs only the installed binary. The [next-prayer README](../../nix/pkgs/next-prayer/README.md) describes the config file, all flags, and the tests.
 
 ### Usage
 
@@ -229,9 +274,18 @@ next-prayer aladhan -json
 
 ### Caching
 
-Prayer times are cached per day to `$TMPDIR/.prayer-<source>[_v-<parameters-hash>][_<mosque>][_<city>_<country>]_<DD-MM-YYYY>.json`, where `<source>` is `mawaqit` or `aladhan` and the mosque part is present only for Mawaqit. The parameter hash covers Mawaqit coordinates or the Aladhan calculation method and tuning. A new API call is made when the source, mosque, location, calculation settings, or date changes.
+`next-prayer` caches the prayer times for each day in this file:
 
-The cache file name format is private to `next-prayer`; external consumers such as the Hammerspoon `prayer.lua` menubar module get the day's schedule through `get-prayer --json` (which passes `-json` to `next-prayer`) instead of reading the cache files.
+```text
+$TMPDIR/.prayer-<source>[_v-<parameters-hash>][_<mosque>][_<city>_<country>]_<DD-MM-YYYY>.json
+```
+
+- `<source>` is `mawaqit` or `aladhan`.
+- The mosque part is only in Mawaqit file names.
+- The parameter hash covers the Mawaqit coordinates, or the Aladhan calculation method and tuning.
+- `next-prayer` calls the API again when the source, mosque, location, calculation settings, or date changes.
+
+The cache file name format is private to `next-prayer`. Other programs, such as the Hammerspoon `prayer.lua` menubar module, must not read the cache files. They get the schedule for the day from `get-prayer --json`, which passes `-json` to `next-prayer`.
 
 ### Environment Variables
 
@@ -254,26 +308,12 @@ From the repository root:
 nix build .#next-prayer
 ```
 
-The `tmux` feature installs the same package, defined in the overlay in [`nix/parts/outputs/overlays.nix`](../../nix/parts/outputs/overlays.nix).
+The `tmux` feature installs the same package. The overlay in [`nix/parts/outputs/overlays.nix`](../../nix/parts/outputs/overlays.nix) defines it.
 
 ## Sessions (`mx`)
 
-Sessions are created and attached with [`mx`](../../nix/pkgs/mx/README.md), reachable from `^G` in zsh and `prefix + g` inside tmux. Its README documents session definitions, shared windows, `--export`, and `--migrate`.
+[`mx`](../../nix/pkgs/mx/README.md) makes sessions and attaches to them. Press `^G` in zsh or `prefix + g` in tmux to start it. The mx README describes session definitions, shared windows, `--export`, and `--migrate`.
 
 ## Host-Specific Overrides
 
-The config sources `$HOST_CONFIGS/tmux.conf` at the end if it exists. This allows per-machine customization (e.g., different status bar segments, colors, or bindings) without modifying the shared config. Host-local session definitions live in `$HOST_CONFIGS/mx/sessions/`.
-
-## Dependencies
-
-| Dependency    | Purpose                    | Required   |
-| ------------- | -------------------------- | ---------- |
-| tmux ≥ 3.8    | See the requirement above  | Yes        |
-| Neovim        | vim-tmux-navigator         | Optional   |
-| `jq`          | JSON parsing in scripts    | Yes        |
-| `curl`        | GitHub/npm status APIs     | Yes        |
-| `battery`     | Battery status bar segment | Optional   |
-| `wifi`        | Wi-Fi status bar segment   | Optional   |
-| `weather`     | Weather status bar segment | Optional   |
-| `next-prayer` | Prayer times               | Optional   |
-| Go ≥ 1.24     | Building `next-prayer`     | Build only |
+At the end, the config sources `$HOST_CONFIGS/tmux.conf` if that file exists. Use it to change one machine (for example, status bar segments, colors, or bindings) without a change to the shared config. Put session definitions for one machine in `$HOST_CONFIGS/mx/sessions/`.

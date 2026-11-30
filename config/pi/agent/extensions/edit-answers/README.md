@@ -1,17 +1,27 @@
 # `/edit-answer`
 
-Open the latest assistant response as Markdown in an external editor, then place the edited text in Pi's input editor. Run `/edit-answer` or press `Ctrl+Shift+V` in Pi's terminal UI.
+This extension opens the latest assistant response as Markdown in an external editor. Then it puts the edited text in the Pi input editor. Run `/edit-answer` or press `Ctrl+Shift+V` in the Pi terminal UI.
+
+Unlike [`/answer`](../answer/README.md), this command sends no model request to find questions. It also does not send the edited text automatically.
 
 ## Workflow
 
-The slash command waits for Pi to become idle, then reads the latest assistant message with text on the current branch. The shortcut reads the current branch without that wait. Thinking and tool-call blocks are not included, and incomplete responses are not rejected.
+1. The extension finds the latest assistant message with text on the current branch:
+   - The slash command first waits until Pi is idle.
+   - The shortcut does not wait.
+2. It writes the text to `<system-temp>/pi-edit-answer/answer-<timestamp>.md`. Thinking and tool-call blocks are not included. An incomplete response is accepted.
+3. Pi stops its terminal UI while the editor runs.
+4. When you close the editor:
+   - If the editor exits with status 0, the extension copies the file into the Pi input editor. Review the text, then send it yourself.
+   - If the editor exits with another status, the input does not change.
 
-The response is written to `<system-temp>/pi-edit-answer/answer-<timestamp>.md`. Pi suspends its terminal UI while the editor runs. A successful editor exit copies the file contents into Pi's input editor for review and manual submission. A nonzero exit leaves the input unchanged. Temporary Markdown files are retained.
+The extension keeps the temporary Markdown files.
 
 ## Editor selection
 
-The extension runs `$EDITOR`, defaulting to `vim`. Set it to an executable name or path, not a shell command with arguments. It does not consult `$VISUAL` or Pi's `externalEditor` setting.
+The extension runs `$EDITOR`. If `$EDITOR` is not set, it runs `vim`.
 
-Unlike [`/answer`](../answer/README.md), this command makes no model request to extract questions and does not submit the edited text automatically.
+- Set `$EDITOR` to an executable name or path. Do not set it to a shell command with arguments.
+- The extension does not use `$VISUAL` or the Pi `externalEditor` setting.
 
 See [extension loading](../README.md#activation).

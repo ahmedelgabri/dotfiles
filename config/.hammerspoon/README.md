@@ -1,92 +1,108 @@
 # Hammerspoon configuration
 
-This directory contains a modular Hammerspoon setup for:
+This folder has a modular Hammerspoon setup. It does these tasks:
 
-- app launching and URL handling
-- browser placement on the preferred display
-- wake/unlock lifecycle automation
-- location capture and reverse geocoding
-- Wi-Fi change detection
-- modal launcher keymaps
-- grid-based window management
-- manual runtime status snapshots from the Hammerspoon console
+- Starts apps and opens URLs.
+- Keeps the preferred browser on the largest display.
+- Runs refresh steps after wake and unlock.
+- Gets the location and reverse geocodes it.
+- Detects Wi-Fi changes.
+- Gives modal launcher keymaps.
+- Moves and sizes windows on a grid.
+- Makes runtime status snapshots on request, from the Hammerspoon console.
 
-The config is intentionally split into small Lua modules instead of a single large `init.lua`.
+The config uses small Lua modules, not one large `init.lua`.
 
-[`nix/parts/modules/darwin/hammerspoon.nix`](../../nix/parts/modules/darwin/hammerspoon.nix) installs the Hammerspoon Homebrew cask and links `~/.hammerspoon` to this folder out of the Nix store, so edits apply on reload without a rebuild.
+[`nix/parts/modules/darwin/hammerspoon.nix`](../../nix/parts/modules/darwin/hammerspoon.nix) installs the Hammerspoon Homebrew cask. It also links `~/.hammerspoon` to this folder, out of the Nix store. Thus an edit applies on reload, without a rebuild.
+
+Contents:
+
+- [Directory layout](#directory-layout) and [Quick tweak map](#quick-tweak-map)
+- [Startup flow](#startup-flow) and [Host-specific overrides](#host-specific-overrides)
+- [Permissions and requirements](#permissions-and-requirements)
+- [Module reference](#module-reference), with the key bindings in [`mappings.lua`](#mappingslua) and [`window-management.lua`](#window-managementlua)
+- [Development support](#development-support), [Useful console snippets](#useful-console-snippets) and [Troubleshooting](#troubleshooting)
+- [Design notes](#design-notes)
 
 ---
 
 ## Directory layout
 
-| File                    | Purpose                                                                                                              |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `init.lua`              | Startup entry point. Configures Hammerspoon, loads modules, applies host overrides, and starts watchers.             |
-| `log.lua`               | Thin wrapper around `hs.logger`.                                                                                     |
-| `utils.lua`             | Shared helpers for app resolution, deep copy/merge, URL/app launching, debounce helpers, and config reload watching. |
-| `layout.lua`            | Keeps the preferred browser on the largest screen.                                                                   |
-| `lifecycle.lua`         | Runs delayed layout/location refresh phases after wake/unlock events.                                                |
-| `location.lua`          | Captures the current location, reverse geocodes it, and writes JSON output.                                          |
-| `prayer.lua`            | Shows cached prayer times in the menu bar and sends prayer-time notifications.                                       |
-| `wifi.lua`              | Watches SSID changes, sends notifications, and triggers location refresh attempts.                                   |
-| `spoons.lua`            | Bootstraps SpoonInstall and configures EmmyLua, Caffeine, and URLDispatcher.                                         |
-| `mappings.lua`          | Global hotkeys, modal launcher layers, and meeting mute integration.                                                 |
-| `window-management.lua` | Grid-based window sizing and screen movement shortcuts.                                                              |
-| `status.lua`            | Manual snapshot/logging helper for console inspection; not loaded automatically by `init.lua`.                       |
-| `.luarc.jsonc`          | LuaLS configuration for Hammerspoon globals and EmmyLua annotations.                                                 |
-| `.gitignore`            | Ignores generated `Spoons/` (except `SpoonInstall.spoon`) and `.DS_Store`.                                           |
+| File                    | Purpose                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `init.lua`              | Startup entry point. Configures Hammerspoon, loads the modules, applies the host override, and starts watchers. |
+| `log.lua`               | Small wrapper around `hs.logger`.                                                                               |
+| `utils.lua`             | Shared helpers: app resolution, deep copy and merge, app and URL opening, debounce, and config reload watching. |
+| `layout.lua`            | Keeps the preferred browser on the largest screen.                                                              |
+| `lifecycle.lua`         | Runs delayed layout and location refresh phases after wake and unlock events.                                   |
+| `location.lua`          | Gets the current location, reverse geocodes it, and writes it as JSON.                                          |
+| `prayer.lua`            | Shows prayer times in the menu bar and sends a notification at each prayer time.                                |
+| `wifi.lua`              | Watches SSID changes, sends notifications, and starts location refreshes.                                       |
+| `spoons.lua`            | Loads SpoonInstall and configures EmmyLua, Caffeine, and URLDispatcher.                                         |
+| `mappings.lua`          | Global hotkeys, modal launcher layers, and meeting mute.                                                        |
+| `window-management.lua` | Grid-based window sizing and screen movement shortcuts.                                                         |
+| `status.lua`            | Snapshot and logging helper for the console. `init.lua` does not load it.                                       |
+| `.luarc.jsonc`          | LuaLS configuration for Hammerspoon globals and EmmyLua annotations.                                            |
+| `.gitignore`            | Ignores the generated `Spoons/` (except `SpoonInstall.spoon`) and `.DS_Store`.                                  |
+
+---
+
+## Quick tweak map
+
+For the usual changes, start here:
+
+| To change                                | Edit                    |
+| ---------------------------------------- | ----------------------- |
+| Preferred browser or screen behavior     | `layout.lua`            |
+| Wake and unlock timing                   | `lifecycle.lua`         |
+| URL dispatch rules                       | `spoons.lua`            |
+| Hotkeys or launcher actions              | `mappings.lua`          |
+| Window movement                          | `window-management.lua` |
+| Location output path or minimum interval | `location.lua`          |
+| Runtime inspection                       | `status.lua`            |
+
+For a change on one machine only, use a host override file. Do not edit the shared modules for it.
 
 ---
 
 ## Startup flow
 
-At startup, `init.lua` does the following:
+At startup, `init.lua` does these steps:
 
-1. installs/enables the Hammerspoon IPC CLI
-2. saves IPC CLI history
-3. sets window animation duration to `0`
-4. enables Spotlight-backed application name searches
-5. determines the host name with `utils.hostName()`, which reads the logical host name (the flake host attribute) that Home Manager writes to `~/.local/share/host-name`, and falls back to `hs.host.localizedName()` when that file is missing
-6. appends a host-specific Lua path:
-   - `~/.local/share/<host>/hammerspoon/?.lua`
-7. resolves app bundle IDs via `utils.setup()`
-8. requires the startup modules:
-   - `layout`
-   - `lifecycle`
-   - `location`
-   - `mappings`
-   - `prayer`
-   - `spoons`
-   - `wifi`
-   - `window-management`
-9. attempts to load a host override module named exactly after the current host
-10. runs setup/start hooks for spoons, mappings, window management, location, prayer, Wi-Fi, layout, and lifecycle
-11. starts config watchers for:
-    - `hs.configdir`
-    - the host-specific extra module directory
-12. shows an alert and notification with initialization timing
+1. Installs and enables the Hammerspoon IPC CLI.
+2. Saves the IPC CLI history.
+3. Sets the window animation duration to `0`.
+4. Enables Spotlight for application name searches.
+5. Gets the host name with `utils.hostName()`. This function reads the logical host name (the flake host attribute) from `~/.local/share/host-name`, which Home Manager writes. If that file is missing, it uses `hs.host.localizedName()`.
+6. Adds a host-specific Lua path: `~/.local/share/<host>/hammerspoon/?.lua`.
+7. Resolves the app bundle IDs with `utils.setup()`.
+8. Loads the startup modules: `layout`, `lifecycle`, `location`, `mappings`, `prayer`, `spoons`, `wifi`, and `window-management`.
+9. Tries to load a host override module with the same name as the host.
+10. Runs the setup or start function of each module, in this order: spoons, mappings, window management, location, prayer, Wi-Fi, layout, and lifecycle.
+11. Starts config watchers for `hs.configdir` and for the host-specific module directory.
+12. Shows an alert and a notification with the startup time.
 
-`status.lua` is **not** part of startup. Require it manually from the Hammerspoon console when you want to inspect runtime state.
+`status.lua` is **not** part of startup. To see the runtime state, load it from the Hammerspoon console.
 
 ---
 
 ## Host-specific overrides
 
-Host overrides live outside the repo and are loaded by name.
+A host override is a Lua module outside the repo. `init.lua` finds it by the host name.
 
-`init.lua` builds this search path:
+`init.lua` adds this directory to the search path:
 
 ```text
 ~/.local/share/<host>/hammerspoon/
 ```
 
-and then tries to do the equivalent of:
+Then it does the equivalent of:
 
 ```lua
 require(hostName)
 ```
 
-So for the host `alcantara`, the override file would be:
+Thus, for the host `alcantara`, the override file is:
 
 ```text
 ~/.local/share/alcantara/hammerspoon/alcantara.lua
@@ -96,17 +112,17 @@ The directory is `$HOST_CONFIGS/hammerspoon/`, next to the other host-local conf
 
 ### Load order
 
-The host override loads **after** the startup modules are required but **before** their `setup()` functions are called.
+The host override loads **after** `init.lua` loads the startup modules, and **before** it calls their `setup()` functions.
 
-That makes it a good place to customize modules that expose public config APIs, mainly:
+Thus the override is a good place to configure the modules that have a public config API:
 
 - `layout`
 - `lifecycle`
 - `spoons`
 
-`status.lua` can also be required manually from an override if you want to use it there, but it is otherwise not loaded automatically.
+An override can also load `status.lua`. Nothing else loads it automatically.
 
-Modules that do **not** expose a stable runtime config API and are mostly configured in code:
+These modules have **no** stable runtime config API. To change them, edit their code:
 
 - `location`
 - `mappings`
@@ -142,34 +158,38 @@ spoons.configureURLDispatcher {
 }
 ```
 
-Because the config watcher also watches the host-specific directory, editing the override triggers a reload automatically.
+The config watcher also watches the host-specific directory. Thus an edit to the override starts a reload automatically.
 
 ---
 
 ## Permissions and requirements
 
-Some functionality depends on macOS permissions:
+Some features need macOS permissions:
 
-- **Accessibility**: required for window movement/sizing and some automation
-- **Location Services**: required for `location.lua`
-- **Notifications**: used by prayer times, Wi-Fi, layout, meeting mute, app launch failures, and startup feedback
-- **Network access**: useful for Spoon updates and reverse geocoding
+| Permission        | Use                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| Accessibility     | Necessary to move and size windows, and for some automation                            |
+| Location Services | Necessary for `location.lua`                                                           |
+| Notifications     | Prayer times, Wi-Fi, layout, meeting mute, app start failures, and the startup message |
+| Network access    | Spoon updates and reverse geocoding                                                    |
 
-If Location Services are disabled, the rest of the config still works, but manual status snapshots will show location-related degradation/errors.
+If Location Services are off, the rest of the config works. Manual status snapshots then show location errors or a degraded state.
 
 ---
 
 ## Module reference
 
+Each section below describes one module. For the key bindings, see [`mappings.lua`](#mappingslua) and [`window-management.lua`](#window-managementlua).
+
 ## `log.lua`
 
-A small wrapper around:
+A small wrapper around this logger:
 
 ```lua
 hs.logger.new('ahmed', 'info')
 ```
 
-Available helpers:
+Helpers:
 
 - `log.d`, `log.df`
 - `log.i`
@@ -178,7 +198,7 @@ Available helpers:
 - `log['if']`
 - `log.setLevel(level)`
 - `log.getLevel()`
-- convenience setters like `log.debug()`, `log.info()`, `log.warning()`
+- Level setters, for example `log.debug()`, `log.info()`, `log.warning()`
 
 Example:
 
@@ -191,26 +211,26 @@ log.setLevel 'debug'
 
 ## `utils.lua`
 
-This is the shared helper module.
+The shared helper module. It does these five tasks:
 
-It does five main things:
-
-- resolves app keys to installed bundle IDs
-- reads the logical host name (`utils.hostName()`)
-- provides table helpers like `deepCopy()` and `deepMerge()`
-- launches apps or opens URLs via app keys
-- watches config directories and coalesces reload events
+- Resolves app keys to the bundle IDs of installed apps.
+- Reads the logical host name (`utils.hostName()`).
+- Gives table helpers, for example `deepCopy()` and `deepMerge()`.
+- Starts apps and opens URLs by app key.
+- Watches config directories and combines the reload events into one reload.
 
 ### App resolution
 
-`init.lua` calls `utils.setup()` at startup, which resolves a built-in catalog of known apps.
+At startup, `init.lua` calls `utils.setup()`. This function resolves a built-in catalog of known apps.
 
-Known app keys include:
+Known app keys:
 
-- browsers: `chrome`, `firefox`, `helium`, `safari`
-- terminals: `kitty`, `rex`
-- chat/comms: `x`, `discord`, `slack`, `imessage`
-- calendar/password/video: `calendar`, `1password`, `zoom`, `meet`
+| Group                     | App keys                                |
+| ------------------------- | --------------------------------------- |
+| Browsers                  | `chrome`, `firefox`, `helium`, `safari` |
+| Terminals                 | `kitty`, `rex`                          |
+| Chat                      | `x`, `discord`, `slack`, `imessage`     |
+| Calendar, password, video | `calendar`, `1password`, `zoom`, `meet` |
 
 Most-used helpers:
 
@@ -224,46 +244,46 @@ Most-used helpers:
 
 ### Merge behavior
 
-`utils.deepMerge()` recursively merges tables, but arrays/lists are replaced rather than merged element-by-element.
+`utils.deepMerge()` merges tables recursively. It replaces arrays (lists) as a whole. It does not merge them item by item.
 
 ### Debounce + reload watching
 
-`utils.startConfigWatcher()` watches one or more directories and only reloads for changed files ending in:
+`utils.startConfigWatcher()` watches one or more directories. It reloads only when a changed file ends in one of these extensions:
 
 - `.lua`
 - `.json`
 - `.jsonc`
 
-`utils.debounce()` and `utils.cancelDebounce()` are public and used mainly for:
+`utils.debounce()` and `utils.cancelDebounce()` are public. They combine these events:
 
-- lifecycle event coalescing
-- config reload coalescing
+- Lifecycle events
+- Config reload events
 
 ### Default browser preference
 
-The shared fallback browser order is:
+The shared fallback browser order:
 
 1. `helium`
 2. `firefox`
 3. `safari`
 4. `chrome`
 
-Both `layout.lua` and `spoons.lua` rely on this same app-resolution layer.
+`layout.lua` and `spoons.lua` both use this app-resolution layer.
 
 ---
 
 ## `layout.lua`
 
-This module keeps the preferred browser on the **largest detected screen**.
+This module keeps the preferred browser on the **largest screen**.
 
 ### What it does
 
-- enumerates all screens
-- chooses the largest by full-frame area
-- resolves a preferred browser from app keys or bundle IDs
-- applies a one-rule Hammerspoon layout that maximizes that browser on the target screen
-- sends a notification when the target browser moves in a multi-monitor setup
-- watches screen layout changes (monitor added, removed, or rearranged) and reapplies immediately; moving focus to another screen does not trigger it
+- Lists all screens.
+- Selects the screen with the largest full-frame area.
+- Resolves the preferred browser from app keys or bundle IDs.
+- Applies a Hammerspoon layout with one rule: maximize that browser on the target screen.
+- Sends a notification when the browser moves to a different screen in a multi-monitor setup.
+- Watches for screen layout changes (a monitor is added, removed, or moved) and applies the layout again at once. A focus change to another screen does not start it.
 
 ### Public functions
 
@@ -277,11 +297,11 @@ This module keeps the preferred browser on the **largest detected screen**.
 
 ### Notes
 
-- If no browser can be resolved, layout application is skipped.
-- Only maximizable windows are moved, so Picture-in-Picture windows keep their size and screen.
-- `priority` may be either a string or a list.
-- Candidates may be app keys like `firefox` or literal bundle IDs.
-- `layout.setup()` resets runtime state, but it does **not** clear the chosen browser priority override.
+- If no browser resolves, the module does not apply a layout.
+- The module moves only windows that can be maximized. Thus Picture-in-Picture windows keep their size and screen.
+- `priority` can be a string or a list.
+- A candidate can be an app key, for example `firefox`, or a bundle ID.
+- `layout.setup()` resets the runtime state. It does **not** clear the browser priority that you set.
 - `setExternalBrowserPriority()` and `setExternalBrowser()` apply the layout at once.
 
 ### Example
@@ -296,7 +316,7 @@ layout.switchLayout()
 
 ## `lifecycle.lua`
 
-This module reacts to wake/unlock/session events and runs a delayed two-phase refresh flow.
+This module watches wake, unlock, and session events. After an event, it runs a refresh in two delayed phases.
 
 ### Default settings
 
@@ -317,12 +337,12 @@ This module reacts to wake/unlock/session events and runs a delayed two-phase re
 
 ### What a lifecycle run does
 
-After scheduling/debouncing, it runs:
+After the debounce, a run has two phases:
 
-1. a **layout** phase after `layoutDelaySeconds`
-2. a **location** phase after `locationDelaySeconds`
+1. A **layout** phase, after `layoutDelaySeconds`.
+2. A **location** phase, after `locationDelaySeconds`.
 
-If a phase errors or returns `false`, the overall result becomes `degraded`.
+If a phase fails or returns `false`, the result of the run is `degraded`.
 
 ### Public functions
 
@@ -357,7 +377,7 @@ lifecycle.run 'manual'
 
 ## `location.lua`
 
-This module retrieves the current location, reverse geocodes it, and writes a JSON payload to disk.
+This module gets the current location, reverse geocodes it, and writes the result to a JSON file.
 
 ### Default settings
 
@@ -370,25 +390,25 @@ This module retrieves the current location, reverse geocodes it, and writes a JS
 
 ### Startup behavior
 
-On setup it:
+`setup()` does these steps:
 
-1. checks Location Services availability
-2. starts location tracking warmup via `hs.location.start()`
-3. schedules a startup update after 1 second
-4. makes up to 5 attempts, 2 seconds apart, while no location is available
-5. stops warmup tracking once it succeeds or exhausts retries
+1. Checks that Location Services are available.
+2. Starts location tracking with `hs.location.start()`, so that a location becomes available.
+3. Schedules a startup update after 1 second.
+4. Tries up to 5 times, 2 seconds apart, while no location is available.
+5. Stops the tracking after a success or after the last attempt.
 
 ### Runtime behavior
 
-`location.updateLocationData(opts)`:
+`location.updateLocationData(opts)` does these steps:
 
-- records the request reason
-- refuses to run if Location Services are disabled
-- rate-limits non-forced updates using `minimumUpdateIntervalSeconds`
-- reads the current location via `hs.location.get()`
-- reverse geocodes it with `hs.location.geocoder.lookupLocation()`
-- writes a JSON payload to `outputPath`
-- falls back to raw location data if reverse geocoding fails
+- Records the reason for the request.
+- Stops if Location Services are off.
+- Skips an update that is not forced if the last update is less than `minimumUpdateIntervalSeconds` ago.
+- Reads the current location with `hs.location.get()`.
+- Reverse geocodes it with `hs.location.geocoder.lookupLocation()`.
+- Writes a JSON payload to `outputPath`.
+- Writes the raw location data if reverse geocoding fails.
 
 ### Public functions
 
@@ -403,9 +423,9 @@ On setup it:
 
 ### Notes
 
-- This module does **not** expose a runtime `configure()` API.
-- `setup()` resets settings back to `DEFAULT_SETTINGS`.
-- If you want a different output path or minimum update interval, edit the module.
+- This module has **no** runtime `configure()` API.
+- `setup()` sets the settings back to `DEFAULT_SETTINGS`.
+- To change the output path or the minimum update interval, edit the module.
 
 ### Manual refresh example
 
@@ -420,7 +440,7 @@ require('location').updateLocationData {
 
 ## `prayer.lua`
 
-This module creates a menubar item for the prayer times produced by `next-prayer`.
+This module adds a menu bar item for the prayer times from `next-prayer`.
 
 ### Default settings
 
@@ -440,14 +460,33 @@ This module creates a menubar item for the prayer times produced by `next-prayer
 
 ### What it does
 
-- Gets the day's schedule from `get-prayer --json`, which prefers Mawaqit (mosque-specific times) when location data is available and falls back to Aladhan (city-level calculation); `next-prayer` owns its on-disk cache, this module never reads the cache files.
-- Shows the next prayer in Arabic in the menu bar, without the 🕋 emoji, and turns it red when it is within `warningThresholdMinutes`, matching `next-prayer`/`get-prayer` behavior.
-- Shows location plus mosque name in the dropdown header when the mosque is available from the schedule.
-- Shows the Hijri date in the dropdown using macOS's Umm al-Qura Islamic calendar.
-- Shows the day's prayer times when clicked in three aligned columns: English label, prayer time plus a slightly dimmed `(-hh:mm)` remaining-time label for the upcoming prayer, and a right-aligned Arabic label; metadata and non-upcoming prayer rows are disabled, the upcoming prayer row is checked, and `Refresh` is the only action item.
-- Schedules a macOS notification timer for the next unsent prayer so the notification fires at prayer time, with the Arabic prayer name as the title, `حان الان وقت صلاة <prayer>` as the body, and the Guidance app icon as the content image.
-- Watches `$TMPDIR/.location.json` for location changes (which force a fresh fetch) and refreshes every minute.
-- Fetches the schedule asynchronously through a login shell, then refreshes itself once the command exits; automatic retries for the same day wait `fetchCooldownSeconds` after the last attempt, while the menu `Refresh` action drops the in-memory schedule and forces another fetch.
+Schedule:
+
+- Gets the schedule for the day from `get-prayer --json`. When location data is available, `get-prayer` uses Mawaqit (times for one mosque). Otherwise it uses Aladhan (calculated for a city).
+- `next-prayer` owns its cache files. This module never reads them.
+- Runs the fetch in the background, through a login shell. When the command exits, the module refreshes itself.
+- Automatic retries for the same day wait `fetchCooldownSeconds` after the last attempt.
+- The menu's `Refresh` item deletes the schedule in memory and starts a new fetch.
+- Watches `$TMPDIR/.location.json`. A location change starts a new fetch.
+- Refreshes every minute.
+
+Menu bar title:
+
+- Shows the next prayer in Arabic, without the 🕋 emoji.
+- Is red when the prayer is within `warningThresholdMinutes`. `next-prayer` and `get-prayer` use the same rule.
+
+Menu (on click):
+
+- The header shows the location and the mosque name, when the schedule has a mosque.
+- The next line shows the Hijri date, from macOS's Umm al-Qura Islamic calendar.
+- Each prayer has a row with three aligned columns: the English name, the time, and the Arabic name (aligned right).
+- The row of the next prayer has a check mark and a dimmed `(-hh:mm)` label with the remaining time.
+- All other rows are disabled. `Refresh` is the only action.
+
+Notification:
+
+- A timer sends a macOS notification at the time of the next prayer. The module sends one notification per prayer.
+- The title is the Arabic prayer name. The body is `حان الان وقت صلاة <prayer>`. The image is the Guidance app icon.
 
 ### Public functions
 
@@ -465,10 +504,10 @@ This module watches SSID changes.
 
 ### What it does
 
-- tracks current and previous network names
-- records when the network last changed
-- sends a notification when the network changes
-- triggers a direct location refresh attempt with reason `wifi`
+- Keeps the current and the previous network names.
+- Records the time of the last network change.
+- Sends a notification when the network changes.
+- Starts a location refresh with the reason `wifi`.
 
 ### Public functions
 
@@ -478,8 +517,8 @@ This module watches SSID changes.
 
 ### Notes
 
-- The first observed network becomes the baseline and does not generate a change notification.
-- The location refresh attempt is direct; rate limiting is handled inside `location.lua`.
+- The network at start is the baseline. It does not cause a change notification.
+- The location refresh is direct. `location.lua` does the rate limiting.
 
 ---
 
@@ -495,21 +534,19 @@ This module manages SpoonInstall and a small set of spoons.
 
 ### What setup does
 
-- loads `SpoonInstall`
-- updates Spoon repos and installs/updates the managed spoons
-- enables `EmmyLua`
-- starts `Caffeine`
-- builds and applies URLDispatcher configuration
+1. Loads `SpoonInstall`.
+2. Updates the Spoon repos, and installs or updates the managed spoons.
+3. Enables `EmmyLua`.
+4. Starts `Caffeine`.
+5. Makes and applies the URLDispatcher configuration.
 
 ### URLDispatcher defaults
 
-Default behavior includes:
-
-- Zoom meeting URLs (`https://*.zoom.us/j/`) route to `zoom`
-- old `https://nixos.wiki/...` URLs redirect to `https://wiki.nixos.org/...`
-- Slack redirect decoding enabled
-- setting the system handler enabled
-- default browser resolved from configured/default browser preference, then Safari as a fallback if no configured browser can be resolved
+- Zoom meeting URLs (`https://*.zoom.us/j/`) open in `zoom`.
+- Old `https://nixos.wiki/...` URLs go to `https://wiki.nixos.org/...`.
+- Slack redirect decoding is on.
+- URLDispatcher sets itself as the system URL handler.
+- The default browser comes from the configured browser, then from the default browser order. If no browser resolves, Safari is the fallback.
 
 ### Public functions
 
@@ -526,16 +563,14 @@ Default behavior includes:
 
 ### Merge behavior
 
-`configureURLDispatcher()` merges into the existing config.
+`configureURLDispatcher()` merges into the current config.
 
-For list-like fields:
+For these list fields, it puts the new items before the defaults. It does not replace the defaults:
 
 - `url_patterns`
 - `url_redir_decoders`
 
-new items are prepended ahead of the defaults instead of replacing them.
-
-Use `setURLDispatcherConfig()` if you want a full replacement.
+To replace the full config, use `setURLDispatcherConfig()`.
 
 ### Example
 
@@ -552,7 +587,7 @@ require('spoons').configureURLDispatcher {
 
 ## `mappings.lua`
 
-This module provides global hotkeys, modal launcher layers, and meeting mute integration.
+This module sets the global hotkeys, the modal launcher layers, and meeting mute.
 
 ### Default global hotkeys
 
@@ -564,7 +599,7 @@ This module provides global hotkeys, modal launcher layers, and meeting mute int
 
 ### Hyper key
 
-The modal layers use:
+The modal layers use this Hyper key:
 
 ```lua
 { 'shift', 'ctrl', 'alt', 'cmd' }
@@ -602,44 +637,45 @@ The modal layers use:
 
 ### Overlay behavior
 
-When a modal layer opens, the config draws a small canvas overlay on the active screen showing the available keys. The overlay disappears when the modal exits.
+When a layer opens, a small overlay on the active screen shows the keys of the layer. The overlay closes when the layer closes.
 
 ### Meeting mute behavior
 
-The meeting mute hotkey:
+The meeting mute hotkey does these steps:
 
-- prefers the frontmost supported app if one matches
-- otherwise falls back to any running supported meeting app
-- activates that app
-- waits `activationDelaySeconds` (default `0.2`)
-- sends the configured keystroke
-- can optionally restore the previously frontmost app
+1. Selects the frontmost app if it is a supported meeting app. Otherwise it selects a supported meeting app that runs.
+2. Activates that app.
+3. Waits `activationDelaySeconds` (default `0.2`).
+4. Sends the keystroke for that app.
+5. Optionally activates the app that was frontmost before (`restorePreviousApp`, off by default).
 
-Default per-app bindings:
+Default keystrokes:
 
-- `zoom` → `⌘⇧A`
-- `meet` → `⌘D`
+| App key | Keystroke |
+| ------- | --------- |
+| `zoom`  | `⌘⇧A`     |
+| `meet`  | `⌘D`      |
 
 ### Notes
 
-- `setup()` resets settings to `DEFAULT_SETTINGS`.
+- `setup()` sets the settings back to `DEFAULT_SETTINGS`.
 - There is no runtime `configure()` API.
-- Permanent changes belong in the module itself.
+- For a permanent change, edit the module.
 
 ---
 
 ## `window-management.lua`
 
-This module sets up grid-based window management with a `12x12` grid and zero margins.
+This module sets up grid-based window management. The grid is `12x12`, with no margins.
 
 ### Grid UI defaults
 
-- font: `PragmataPro VF Mono`
-- text size: `24`
+- Font: `PragmataPro VF Mono`
+- Text size: `24`
 
 ### Shortcut behavior
 
-Directional shortcuts cycle through related layouts for the focused window. If you keep repeating the same chain within a short interval, the cycle wraps and can continue on the next screen.
+Each direction shortcut cycles through related sizes for the focused window. Press the same shortcut again within 2 seconds to go to the next size. After the last size, the cycle starts again on the next screen.
 
 ### Shortcuts
 
@@ -658,25 +694,25 @@ Directional shortcuts cycle through related layouts for the focused window. If y
 
 ## `status.lua`
 
-This module is a manual snapshot/logging helper only.
+A snapshot and logging helper that you use manually.
 
-It is **not** required by `init.lua`, does **not** create a menubar item, does **not** run on a timer, and does **not** auto-log anything.
+`init.lua` does **not** load it. It has **no** menu bar item, **no** timer, and it logs **nothing** automatically.
 
-Require it from the Hammerspoon console when you want a runtime snapshot.
+Load it from the Hammerspoon console when you want a runtime snapshot.
 
 ### What it includes
 
-A snapshot contains:
+A snapshot has:
 
-- host name
-- `layout` status
-- `lifecycle` status
-- `location` status
-- `prayer` status
-- `wifi` status
-- `spoons` status
-- current log level
-- a compact `summary` block for lifecycle/location/prayer/URLDispatcher/Wi-Fi
+- The host name
+- The `layout` status
+- The `lifecycle` status
+- The `location` status
+- The `prayer` status
+- The `wifi` status
+- The `spoons` status
+- The current log level
+- A short `summary` block for lifecycle, location, prayer, URLDispatcher, and Wi-Fi
 
 ### Public functions
 
@@ -687,12 +723,10 @@ A snapshot contains:
 
 ### Behavior
 
-- `status.snapshot()` builds and caches a new snapshot.
-- `status.log()` prints the provided snapshot, or the last cached snapshot, or a fresh snapshot if none exists.
-- `status.getStatus()` returns lightweight metadata:
-  - `hasSnapshot`
-  - `lastLoggedAt`
-- `status.clear()` clears the cached snapshot state.
+- `status.snapshot()` makes a new snapshot and keeps it.
+- `status.log()` prints the snapshot that you give it. Without an argument, it prints the last kept snapshot. If there is none, it makes a new one.
+- `status.getStatus()` returns a small table with `hasSnapshot` and `lastLoggedAt`.
+- `status.clear()` deletes the kept snapshot.
 
 ### Examples
 
@@ -717,32 +751,27 @@ require('status').getStatus()
 
 ### LuaLS
 
-`.luarc.jsonc` configures LuaLS with:
+`.luarc.jsonc` configures LuaLS:
 
-- runtime: Lua 5.4
-- globals: `hs`, `spoon`
+- Runtime: Lua 5.4
+- Globals: `hs`, `spoon`
 - `checkThirdParty = false`
-- EmmyLua annotations from:
-  - `Spoons/EmmyLua.spoon/annotations`
+- EmmyLua annotations from `Spoons/EmmyLua.spoon/annotations`
 
-That means editor support improves after spoons have been installed.
+Thus the editor support is better after SpoonInstall installs the spoons.
 
 ### Tests
 
-`prayer.lua` has a Lua 5.4 suite and a live E2E test. See [Hammerspoon prayer module](../../tests/README.md#hammerspoon-prayer-module) for the commands.
+`prayer.lua` has a Lua 5.4 suite and a live E2E test. For the commands, see [Hammerspoon prayer module](../../tests/README.md#hammerspoon-prayer-module).
 
 ### Ignored/generated files
 
 `.gitignore` ignores:
 
 - `.DS_Store`
-- `Spoons/`
+- `Spoons/`, except `Spoons/SpoonInstall.spoon/`
 
-except for:
-
-- `Spoons/SpoonInstall.spoon/`
-
-Note that the host-override mechanism in `init.lua` uses the external `~/.local/share/.../hammerspoon/` path, nothing inside this directory.
+The host override is in the external `~/.local/share/.../hammerspoon/` directory, not in this folder.
 
 ---
 
@@ -808,25 +837,25 @@ require('layout').setExternalBrowserPriority { 'helium', 'firefox', 'safari' }
 
 ### The browser is not moving to the expected display
 
-Check:
+Check these items:
 
-- whether the preferred browser is installed and resolvable
-- `require('layout').getStatus()`
-- whether Hammerspoon can see multiple screens
-- whether the configured app key maps to a real bundle ID
+- The preferred browser is installed and resolves.
+- The output of `require('layout').getStatus()`.
+- Hammerspoon sees more than one screen.
+- The configured app key maps to a real bundle ID.
 
 ### Location never updates
 
-Check:
+Check these items:
 
-- macOS Location Services permissions for Hammerspoon
-- whether `hs.location.servicesEnabled()` returns true
-- the output path from `require('location').getStatus().outputPath`
-- whether updates are being skipped because of the minimum update interval
+- Hammerspoon has the macOS Location Services permission.
+- `hs.location.servicesEnabled()` returns true.
+- The output path in `require('location').getStatus().outputPath`.
+- The minimum update interval does not skip the updates.
 
 ### Manual status output shows an error or degraded state
 
-Inspect:
+Look at this output:
 
 ```lua
 local status = require 'status'
@@ -837,45 +866,27 @@ require('lifecycle').getStatus()
 
 ### URLDispatcher rules are not taking effect
 
-Check:
+Check these items:
 
-- that `URLDispatcher` installed successfully
-- `require('spoons').getStatus()`
-- whether the target app key resolves to an installed app
-- whether `configureURLDispatcher()` vs `setURLDispatcherConfig()` was the right choice
+- `URLDispatcher` installed correctly.
+- The output of `require('spoons').getStatus()`.
+- The target app key resolves to an installed app.
+- You used the correct function: `configureURLDispatcher()` merges, `setURLDispatcherConfig()` replaces.
 
 ### Hotkeys do nothing
 
-Check:
+Check these items:
 
-- Hammerspoon Accessibility permissions
-- whether another app intercepts the shortcut
-- whether the target app behind an action is installed
+- Hammerspoon has the Accessibility permission.
+- No other app captures the shortcut.
+- The target app of the action is installed.
 
 ---
 
 ## Design notes
 
-A few design choices are worth calling out:
-
-- **Event coalescing is used only where it matters.** Config reloads, lifecycle wake/unlock events, and prayer location-file changes are debounced, but layout reapplication and Wi-Fi-triggered location refreshes are direct.
-- **Location updates are rate-limited, not queued.** `location.lua` uses a minimum update interval for ordinary refreshes instead of a separate scheduling layer.
-- **Status inspection is manual.** `status.lua` is not part of startup, has no UI, and only prints snapshots when explicitly required and called.
-- **Host overrides live outside the repo**, which keeps shared config separate from machine-specific tweaks.
-- **App resolution is centralized** in `utils.lua`, so layout, launcher actions, meeting mute behavior, and URL dispatching all use the same app-key vocabulary.
-
----
-
-## Quick tweak map
-
-If you only need the common customizations, start here:
-
-- preferred browser / screen behavior → `layout.lua`
-- wake/unlock timing → `lifecycle.lua`
-- URL dispatch rules → `spoons.lua`
-- hotkeys / launcher actions → `mappings.lua`
-- window movement behavior → `window-management.lua`
-- location output path / minimum interval → `location.lua`
-- runtime inspection → `status.lua`
-
-For machine-specific behavior, prefer a host override file over editing shared modules directly.
+- **Debounce only where it is necessary.** Config reloads, lifecycle wake and unlock events, and prayer location-file changes have a debounce. Layout changes and Wi-Fi location refreshes are direct.
+- **Location updates have a rate limit, not a queue.** `location.lua` skips ordinary refreshes within a minimum interval. There is no separate scheduling layer.
+- **Status inspection is manual.** `status.lua` is not part of startup and has no UI. It prints a snapshot only when you load it and call it.
+- **Host overrides are outside the repo.** This keeps the shared config separate from changes for one machine.
+- **App resolution is in one place**, `utils.lua`. Layout, launcher actions, meeting mute, and URL dispatch all use the same app keys.

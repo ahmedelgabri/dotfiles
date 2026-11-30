@@ -1,50 +1,59 @@
 # Notes setup
 
-This directory contains the Neovim-side notes integration for the dotfiles repository. The setup keeps `zk` as the source of truth for note creation, uses `markdown_oxide` for Markdown/wiki-link LSP behavior, and normalizes frontmatter independently of Obsidian.nvim.
+This directory holds the Neovim part of the notes setup. The setup has three parts:
+
+- `zk` creates all notes.
+- `markdown_oxide` is the LSP for Markdown and wiki links.
+- Lua code in this directory normalizes the frontmatter. It does not need Obsidian.nvim.
 
 ## Goals
 
-- Create notes consistently from the CLI and Neovim.
-- Keep note files compatible with the Obsidian desktop app by using plain Markdown, YAML frontmatter, and Obsidian-style wiki links.
-- Let `markdown_oxide` handle workspace-aware Markdown LSP features such as hover, definitions, diagnostics, and missing-link actions.
-- Keep frontmatter fallback behavior independent of Obsidian.nvim.
+- Create notes in the same way from the CLI and from Neovim.
+- Keep note files compatible with the Obsidian desktop app. The notes use plain Markdown, YAML frontmatter, and Obsidian-style wiki links.
+- Let `markdown_oxide` supply the Markdown LSP features that need the whole workspace, such as hover, definitions, diagnostics, and missing-link actions.
+- Keep the frontmatter fallback independent of Obsidian.nvim.
 
 ## Files
 
-| File              | Purpose                                                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `init.lua`        | Defines Neovim commands such as `:Note`, `:N`, `:NoteWork`, and `:NoteFrontmatter`. It calls `zk-nvim` for note creation and then normalizes frontmatter. |
-| `frontmatter.lua` | Shared frontmatter normalization logic used by the Neovim commands.                                                                                       |
-| `README.md`       | This document.                                                                                                                                            |
+| File              | Purpose                                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init.lua`        | Defines the Neovim commands, such as `:Note`, `:N`, `:NoteWork`, and `:NoteFrontmatter`. It calls `zk-nvim` to create a note, then normalizes the frontmatter. |
+| `frontmatter.lua` | The frontmatter normalization code that the Neovim commands use.                                                                                               |
+| `README.md`       | This document.                                                                                                                                                 |
 
 Related files outside this directory:
 
-| File                                            | Purpose                                                                                                     |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `config/nvim/plugin/markdown.lua`               | Loads Markdown plugins, configures `zk-nvim` with its LSP disabled, and calls `require('_.notes').setup()`. |
-| `config/nvim/plugin/lsp.lua`                    | Enables `markdown_oxide` as the Markdown LSP and makes navic prefer it for Markdown symbols.                |
-| `config/zk/config.toml`                         | Owns CLI note creation aliases, filename templates, group rules, and default templates.                     |
-| `config/zk/templates/`                          | Owns the actual note content templates used by `zk` for CLI and Neovim-created notes.                       |
-| `nix/parts/modules/shared/zk.nix`               | Installs `zk` and links the `zk` config and templates.                                                      |
-| `nix/parts/modules/shared/vim.nix`              | Installs `markdown-oxide` and Neovim support tooling.                                                       |
-| `nix/pkgs/markdown-oxide-follow-symlinks.patch` | Makes `markdown-oxide` index notes in symlinked folders. Applied in `nix/parts/outputs/overlays.nix`.       |
-| `nix/pkgs/zk-follow-symlinks.patch`             | Makes `zk index` index notes in symlinked folders. Applied in `nix/parts/outputs/overlays.nix`.             |
+| File                                            | Purpose                                                                                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `config/nvim/plugin/markdown.lua`               | Loads the Markdown plugins, sets up `zk-nvim` with its LSP turned off, and calls `require('_.notes').setup()`. |
+| `config/nvim/plugin/lsp.lua`                    | Enables `markdown_oxide` as the Markdown LSP. Makes navic use it first for Markdown symbols.                   |
+| `config/zk/config.toml`                         | Defines the CLI note aliases, the filename templates, the group rules, and the default templates.              |
+| `config/zk/templates/`                          | Holds the note content templates that `zk` uses for notes from the CLI and from Neovim.                        |
+| `nix/parts/modules/shared/zk.nix`               | Installs `zk` and links the `zk` config and templates.                                                         |
+| `nix/parts/modules/shared/vim.nix`              | Installs `markdown-oxide` and other Neovim tools.                                                              |
+| `nix/pkgs/markdown-oxide-follow-symlinks.patch` | Makes `markdown-oxide` index notes in symlinked folders. `nix/parts/outputs/overlays.nix` applies it.          |
+| `nix/pkgs/zk-follow-symlinks.patch`             | Makes `zk index` index notes in symlinked folders. `nix/parts/outputs/overlays.nix` applies it.                |
 
 ## Creation model
 
-`zk` is the only source of truth for creating intentional notes. This means filename generation, template expansion, group-specific behavior, and default frontmatter all come from `config/zk/config.toml` and `config/zk/templates/`.
+`zk` is the only tool that creates notes. These come from `config/zk/config.toml` and `config/zk/templates/`:
 
-The Neovim commands call `zk-nvim`'s API, which delegates to `zk`. They do not duplicate template rendering in Lua. Lua only decides which `zk` options to pass and then normalizes frontmatter after the file exists.
+- the filename
+- the template content
+- the behavior of each group
+- the default frontmatter
 
-The notebook directory is `$ZK_NOTEBOOK_DIR`, or `$NOTES_DIR` when that is unset or empty; this document calls it `$NOTES_DIR`. If the directory does not exist, `:Note` reports an error and creates nothing.
+The Neovim commands call the `zk-nvim` API, which calls `zk`. The Lua code does not render templates. It only selects the `zk` options. After `zk` creates the file, the Lua code normalizes the frontmatter.
 
-Prefer `:Note`/`:N` over the generic `:ZkNew` command for interactive note creation. `:ZkNew` remains available from `zk-nvim`, but `:Note` adds this repository's target parsing, command completion, and frontmatter normalization while still delegating note creation to `zk`.
+The notebook directory is `$ZK_NOTEBOOK_DIR`. When that variable is unset or empty, it is `$NOTES_DIR`. This document calls the notebook directory `$NOTES_DIR`. If the directory does not exist, `:Note` shows an error and creates nothing.
+
+To create a note interactively, use `:Note` or `:N`, not `:ZkNew`. `zk-nvim` still supplies `:ZkNew`. `:Note` adds the target parsing, the completion, and the frontmatter normalization of this repository, and `zk` still creates the note.
 
 ## Neovim commands
 
 ### `:Note` and `:N`
 
-`:Note` is the real command. `:N` is a command-line abbreviation because `:N` is already a built-in Ex command.
+`:Note` is the real command. `:N` is a command-line abbreviation for it, because `:N` is already a built-in Ex command.
 
 Examples:
 
@@ -57,26 +66,41 @@ Examples:
 :Note { dir = 'work', template = 'system-design.md', title = 'Queues' }
 ```
 
-Default behavior creates a note at the root of `$NOTES_DIR`:
+By default, the note goes in the root of `$NOTES_DIR`:
 
 ```vim
 :N My root note
 ```
 
-If the first argument is a known alias or an existing top-level subdirectory, that target is used and the rest of the command becomes the title:
+The first word can be a target. A target is a known alias or a top-level subdirectory that exists. When the first word is a target, the note goes there, and the other words become the title:
 
 ```vim
 :N work Team design note
 :N projects Side project note
 ```
 
-The aliases are `work`/`w`, `personal`/`p`, `journal`/`j`, `til`, `rfc`, `sd` (system design), `lc` (live coding), `interview`, `year`/`y`, and `decade`/`d`. They mirror the `zk` CLI aliases in `config/zk/config.toml`.
+The aliases are:
 
-Without a title, `:Note` asks for one, except for journal notes.
+| Alias           | Directory  | Template           |
+| --------------- | ---------- | ------------------ |
+| `work`, `w`     | `work`     | the group default  |
+| `personal`, `p` | `personal` | the group default  |
+| `journal`, `j`  | `journal`  | the group default  |
+| `til`           | `til`      | the group default  |
+| `rfc`           | `work`     | `rfc.md`           |
+| `sd`            | `work`     | `system-design.md` |
+| `lc`            | `work`     | `live-coding.md`   |
+| `interview`     | `work`     | `interview.md`     |
+| `year`, `y`     | `personal` | `year.md`          |
+| `decade`, `d`   | `personal` | `decade.md`        |
 
-First-argument completion includes both configured aliases and top-level subdirectories under `$NOTES_DIR`. Hidden directories and `assets` are excluded from completion.
+These aliases are the same as the `zk` CLI aliases in `config/zk/config.toml`.
 
-Bang form creates the note without opening it:
+If you give no title, `:Note` asks for one. Journal notes are the exception.
+
+Completion for the first word shows the aliases and the top-level subdirectories of `$NOTES_DIR`. It does not show hidden directories or `assets`.
+
+To create the note without opening it, use the bang form:
 
 ```vim
 :N! Inbox note
@@ -84,7 +108,7 @@ Bang form creates the note without opening it:
 
 ### Convenience commands
 
-These commands are thin wrappers around `:Note` aliases:
+Each of these commands calls `:Note` with one alias:
 
 ```vim
 :NoteWork <title>
@@ -94,27 +118,26 @@ These commands are thin wrappers around `:Note` aliases:
 :NoteRfc <title>
 ```
 
-They exist for muscle memory and discoverability; the flexible `:Note`/`:N` command is the preferred base command.
+They are there for muscle memory and to make the aliases easy to find. The main command is `:Note`/`:N`, which accepts all targets.
 
 ### `:NoteFrontmatter`
 
-`:NoteFrontmatter` normalizes frontmatter in the current buffer without writing the file.
+- `:NoteFrontmatter` normalizes the frontmatter in the current buffer. It does not write the file.
+- `:NoteFrontmatter!` normalizes the frontmatter and writes the file.
 
-`:NoteFrontmatter!` normalizes frontmatter and writes the file.
-
-This command is useful for existing notes, notes created by tools outside the normal `zk` flow, or manual cleanup.
+Use this command for existing notes, for notes that other tools created without `zk`, or to clean up a note by hand.
 
 ## Frontmatter normalization
 
-Frontmatter normalization is implemented in `frontmatter.lua` and is deliberately independent of Obsidian.nvim.
+`frontmatter.lua` normalizes the frontmatter. It does not use Obsidian.nvim.
 
-Normalization guarantees these fields:
+After normalization, these fields are always present:
 
 - `id`
 - `title`
 - `aliases`
 
-The normalizer preserves other existing frontmatter fields. It also sorts known keys in this order when it rewrites frontmatter:
+The normalizer keeps all other fields. When it writes the frontmatter again, it puts the keys in this order:
 
 ```text
 id, title, date, aliases, tags, then all other keys in their existing order
@@ -122,14 +145,14 @@ id, title, date, aliases, tags, then all other keys in their existing order
 
 ### `id` fallback order
 
-`id` is derived in this order:
+The normalizer gets `id` from the first of these that it finds:
 
-1. Existing valid `id`.
-2. Timestamp/date prefix in the filename.
-3. Existing `date` field.
-4. Current timestamp as `YYYYMMDDHHMM`.
+1. A valid `id` that is already in the frontmatter.
+2. A timestamp or date at the start of the filename.
+3. The `date` field.
+4. The current time, as `YYYYMMDDHHMM`.
 
-Supported date inputs include:
+It accepts these date formats:
 
 ```text
 YYYYMMDDHHMM
@@ -139,15 +162,15 @@ YYYY-MM-DD HH:MM
 YYYY-MM-DD
 ```
 
-A date-only input falls back to midnight, so `2024-01-02` becomes `202401020000`.
+A date without a time gets midnight. For example, `2024-01-02` becomes `202401020000`.
 
 ### `title` fallback order
 
-`title` is derived in this order:
+The normalizer gets `title` from the first of these that it finds:
 
-1. Existing `title` field.
-2. First level-one Markdown heading.
-3. Filename stem with a leading timestamp/date prefix removed.
+1. The `title` field.
+2. The first level-one Markdown heading.
+3. The filename without its extension and without a timestamp or date at the start.
 
 Examples:
 
@@ -159,9 +182,9 @@ Plain Note.md -> Plain Note
 
 ### `aliases` fallback behavior
 
-The normalizer parses existing inline or list-style aliases, then adds the normalized title as an alias if it is missing.
+The normalizer reads the aliases that are already there, in inline or list form. If the title is not one of them, it adds the title.
 
-Examples:
+The normalizer reads both of these forms:
 
 ```yaml
 aliases: ['Existing']
@@ -172,7 +195,7 @@ aliases:
   - Existing
 ```
 
-Both forms are read. The rewritten form is inline:
+It always writes the inline form:
 
 ```yaml
 aliases: ['Existing', 'Title']
@@ -180,31 +203,31 @@ aliases: ['Existing', 'Title']
 
 ## When frontmatter normalization runs
 
-Frontmatter normalization runs in these places:
+Frontmatter normalization runs:
 
-1. After creating a note through `:Note`, `:N`, or one of the convenience commands.
-2. When an empty Markdown file under `$NOTES_DIR` is opened or created in Neovim.
-3. Manually via `:NoteFrontmatter`.
+1. After `:Note`, `:N`, or a convenience command creates a note.
+2. When Neovim opens or creates an empty Markdown file in `$NOTES_DIR`.
+3. When you run `:NoteFrontmatter`.
 
-The empty-file path is important for `markdown_oxide`: if its missing-link code action creates an empty Markdown file, opening that file in Neovim adds fallback frontmatter.
+Item 2 is important for `markdown_oxide`. Its missing-link code action creates an empty Markdown file. When you open that file in Neovim, the file gets the fallback frontmatter.
 
 ## LSP responsibilities
 
-`markdown_oxide` is the Markdown LSP. It owns workspace-aware Markdown behavior such as:
+`markdown_oxide` is the Markdown LSP. It supplies the Markdown features that need the whole workspace:
 
 - wiki-link resolution
 - hover
 - jump to document
-- diagnostics for unresolved links
-- code actions for missing linked files
+- diagnostics for links that do not resolve
+- code actions for linked files that do not exist
 
-`zk-nvim` is still installed, but its LSP auto-attach is disabled. It is used as a command/API layer for `zk` note creation and note pickers, not as the active Markdown LSP.
+`zk-nvim` is installed, but its LSP does not attach automatically. The setup uses `zk-nvim` only for its commands and API: to create notes with `zk` and to open note pickers. It is not the Markdown LSP.
 
-Obsidian.nvim is intentionally not used. Obsidian app compatibility comes from the file format: plain Markdown, YAML frontmatter, and wiki links.
+The setup does not use Obsidian.nvim. The notes work with the Obsidian app because of their file format: plain Markdown, YAML frontmatter, and wiki links.
 
 ## CLI behavior
 
-CLI note creation remains owned by `zk` and `config/zk/config.toml`.
+`zk` and `config/zk/config.toml` control note creation from the CLI.
 
 Examples:
 
@@ -217,23 +240,29 @@ zk til 'Something I learned'
 
 ## Symlinked folders
 
-The notebook can pull in folders from elsewhere through directory symlinks, e.g. `main/foo -> ../foo`. The tools don't follow those links upstream, so they are patched through the Nix overlay until the fixes are released.
+The notebook can include folders from other places through directory symlinks, for example `main/foo -> ../foo`. The upstream tools do not follow these links. The Nix overlay patches both tools until the upstream fixes are released.
 
-- `markdown-oxide` indexes notes behind a link under the link's path (`foo/note.md`). Links back to a parent folder are ignored, but a link to a folder that is already in the vault, or two links to the same folder, index the same notes twice. Upstream PR: https://github.com/Feel-ix-343/markdown-oxide/pull/522
-- Edits made outside Neovim (Obsidian, iCloud sync, the `zk` CLI) to notes behind a link are probably not picked up by `markdown-oxide` until restart, because the file watcher does not cross symlinks. Edits in Neovim buffers are.
-- `zk` indexes notes behind a link under the link's path too. It walks each folder once, so link cycles and links to a folder already in the notebook don't index a note twice, and it skips folders it can't read. Upstream PR: https://github.com/zk-org/zk/pull/769
-- Run `zk` from the notebook, not from inside a linked folder. `zk` resolves the working directory to the real folder (`<root>/foo`), which is outside the notebook, so `zk new .` there falls back to `$ZK_NOTEBOOK_DIR` and creates the note at the notebook root. Use `zk new foo` from the notebook, or `:N foo ...`, instead.
-- `:N` completion only lists real folders, not linked ones. Typing a linked folder name as the target still works.
+- `markdown-oxide` indexes the notes behind a link under the path of the link (`foo/note.md`).
+  - It ignores links that point back to a parent folder.
+  - A link to a folder that is already in the vault indexes the same notes two times. Two links to the same folder do the same.
+  - Upstream PR: https://github.com/Feel-ix-343/markdown-oxide/pull/522
+- `markdown-oxide` probably does not see edits to notes behind a link until it restarts, when the edits come from outside Neovim (Obsidian, iCloud sync, the `zk` CLI). Its file watcher does not follow symlinks. It sees edits in Neovim buffers.
+- `zk` also indexes the notes behind a link under the path of the link.
+  - It reads each folder one time. Link cycles, and links to a folder that is already in the notebook, do not index a note two times.
+  - It skips folders that it cannot read.
+  - Upstream PR: https://github.com/zk-org/zk/pull/769
+- Run `zk` from the notebook, not from a linked folder. `zk` changes the working directory to the real folder (`<root>/foo`), which is outside the notebook. Thus `zk new .` in a linked folder uses `$ZK_NOTEBOOK_DIR` and creates the note in the notebook root. Instead, run `zk new foo` from the notebook, or use `:N foo ...`.
+- `:N` completion shows only real folders, not linked folders. You can still type the name of a linked folder as the target.
 
 ## Troubleshooting
 
 ### `:N` does not appear as a normal user command
 
-`:N` is an abbreviation for `:Note` because `:N` is already a built-in Ex command. Use `:Note` if you want to bypass abbreviation behavior.
+`:N` is an abbreviation for `:Note`, because `:N` is already a built-in Ex command. To use the command without the abbreviation, type `:Note`.
 
 ### A new note was created in the wrong directory
 
-`:Note` treats the first word as a target only if it is a configured alias or an existing top-level subdirectory under `$NOTES_DIR`. Otherwise the entire command is treated as the title and the note is created at the root.
+`:Note` uses the first word as a target only when it is a known alias or a top-level subdirectory of `$NOTES_DIR` that exists. In all other cases, all the words become the title, and the note goes in the root of `$NOTES_DIR`.
 
 ### Frontmatter was not added to a file created by another tool
 

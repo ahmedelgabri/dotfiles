@@ -1,10 +1,31 @@
 # Dotfiles tests
 
-Run these commands from the repository root. Offline unit and integration checks also run through `nix flake check`. `live/` contains E2E tests that use real APIs or runtimes without mocks. Some need network access or desktop services; others, such as doctor, run entirely locally.
+Run these commands from the repository root.
+
+- `nix flake check` also runs the offline unit and integration checks.
+- `live/` holds the E2E tests. They use real APIs or runtimes, without mocks.
+- Some E2E tests need network access or desktop services. Others, such as doctor, run fully on the local machine.
+
+| Suite                                                     | Nix check                                        | Live E2E test                     |
+| --------------------------------------------------------- | ------------------------------------------------ | --------------------------------- |
+| [Python tooling](#python-tooling)                         | `ruff`, `ty`                                     | —                                 |
+| [Python startup](#python-startup)                         | `python-startup`                                 | —                                 |
+| [Prayer wrapper](#prayer-wrapper)                         | `get-prayer`                                     | `live/get_prayer_test.py`         |
+| [Hammerspoon prayer module](#hammerspoon-prayer-module)   | `hammerspoon-prayer`                             | `live/hammerspoon_prayer_test.py` |
+| [Doctor](#doctor)                                         | `doctor-tests`                                   | `live/doctor_test.py`             |
+| [Bootstrap](#bootstrap)                                   | `bootstrap-args`, `bootstrap-fonts`              | —                                 |
+| [aerc hooks](#aerc-hooks)                                 | `aerc-mailsync-hooks`                            | —                                 |
+| [mx](#mx)                                                 | `mx`                                             | —                                 |
+| [mx in Rex](#mx-in-rex)                                   | —                                                | `nix/pkgs/mx/tests/live-rex.sh`   |
+| [Rex config](#rex-config)                                 | `rex-init`                                       | `live/rex-init.sh`                |
+| [resume-report](#resume-report)                           | `resume-report`                                  | —                                 |
+| [Resume after a Rex restart](#resume-after-a-rex-restart) | —                                                | `live/rex-resume.sh`              |
+| [jj templates](#jj-templates)                             | `jj-templates`                                   | —                                 |
+| [Pi extensions](#pi-extensions)                           | `pi-diff`, `pi-simplify`, `pi-loop`, `pi-notify` | Next to each extension            |
 
 ## Python tooling
 
-Use the default Nix shell to get the flake's pinned Python 3.14, Ruff, and ty versions. A globally installed Ruff may be too old for the configuration.
+Use the default Nix shell. It gives the pinned Python 3.14, Ruff, and ty versions of the flake. A Ruff that you installed globally can be too old for the configuration.
 
 ```sh
 nix develop
@@ -13,11 +34,30 @@ ruff format --check .
 ty check .
 ```
 
-To apply formatting, run `ruff format .`. Nix runs both Ruff checks through `checks.<system>.ruff` and type checking through `checks.<system>.ty`.
+To apply formatting, run `ruff format .`. Nix runs both Ruff checks through `checks.<system>.ruff`, and type checking through `checks.<system>.ty`.
 
-[`pyproject.toml`](../pyproject.toml) enables Ruff `ALL`, preview rules, and ty's `all = "error"`, strict equality semantics, and strict generic narrowing. No repository Python files are excluded. The configuration explains the narrow Ruff exceptions: mutually exclusive docstring rules, formatter-owned commas, no per-file copyright-header policy, script layout, the retained upstream encoding header, descriptive unittest names and assertions, intentional subprocess test harnesses, and the youtube-transcript skill script's CLI output and `yt-dlp` launch. The chevron prompt glyph is explicitly allowed. A few source-line exceptions document deliberate REPL output, external editor execution, the standard-library `locals` parameter, and loading checked-in definitions for unit tests. ty has no rule suppressions.
+[`pyproject.toml`](../pyproject.toml) sets these rules:
 
-Python test helpers have explicit signatures and command-response types. Executable and regex lookups fail before a missing result can reach a subprocess or path constructor. Exit statuses remain asserted explicitly, including expected failures.
+- Ruff `ALL` and preview rules
+- ty `all = "error"`, strict equality semantics, and strict generic narrowing
+- No repository Python file is excluded.
+- The chevron prompt glyph is explicitly allowed.
+- ty has no rule suppressions.
+
+The configuration gives the reason for each narrow Ruff exception:
+
+- Docstring rules that cannot be used together
+- Commas that the formatter owns
+- No copyright-header policy for each file
+- Script layout
+- The upstream encoding header, which the startup script keeps
+- Descriptive unittest names and assertions
+- Subprocess test harnesses that are intentional
+- The CLI output and the `yt-dlp` launch of the youtube-transcript skill script
+
+Some exceptions on single source lines document these cases: REPL output that is intentional, the external editor launch, the standard-library `locals` parameter, and unit tests that load checked-in definitions.
+
+The Python test helpers have explicit signatures and command-response types. Executable and regex lookups fail before a missing result can get to a subprocess or path constructor. The tests assert exit statuses explicitly, also for expected failures.
 
 ## Python startup
 
@@ -26,9 +66,20 @@ nix build .#checks.aarch64-darwin.python-startup
 python3 tests/python_startup_test.py
 ```
 
-The startup suite covers terminal colors, pretty-printing and the `_` binding, compiler state, failed-editor cleanup, real readline history, and editing through an actual `ex` executable with temporary paths containing spaces. The real-editor E2E uses no mocks; only the unit cases replace individual functions. Everything runs offline in isolated homes and temporary directories. The direct command requires Vim's `ex` on `PATH`; the Nix check supplies it.
+The direct command needs the Vim `ex` command on `PATH`. The Nix check supplies it.
 
-See [`config/python/README.md`](../config/python/README.md) for startup behavior and editor configuration.
+The startup suite covers:
+
+- Terminal colors
+- Pretty-printing and the `_` binding
+- Compiler state
+- Cleanup after an editor fails
+- Real readline history
+- Editing through a real `ex` executable, with temporary paths that contain spaces
+
+The real-editor E2E test uses no mocks. Only the unit cases replace single functions. Everything runs offline, in isolated homes and temporary directories.
+
+For the startup behavior and the editor configuration, see [`config/python/README.md`](../config/python/README.md).
 
 ## Prayer wrapper
 
@@ -38,11 +89,19 @@ python3 tests/get_prayer_test.py
 python3 tests/live/get_prayer_test.py
 ```
 
-The offline suite tests source selection and argument preservation with a substitute CLI, plus failure propagation with the real `next-prayer` executable. `NEXT_PRAYER_BIN` can select a built executable; otherwise it comes from `PATH`. Python, Bash, jq, and next-prayer are required.
+The offline suite needs Python, Bash, jq, and next-prayer. It tests:
 
-The live E2E test uses both real provider APIs, discovers a mosque near Amsterdam, and checks JSON output and fallback with isolated config and cache directories. It requires `MAWAQIT_USERNAME` and `MAWAQIT_PASSWORD` in the environment. No credentials are written to fixtures or passed as command arguments.
+- Source selection and argument preservation, with a substitute CLI
+- Failure propagation, with the real `next-prayer` executable
 
-Missing location fields must remain empty rather than shifting subsequent arguments. If both providers fail, the wrapper returns the Aladhan failure status instead of reporting success.
+To use a built executable, set `NEXT_PRAYER_BIN`. If it is not set, the suite uses `next-prayer` from `PATH`.
+
+The live E2E test needs `MAWAQIT_USERNAME` and `MAWAQIT_PASSWORD` in the environment. It uses the real APIs of both providers and finds a mosque near Amsterdam. It checks the JSON output and the fallback, with isolated config and cache directories. The test does not write credentials to fixtures or pass them as command arguments.
+
+The wrapper must obey two rules:
+
+- A missing location field stays empty. It does not move the arguments that come after it.
+- If both providers fail, the wrapper returns the Aladhan failure status. It does not report success.
 
 ## Hammerspoon prayer module
 
@@ -52,9 +111,17 @@ lua tests/hammerspoon_prayer.lua "$PWD"
 python3 tests/live/hammerspoon_prayer_test.py
 ```
 
-The Lua 5.4 suite runs the real prayer and utility modules with a controlled clock and substitute Hammerspoon services. It covers prayer selection, highlighting, year rollover, stale schedules, notification deduplication and late timers, fetch cooldowns, invalid responses, location watchers, and cleanup. Expected failure logs are asserted.
+The Lua 5.4 suite runs the real prayer and utility modules, with a controlled clock and substitute Hammerspoon services. It covers:
 
-The E2E test requires a running Hammerspoon app with its `hs` CLI available. It loads a separate module instance, uses the real task and calendar APIs to fetch an Aladhan schedule through `get-prayer`, and verifies the resulting status. It does not replace the active prayer module, create a menubar item, or send notifications. Its config, cache, Lua modules, and task are isolated and cleaned up.
+- Prayer selection and highlighting
+- Year rollover and stale schedules
+- Notification deduplication and late timers
+- Fetch cooldowns and invalid responses
+- Location watchers and cleanup
+
+The suite asserts the expected failure logs.
+
+The E2E test needs a running Hammerspoon app with its `hs` CLI. It loads a separate instance of the module. It uses the real task and calendar APIs to get an Aladhan schedule through `get-prayer`, and checks the status that results. The test does not replace the active prayer module, make a menubar item, or send notifications. It isolates its config, cache, Lua modules, and task, and removes them at the end.
 
 ## Doctor
 
@@ -64,9 +131,9 @@ python3 tests/doctor_test.py
 python3 tests/live/doctor_test.py
 ```
 
-Unit tests cover each setup probe, Darwin and Linux account-shell lookup, environment overrides, GPG's no-autostart flags, and reporting. Subprocess integration tests check the complete script's exit status and verify that it leaves an isolated home unchanged.
+The unit tests cover each setup probe, the account-shell lookup on Darwin and Linux, environment overrides, the GPG no-autostart flags, and the report. The subprocess integration tests check the exit status of the full script. They also check that the script does not change an isolated home.
 
-The E2E test uses real account tools, GnuPG, and an ephemeral SSH key generated by `ssh-keygen`. It links the actual checkout into its temporary home, then verifies the reported setup state, unchanged files, and absence of a GPG agent socket. It never reads or copies your private keys or password store.
+The E2E test uses real account tools, GnuPG, and a temporary SSH key that `ssh-keygen` makes. It links the real checkout into its temporary home. Then it checks the reported setup state, that no files changed, and that no GPG agent socket exists. It never reads or copies your private keys or your password store.
 
 ## Bootstrap
 
@@ -76,7 +143,14 @@ bash tests/bootstrap-args.sh
 nix build .#checks.aarch64-darwin.bootstrap-fonts
 ```
 
-`bootstrap-args.sh` sources the real `scripts/utils` and checks that `parse_bootstrap_args` defaults to `hostname -s`, accepts `--without-pragmatapro` before or after the host, rejects unknown options and a second host with status 64, and prints the usage line for `-h` and `--help`, also through both bootstrap scripts. [`bootstrap-fonts.nix`](bootstrap-fonts.nix) evaluates every host of the current system and asserts that the normal host installs Pragmata Pro, while its `-without-pragmatapro` variant drops only that font and keeps the host name and user.
+`bootstrap-args.sh` sources the real `scripts/utils`. It checks that `parse_bootstrap_args`:
+
+- Uses `hostname -s` when you give no host
+- Accepts `--without-pragmatapro` before or after the host
+- Refuses unknown options and a second host, with status 64
+- Prints the usage line for `-h` and `--help`, also through both bootstrap scripts
+
+[`bootstrap-fonts.nix`](bootstrap-fonts.nix) evaluates every host of the current system. It asserts that the normal host installs Pragmata Pro. It also asserts that the `-without-pragmatapro` variant removes only that font and keeps the host name and user.
 
 ## aerc hooks
 
@@ -84,7 +158,7 @@ nix build .#checks.aarch64-darwin.bootstrap-fonts
 nix build .#checks.aarch64-darwin.aerc-mailsync-hooks
 ```
 
-[`aerc-mailsync-hooks.nix`](aerc-mailsync-hooks.nix) evaluates each host's generated `aerc.conf` and asserts that it runs `mailsync-now` from hooks only when the host defines the `mailsync` launchd agent or systemd user service.
+[`aerc-mailsync-hooks.nix`](aerc-mailsync-hooks.nix) evaluates the generated `aerc.conf` of each host. It asserts that the config runs `mailsync-now` from hooks only when the host defines the `mailsync` launchd agent or systemd user service.
 
 ## mx
 
@@ -93,7 +167,7 @@ nix build .#checks.aarch64-darwin.mx
 nix build .#mx && MX_BIN=$PWD/result/bin bash nix/pkgs/mx/tests/mx.sh
 ```
 
-The suite lives with the package; see [nix/pkgs/mx/README.md](../nix/pkgs/mx/README.md#tests) for what it covers.
+The suite is in the package directory. For what it covers, see [nix/pkgs/mx/README.md](../nix/pkgs/mx/README.md#tests).
 
 ## mx in Rex
 
@@ -101,7 +175,9 @@ The suite lives with the package; see [nix/pkgs/mx/README.md](../nix/pkgs/mx/REA
 nix build .#mx && MX_BIN=$PWD/result/bin bash nix/pkgs/mx/tests/live-rex.sh
 ```
 
-The suite runs the built `mx` with `MX_BACKEND=rex` against a real Rex server that it starts on a private socket. It needs the Rex app in `/Applications`, which is not in nixpkgs, so it is a live test with no Nix check. Every `rex` call goes through a wrapper that pins `-S` to the private socket, and the suite stops unless `rex whoami` reports that socket. [nix/pkgs/mx/README.md](../nix/pkgs/mx/README.md#tests) lists what it covers.
+This suite needs the Rex app in `/Applications`. Rex is not in nixpkgs, so this is a live test with no Nix check.
+
+The suite starts a real Rex server on a private socket. It runs the built `mx` with `MX_BACKEND=rex` against that server. Every `rex` call goes through a wrapper that pins `-S` to the private socket. The suite stops if `rex whoami` does not report that socket. For what it covers, see [nix/pkgs/mx/README.md](../nix/pkgs/mx/README.md#tests).
 
 ## Rex config
 
@@ -111,9 +187,35 @@ lua tests/rex_init.lua "$PWD"
 bash tests/live/rex-init.sh
 ```
 
-The Lua 5.1 suite (the Lua that Rex runs) loads the real [`config/rex/init.lua`](../config/rex/init.lua) against a substitute `rex` table. It checks the keymap, which process names make ctrl+h/j/k/l pass through to the block (the programs tmux's `VIM_PATTERN` matches, including Nix `-wrapped` names), that every other program and a block that is not a terminal move Rex focus in the right direction with wrapping at the edges, that `pane_focus_unless_zoomed` does nothing while the active window is zoomed, and that `tab_new_next` passes the current tab's directory, places the tab after the current one, and raises API errors. It also checks that `mx_pick` lists `mx --list` in the command palette, opens a session by name and a project by path through a login shell in the pane's directory with `REX_BLOCK` set, opens nothing on cancel, and raises mx's errors.
+### Lua suite
 
-The E2E suite starts a real Rex server on a private socket with the checkout's `init.lua`, behind the same `-S` wrapper and `rex whoami` guard as the mx Rex suite. It checks that new tabs open in the current tab's directory, both at the end and between tabs after a `cd`. It then presses ctrl+h/j/k/l through `client.key`, the path Rex.app uses, in a tab with a shell, a shell below it, and a real nvim with two windows that loads the checkout's `config/nvim`. It covers moving between Rex panes, keys passed to nvim, nvim handing an edge move back to Rex, wrapping to the far side at every edge (Rex picks the far pane by position, not by recent use), a zoomed nvim staying in place without wrapping, and a zoomed shell unzooming like tmux's `select-pane`. Without an app, `tab_new_next` ends with Rex's expected `client action was not delivered` error, which the suite asserts. Whether Rex.app shows the focus change is not covered, because that needs the app.
+The suite uses Lua 5.1, which is the Lua that Rex runs. It loads the real [`config/rex/init.lua`](../config/rex/init.lua) against a substitute `rex` table. It checks:
+
+- The keymap.
+- The process names for which ctrl+h/j/k/l go through to the block. These are the programs that the tmux `VIM_PATTERN` matches, including Nix `-wrapped` names.
+- For all other programs, and for a block that is not a terminal, the keys move the Rex focus in the correct direction, and wrap at the edges.
+- `pane_focus_unless_zoomed` does nothing while the active window is zoomed.
+- `tab_new_next` passes the directory of the current tab, puts the new tab after the current one, and raises API errors.
+- `mx_pick` lists `mx --list` in the command palette.
+- `mx_pick` opens a session by name, or a project by path. It uses a login shell in the directory of the pane, with `REX_BLOCK` set.
+- `mx_pick` opens nothing on cancel, and raises the errors of `mx`.
+
+### E2E suite
+
+The suite starts a real Rex server on a private socket with the `init.lua` of the checkout. It uses the same `-S` wrapper and `rex whoami` guard as the mx Rex suite.
+
+First, it checks that new tabs open in the directory of the current tab. It checks this for a tab at the end, and for a tab between other tabs after a `cd`.
+
+Then it presses ctrl+h/j/k/l through `client.key`, which is the path that Rex.app uses. The tab has a shell, a shell below it, and a real nvim with two windows that loads the `config/nvim` of the checkout. The suite covers:
+
+- Moves between Rex panes
+- Keys that go to nvim
+- nvim giving an edge move back to Rex
+- Wrapping to the far side at every edge. Rex picks the far pane by position, not by recent use.
+- A zoomed nvim that stays in place and does not wrap
+- A zoomed shell that unzooms, like `select-pane` in tmux
+
+Without an app, `tab_new_next` ends with the expected Rex error `client action was not delivered`. The suite asserts this error. The suite does not cover whether Rex.app shows the focus change, because that needs the app.
 
 ## resume-report
 
@@ -122,7 +224,7 @@ nix build .#checks.aarch64-darwin.resume-report
 bash tests/resume-report.sh
 ```
 
-The suite runs the real [`resume-report`](../config/zsh.d/zsh/bin/resume-report) with a fixed clock and checks its output byte for byte against the lazygit example of the [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume#valid-reports), whose `mac` is the real hash for its token. Without `OSC7577_TOKEN` it must print nothing.
+The suite runs the real [`resume-report`](../config/zsh.d/zsh/bin/resume-report) with a fixed clock. It compares the output, byte for byte, with the lazygit example of the [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume#valid-reports). The `mac` in that example is the real hash for its token. Without `OSC7577_TOKEN`, the script must print nothing.
 
 ## Resume after a Rex restart
 
@@ -130,7 +232,23 @@ The suite runs the real [`resume-report`](../config/zsh.d/zsh/bin/resume-report)
 bash tests/live/rex-resume.sh
 ```
 
-The E2E suite starts a real Rex server on a private socket with the checkout's [`init.lua`](../config/rex/init.lua), behind the same `-S` wrapper and `rex whoami` guard as the other Rex suites. Its panes run bare zsh with a pi state directory inside the suite's work directory. The `pi` rule builds that folder from `HOME`, so the server gets a `HOME` inside the work directory and, like the real Rex server, no `PI_CODING_AGENT_DIR`. Pi reports nothing for a session without messages, so the suite writes a session file with one message, resumes it with actual pi, and checks that Rex trusts pi's own report through the `pi` rule, with the pane's directory and a `pi --agent-dir <dir> --session <uuid>` command. It then restarts the private server and checks that Rex starts that same command in the restored pane. Your own Rex server and sessions are never touched. Codex is not covered, because its hook needs Codex's approval through `/hooks`.
+The E2E suite starts a real Rex server on a private socket with the [`init.lua`](../config/rex/init.lua) of the checkout. It uses the same `-S` wrapper and `rex whoami` guard as the other Rex suites. It never touches your own Rex server and sessions.
+
+Setup:
+
+- The panes run bare zsh, with a pi state directory inside the work directory of the suite.
+- The `pi` rule makes that directory from `HOME`. Thus the server gets a `HOME` inside the work directory.
+- Like the real Rex server, the server has no `PI_CODING_AGENT_DIR`.
+
+Steps:
+
+1. Pi reports nothing for a session without messages, so the suite writes a session file with one message.
+2. The suite resumes that session with real pi.
+3. It checks that Rex trusts the report of pi through the `pi` rule, with the directory of the pane and a `pi --agent-dir <dir> --session <uuid>` command.
+4. It restarts the private server.
+5. It checks that Rex starts the same command in the restored pane.
+
+The suite does not cover Codex, because the Codex hook needs approval in Codex through `/hooks`.
 
 ## jj templates
 
@@ -139,8 +257,22 @@ nix build .#checks.aarch64-darwin.jj-templates
 bash tests/jj-templates.sh
 ```
 
-The suite layers [`config/jj/config.toml`](../config/jj/config.toml) under a test identity through `JJ_CONFIG` and renders real jj output for a temporary repository. Commits come from the configured user, the same name with another email, and another person. The compact log, the oneline log, the `gr`/`oneline` aliases, and `jj show` must leave the author out only when both name and email match, and otherwise show the name and email. `jj file annotate` shows them in a 32-character column, truncated with `…` when longer, and leaves it blank for the configured user. `jj show` applies this to the committer too, so a commit by someone else and reworded by the configured user still names its author. With no configured email, an author without one still shows the `NO EMAIL` warning.
+The suite adds [`config/jj/config.toml`](../config/jj/config.toml) under a test identity through `JJ_CONFIG`. It shows real jj output for a temporary repository. The commits come from three authors: the configured user, the same name with a different email, and a different person.
+
+- The compact log, the oneline log, the `gr`/`oneline` aliases, and `jj show` leave out the author only when both name and email match. In all other cases, they show the name and email.
+- `jj file annotate` shows the author in a 32-character column. It truncates a longer value with `…`, and leaves the column blank for the configured user.
+- `jj show` also applies this rule to the committer. Thus a commit by a different person that the configured user reworded still shows its author.
+- With no configured email, an author without an email still shows the `NO EMAIL` warning.
 
 ## Pi extensions
 
-The Node unit, integration, and E2E tests for the [diff](../config/pi/agent/extensions/diff/README.md#tests), [simplify](../config/pi/agent/extensions/simplify/README.md#tests), [notify](../config/pi/agent/extensions/notify/README.md#tests), [loop](../config/pi/agent/extensions/loop/README.md#validation), [rex-session-start](../config/pi/agent/extensions/rex-session-start/README.md#tests), and [tmux](../config/pi/agent/extensions/tmux/README.md#validation) extensions are colocated with them, not in this directory. Simplify's RPC client and scripted-model helpers are in [`lib/test-support.ts`](../config/pi/agent/extensions/lib/test-support.ts).
+The Node unit, integration, and E2E tests of these extensions are next to each extension, not in this directory:
+
+- [diff](../config/pi/agent/extensions/diff/README.md#tests)
+- [simplify](../config/pi/agent/extensions/simplify/README.md#tests)
+- [notify](../config/pi/agent/extensions/notify/README.md#tests)
+- [loop](../config/pi/agent/extensions/loop/README.md#validation)
+- [rex-session-start](../config/pi/agent/extensions/rex-session-start/README.md#tests)
+- [tmux](../config/pi/agent/extensions/tmux/README.md#validation)
+
+The RPC client and scripted-model helpers of simplify are in [`lib/test-support.ts`](../config/pi/agent/extensions/lib/test-support.ts).

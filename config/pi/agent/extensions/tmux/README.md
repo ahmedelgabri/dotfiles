@@ -1,24 +1,56 @@
 # tmux extension
 
-`index.ts` registers the `tmux` tool for starting, reading, controlling, listing, and stopping named worker panes. It loads only when Pi runs inside tmux.
+`index.ts` registers the `tmux` tool. The agent uses it to start, read, control, list, and stop named worker panes. The extension loads only when Pi runs in tmux.
 
-The tool's `action` is one of `run` (start `command` in a named pane, with optional `cwd`, `position`, and `restart`), `read` (capture the last `lines` of output, 20 by default), `send` (send tmux `keys` such as `C-c` or literal `text`), `stop`, or `list`. Managed panes carry a `@pi_name` tmux pane option, and only panes in Pi's own window are managed.
+## Tool actions
+
+| Action | Parameters                                                   | Behavior                                        |
+| ------ | ------------------------------------------------------------ | ----------------------------------------------- |
+| `run`  | `pane`, `command`, and optional `cwd`, `position`, `restart` | Start `command` in a named pane                 |
+| `read` | `pane`, optional `lines`                                     | Capture the last `lines` of output (default 20) |
+| `send` | `pane`, `keys` or `text`                                     | Send tmux keys, such as `C-c`, or literal text  |
+| `stop` | `pane`                                                       | Stop the pane                                   |
+| `list` | None                                                         | List the managed panes                          |
+
+Managed panes have the tmux pane option `@pi_name`. The extension manages only panes in the window of Pi.
 
 ## Layout
 
-When no managed workers exist, a `right` worker splits Pi's pane horizontally and a `bottom` worker splits it vertically. Later right workers split the tallest managed worker vertically, which keeps Pi's width fixed and distributes worker height instead of repeatedly halving one pane. Later bottom workers split the widest managed worker horizontally. Unmanaged panes do not become part of the worker layout.
+The first worker splits the Pi pane:
 
-Pane layout mutations run through one in-process queue because tool calls from one assistant message may execute concurrently. A failed mutation does not block later operations.
+- A `right` worker splits it horizontally.
+- A `bottom` worker splits it vertically.
 
-A split is rejected before tmux runs when either resulting pane would have fewer than 20 columns or 3 rows. The existing layout stays unchanged when this check fails.
+Later workers split a managed worker, not the Pi pane:
+
+- A `right` worker splits the tallest managed worker vertically. Thus the width of Pi does not change, and the workers share the height. No single pane is cut in half again and again.
+- A `bottom` worker splits the widest managed worker horizontally.
+
+Panes that the extension does not manage are not part of the worker layout.
+
+The extension rejects a split before tmux runs if a pane would have fewer than 20 columns or 3 rows. Then the layout does not change.
+
+Tool calls from one assistant message can run at the same time. Thus all layout changes go through one in-process queue. A failed change does not stop the changes after it.
 
 ## Validation
 
-Run the type check and the real-tmux regression suite from the repository root with Node.js 24 or later and tmux installed. The suite uses `node:test`, strict assertions, and Node child processes, with no Bun dependency.
+Requirements:
+
+- Node.js 24 or later.
+- tmux.
+
+Run the type check and the real-tmux regression suite from the repository root:
 
 ```sh
 tsc -p config/pi/agent/extensions/tsconfig.json
 node --test config/pi/agent/extensions/tmux/layout.test.ts
 ```
 
-The suite covers split planning, unmanaged panes, queue recovery after errors, sequential layouts, capacity rejection, and seven concurrent right-positioned workers in a detached tmux session.
+The suite uses `node:test`, strict assertions, and Node child processes. It does not need Bun. It covers:
+
+- Split planning.
+- Unmanaged panes.
+- Recovery of the queue after errors.
+- Sequential layouts.
+- Rejection when there is not enough space.
+- Seven `right` workers made at the same time in a detached tmux session.

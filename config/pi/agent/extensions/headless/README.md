@@ -1,7 +1,25 @@
 # Headless mode
 
-Runs without a UI have nobody to answer questions: `pi -p`, `pi --mode json`, and [`/loop`](../loop/README.md) iterations. An agent that asks one anyway ends the run with a question instead of a result. When `ctx.hasUI` is false, this extension adds a `<headless>` section to the system prompt that tells the agent to make and state reasonable assumptions, skip offers and requests for input, report what it did, and explain any blocker in its final response. There are no commands or settings.
+A run without a UI has nobody to answer questions. If the agent asks a question in such a run, the run ends with a question and no result. This extension prevents that. It has no commands or settings.
 
-Interactive and RPC sessions are unchanged, because an RPC client can answer through its own UI. `/loop` already gives its children a similar instruction, so they receive both. [`/simplify`](../simplify/README.md) starts its reviewers with `--no-extensions`, so they do not get this section.
+## When it applies
 
-The section goes through `systemPromptOptions.sections` instead of a returned `systemPrompt`. A returned prompt replaces the whole prompt and drops sections and guidelines that extensions running later add, such as the [jujutsu](../jujutsu/README.md) guideline.
+| Run                                            | Gets the section                                                              |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| `pi -p`                                        | Yes                                                                           |
+| `pi --mode json`                               | Yes                                                                           |
+| [`/loop`](../loop/README.md) iterations        | Yes. `/loop` also gives its children a similar instruction, so they get both. |
+| Interactive sessions                           | No                                                                            |
+| RPC sessions                                   | No. An RPC client can answer through its own UI.                              |
+| [`/simplify`](../simplify/README.md) reviewers | No. `/simplify` starts them with `--no-extensions`.                           |
+
+## What it adds
+
+When `ctx.hasUI` is false, the extension adds a `<headless>` section to the system prompt. The section tells the agent to:
+
+- Make reasonable assumptions, and state them.
+- Not offer more work or ask for input.
+- Report what it did.
+- Explain any blocker in its final response.
+
+The extension adds the section through `systemPromptOptions.sections`. It does not return a `systemPrompt`. A returned prompt replaces the full prompt. Then Pi loses the sections and guidelines that extensions add later, such as the [jujutsu](../jujutsu/README.md) guideline.

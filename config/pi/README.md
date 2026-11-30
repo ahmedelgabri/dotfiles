@@ -1,43 +1,90 @@
 # Pi configuration
 
-Home Manager symlinks [`settings.json`](settings.json) to `$PI_CODING_AGENT_DIR/settings.json`. This repository sets `PI_CODING_AGENT_DIR` to `~/.config/pi/agent`. Pi writes changes made through `/settings`, `/model`, and the changelog marker (`lastChangelogVersion`) straight into the checked-in file, so review them in the working copy and keep or revert them.
+This repository sets `PI_CODING_AGENT_DIR` to `~/.config/pi/agent`. Home Manager makes these links in that directory:
 
-Home Manager also links [`config/claude/CLAUDE-template.md`](../claude/CLAUDE-template.md) to `$PI_CODING_AGENT_DIR/AGENTS.md`, so Pi gets the same global instructions as Claude Code and Codex.
+| Link                                 | Source                                                             |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `$PI_CODING_AGENT_DIR/settings.json` | [`settings.json`](settings.json)                                   |
+| `$PI_CODING_AGENT_DIR/AGENTS.md`     | [`config/claude/CLAUDE-template.md`](../claude/CLAUDE-template.md) |
+| `$PI_CODING_AGENT_DIR/mcp.json`      | [`agent/mcp.json`](agent/mcp.json)                                 |
+
+`AGENTS.md` gives Pi the same global instructions as Claude Code and Codex.
+
+Pi writes some changes directly into the checked-in `settings.json`:
+
+- Changes that you make with `/settings` or `/model`.
+- The changelog marker, `lastChangelogVersion`.
+
+Review these changes in the working copy, then keep or revert them.
 
 ## Tools and display
 
-- `defaultTools: ["+codemode"]` adds JavaScript tool orchestration without replacing `read`, `bash`, `edit`, `write`, or extension tools. Codemode keeps its default `on` mode, so direct calls remain available.
-- `tuiMode: "fullscreen"` explicitly selects fullscreen rather than terminal-owned scrollback.
-- `quietStartup: "header"` keeps the version and key hints without listing every loaded resource.
-- `theme: "system"` derives colors from the terminal and follows terminal-reported appearance changes. The macOS polling extension is removed.
+| Setting                       | Effect                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `defaultTools: ["+codemode"]` | Adds JavaScript tool orchestration. `read`, `bash`, `edit`, `write`, and extension tools stay available. |
+| `tuiMode: "fullscreen"`       | Selects fullscreen mode, not terminal-owned scrollback.                                                  |
+| `quietStartup: "header"`      | Shows the version and key hints, but not the list of loaded resources.                                   |
+| `theme: "system"`             | Takes colors from the terminal. Follows the light and dark appearance changes that the terminal reports. |
 
-Rebuild Home Manager before starting a fresh Pi session so it removes the retired extension's symlinks and installs the settings. Verify the system theme inside your usual tmux session by changing the terminal between light and dark appearances. Automatic switching depends on the terminal and tmux reporting that change.
+Codemode keeps its default `on` mode, so the agent can also call tools directly.
+
+To check the system theme, change the terminal between light and dark appearance inside your usual tmux session. Automatic switching works only when the terminal and tmux report the change.
 
 ## Native MCP servers
 
-[`agent/mcp.json`](agent/mcp.json) replaces the custom `web-search` and `linear` extensions. Home Manager's existing agent-directory tree links it into `$PI_CODING_AGENT_DIR/mcp.json`; it contains no credentials. All three servers use native HTTP MCP with codemode exposure, so their tools are discovered when needed rather than all being declared on every request.
+[`agent/mcp.json`](agent/mcp.json) contains no credentials. All three servers use native HTTP MCP with codemode exposure. Pi finds their tools when it needs them, and does not declare all of them on every request.
 
-- **Exa:** `https://mcp.exa.ai/mcp`, using the hosted service's default tools without a configured API key. Query text is sent to Exa.
-- **Linear:** `https://mcp.linear.app/mcp`, the normal endpoint with no read-only exposure overrides. It can expose write operations; the credential's permissions still determine what succeeds. Issue data is sent to Linear, and any data subsequently submitted to a classifier also goes to that classifier's provider.
-- **superlogical:** `https://www.superlogical.com/rex/community-mcp`, documentation for the Rex app, with no configured credentials.
+| Server       | URL                                              | Notes                                                                                      |
+| ------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Exa          | `https://mcp.exa.ai/mcp`                         | Uses the default tools of the hosted service, with no API key. Pi sends query text to Exa. |
+| Linear       | `https://mcp.linear.app/mcp`                     | The normal endpoint, with no read-only exposure overrides. Pi sends issue data to Linear.  |
+| superlogical | `https://www.superlogical.com/rex/community-mcp` | Documentation for the Rex app. No credentials.                                             |
 
-Linear's Authorization header is resolved at connection time by running `${XDG_CONFIG_HOME:-$HOME/.config}/zsh/bin/secret get linear-api-token`. The command fails rather than emitting a bearer header when the helper fails or returns an empty token. Pi runs credential commands with a ten-second timeout, so unlock the keychain first if necessary. The token is not evaluated by Nix or embedded in the store. The former extension's mutation rejection and per-request keychain lookup are no longer present.
+### Linear
 
-Keep or rotate the credential with `secret set linear-api-token`, which prompts without putting the value in shell history. This migration does not broaden an existing read-only key; grant the desired permissions in Linear yourself. Because an explicit Authorization header is configured, `/mcp login linear` is not used for this setup. After rotating the key, reconnect Linear through `/mcp` or restart Pi.
+The Linear server can expose write operations. The permissions of the credential decide which operations succeed. If you send issue data to a classifier, that data also goes to the provider of the classifier.
 
-Rebuild Home Manager to add the MCP link and remove the retired extension links, then start a fresh session. Use `pi mcp list` to verify the connections and `/mcp` to inspect their tools. Changes to the linked MCP file take effect after `/reload`; changes made through `/mcp` can also modify the checked-in file. Neither the MCP configuration nor codemode asks for approval before every write. In particular, unattended `/loop` tasks inherit these servers and their available permissions.
+Pi gets the Linear `Authorization` header when it connects. It runs `${XDG_CONFIG_HOME:-$HOME/.config}/zsh/bin/secret get linear-api-token`:
 
-## Model setup remains manual
+- If the helper fails or returns an empty token, the command fails and sends no bearer header.
+- Pi stops credential commands after ten seconds. Unlock the keychain first if necessary.
+- Nix does not read the token, and the token is not in the Nix store.
 
-The OpenAI Codex provider, default model, thinking level, and model scope in `settings.json` are set by hand. OpenAI authentication and model migration are user-managed. If switching to `/login openai`, update `defaultProvider`, `defaultModel`, and `enabledModels` here as well.
+To keep or change the credential:
 
-Jev credentials and provider selection are also user-managed. Codemode can discover configured classifiers with `models.getAvailableOfType("classifier")`; classifiers are not chat models in `/model`. Start with on-demand issue classification and inspect the labels before automating decisions. Hosted classification sends the supplied content to that provider. A recorded zero cost can mean missing catalog pricing rather than free service.
+1. Run `secret set linear-api-token`. It prompts for the value, so the value does not go into shell history.
+2. Give the key the permissions you want in Linear. This setup does not change the permissions of a key.
+3. Reconnect Linear with `/mcp`, or restart Pi.
+
+Do not use `/mcp login linear`. This setup sets an explicit `Authorization` header.
+
+### Check and change the servers
+
+1. Rebuild Home Manager, then start a new Pi session.
+2. Run `pi mcp list` to check the connections.
+3. Run `/mcp` to see the tools of each server.
+
+Run `/reload` after you change the linked MCP file. Changes that you make with `/mcp` can also change the checked-in file.
+
+The MCP configuration and codemode do not ask for approval before each write. Unattended `/loop` tasks also get these servers and their permissions.
+
+## Model setup
+
+You set these values by hand in `settings.json`: the OpenAI Codex provider, the default model, the thinking level, and the model scope. You also manage OpenAI authentication and model changes. If you change to `/login openai`, also update `defaultProvider`, `defaultModel`, and `enabledModels`.
+
+You also manage Jev credentials and provider selection. Classifiers are not chat models, so `/model` does not show them. Codemode can find the configured classifiers with `models.getAvailableOfType("classifier")`.
+
+When you use classifiers:
+
+- Start with issue classification on request. Look at the labels before you let them make decisions automatically.
+- Hosted classification sends the content that you give it to that provider.
+- A recorded cost of zero can mean that the catalog has no price for the model. It does not always mean that the service is free.
 
 ## Deferred experiments
 
-- Run Jev model-routing recommendations in observation mode before switching models automatically. Compare decisions against real tasks, latency, total cost, and cache misses. A first file edit is not evidence that the hard reasoning is finished.
-- For `/loop`, detect identical reports deterministically before adding classification. Show labels and uncertain results before considering notification suppression.
-- For `/simplify`, aggregate child-reviewer usage first. Classifier-assisted grouping can come later; the parent must still inspect every finding against the code.
-- Consider an explicit `/illustrate` command with a selected image provider and output directory for visual assets. Keep technical diagrams in Mermaid.
+These are proposals. They are not enabled features.
 
-These are proposals, not enabled features. OpenAI migration and Jev authentication remain user-managed.
+- Run Jev model-routing recommendations in observation mode before Pi changes models automatically. Compare the decisions with real tasks, latency, total cost, and cache misses. A first file edit does not show that the hard reasoning is complete.
+- For `/loop`, find identical reports with a deterministic check before you add classification. Show the labels and the uncertain results before you think about suppressing notifications.
+- For `/simplify`, add up the usage of the child reviewers first. Grouping with a classifier can come later. The parent must still check each finding against the code.
+- Think about an explicit `/illustrate` command, with a selected image provider and an output directory for visual assets. Keep technical diagrams in Mermaid.

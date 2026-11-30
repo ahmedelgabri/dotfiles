@@ -1,23 +1,27 @@
 # next-prayer
 
-A CLI tool that displays the next Islamic prayer time. Designed to run inside a tmux status bar but works standalone too. When 30 minutes or less remain before the prayer, the line is red: tmux style codes when `$TMUX` is set, ANSI escapes otherwise.
+`next-prayer` is a CLI tool that shows the time of the next Islamic prayer. It is made for the tmux status bar, but you can also use it on its own.
 
-Supports two data sources:
+When 30 minutes or less remain before the prayer, the line is red. Inside tmux (`$TMUX` is set), the tool uses tmux style codes. In other terminals, it uses ANSI escapes.
 
-- **[Mawaqit](https://mawaqit.net/)** — mosque-specific prayer times (requires an account)
-- **[Aladhan](https://aladhan.com/)** — city-level calculated prayer times (public API, no account needed)
+The tool has two data sources:
+
+| Source                              | Prayer times                | Account                    |
+| ----------------------------------- | --------------------------- | -------------------------- |
+| **[Mawaqit](https://mawaqit.net/)** | the times of one mosque     | Necessary                  |
+| **[Aladhan](https://aladhan.com/)** | times calculated for a city | Not necessary (public API) |
 
 ## Prerequisites
 
-- **Mawaqit**: a free account at [mawaqit.net](https://mawaqit.net/). Username and password are needed for API access.
-- **Aladhan**: no account required.
-- **Local builds**: Go 1.24+.
+- **Mawaqit**: a free account at [mawaqit.net](https://mawaqit.net/). The API needs the username and password.
+- **Aladhan**: no account.
+- **Local builds**: Go 1.24 or later.
 
 ## Configuration
 
-Configuration lives at `$XDG_CONFIG_HOME/prayer-times/config.toml` (typically `~/.config/prayer-times/config.toml`).
+The configuration file is `$XDG_CONFIG_HOME/prayer-times/config.toml`. Usually this is `~/.config/prayer-times/config.toml`.
 
-Both `[mawaqit]` and `[aladhan]` sections should be populated so either source can be used depending on whether location data is available.
+Fill in both the `[mawaqit]` and the `[aladhan]` sections. Then the tool can use either source, depending on whether location data is available.
 
 ```toml
 [mawaqit]
@@ -36,13 +40,18 @@ tune = "0,-18,0,0,0,0,0,12,0"
 
 ### Resolution order
 
-Most configurable values resolve in this order:
+The tool looks for most values in this order:
 
 1. **CLI flag** (highest priority)
 2. **Config file**
 3. **Environment variable**
 
-Required values still cause the command to exit with an error when unresolved. Mawaqit requires username, password, latitude, longitude, and mosque; Aladhan requires city, country, and method. `tune` and the Mawaqit `--city`/`--country` cache-key flags are optional.
+If a required value is not found, the command stops with an error.
+
+| Source  | Required values                                 | Optional values                                     |
+| ------- | ----------------------------------------------- | --------------------------------------------------- |
+| Mawaqit | username, password, latitude, longitude, mosque | the `--city` and `--country` flags (cache key only) |
+| Aladhan | city, country, method                           | `tune`                                              |
 
 ### Environment variables
 
@@ -59,19 +68,19 @@ Required values still cause the command to exit with an error when unresolved. M
 
 ## Mosque selection
 
-Mawaqit returns multiple mosques near the given coordinates. The `mosque` config field (or `--mosque` flag) selects which one to use. It is matched against several fields in the following order:
+Mawaqit returns many mosques near the coordinates. The `mosque` config field, or the `--mosque` flag, selects one of them. The tool compares the value with these fields, in this order:
 
-1. **Exact UUID** — e.g. `"594fd1c6-7a3c-4489-a693-b40cbb07510f"`
-2. **Exact slug** — e.g. `"amsterdam-blue-mosque"`
-3. **Substring match** against `name`, `label`, and `associationName` — e.g. `"Blue Mosque"` or `"المسجد الأزرق"`
+1. **Exact UUID**, for example `"594fd1c6-7a3c-4489-a693-b40cbb07510f"`
+2. **Exact slug**, for example `"amsterdam-blue-mosque"`
+3. **Part of** `name`, `label`, or `associationName`, for example `"Blue Mosque"` or `"المسجد الأزرق"`
 
-Substring matching is case-insensitive and Unicode-normalized (NFC) so Arabic and other non-Latin names work reliably regardless of encoding form.
+The part match ignores letter case. It also applies Unicode normalization (NFC), so Arabic and other non-Latin names match in all encoding forms.
 
-If the substring matches multiple mosques, the tool errors with a list of the ambiguous matches (including UUIDs and slugs) so you can pick a more specific value.
+If the part match finds more than one mosque, the tool stops with an error. The error lists the matching mosques with their UUIDs and slugs, so you can select a more specific value.
 
 ### Finding your mosque
 
-Use `--list-mosques` to discover mosques near a location:
+To find mosques near a location, use `--list-mosques`:
 
 ```
 $ next-prayer mawaqit --list-mosques --latitude 52.3676 --longitude 4.9041
@@ -150,7 +159,7 @@ next-prayer aladhan --city Amsterdam --country NL --method 3
 
 ### JSON output
 
-Both commands accept `--json`, which prints today's full schedule as a single JSON object on stdout instead of the formatted next-prayer line:
+Both commands accept `--json`. With `--json`, the tool prints the full schedule for today as one JSON object on stdout. It does not print the usual next-prayer line.
 
 ```json
 {
@@ -167,11 +176,18 @@ Both commands accept `--json`, which prints today's full schedule as a single JS
 }
 ```
 
-`source` is `mawaqit` or `aladhan`, `date` is `YYYY-MM-DD`, and `mosque` is present only for Mawaqit. This is the stable machine-readable interface for external consumers; the on-disk cache files are private and their naming may change.
+| Field     | Value                                 |
+| --------- | ------------------------------------- |
+| `source`  | `mawaqit` or `aladhan`                |
+| `date`    | `YYYY-MM-DD`                          |
+| `timings` | the five prayer times                 |
+| `mosque`  | the selected mosque, for Mawaqit only |
+
+The JSON output is the stable interface for other programs. The cache files are private, and their names can change.
 
 ### Aladhan calculation methods
 
-The `method` field corresponds to a calculation method from the [Aladhan API](https://aladhan.com/prayer-times-api#GetCalendarByCitys). Common values:
+The `method` field is a calculation method of the [Aladhan API](https://aladhan.com/prayer-times-api#GetCalendarByCitys). Common values:
 
 | Method | Organization                                        |
 | ------ | --------------------------------------------------- |
@@ -184,38 +200,48 @@ The `method` field corresponds to a calculation method from the [Aladhan API](ht
 
 ## Caching
 
-Prayer times are cached daily in `$TMPDIR` to avoid repeated API calls. The cache key includes the source, source-specific request parameters, mosque (Mawaqit only), location, and date, so the cache is automatically invalidated when:
+The tool keeps the prayer times of each day in a cache file in `$TMPDIR`, so it does not call the API again and again. The cache key contains:
 
-- A new day starts
-- The user's coordinates change
-- The data source or selected mosque changes
-- The Aladhan calculation method or tuning changes
+- the source
+- the request parameters of the source
+- the mosque (Mawaqit only)
+- the location
+- the date
 
-Cache files are named `.prayer-<source>[_v-<parameters-hash>][_<mosque>][_<city>_<country>]_<DD-MM-YYYY>.json`, with empty parts omitted. Mawaqit cache files also include selected mosque metadata. A cached file whose timings fail validation is treated as a cache miss and refetched.
+Thus the tool gets new data when:
 
-The cache file naming is an internal detail of this tool. External consumers such as the Hammerspoon `prayer.lua` menubar module use the `--json` output (via `get-prayer --json`) to get the day's schedule, the mosque metadata, and everything needed for notifications, instead of reading the cache files.
+- a new day starts
+- your coordinates change
+- the data source or the selected mosque changes
+- the Aladhan calculation method or tuning changes
+
+The cache file name is `.prayer-<source>[_v-<parameters-hash>][_<mosque>][_<city>_<country>]_<DD-MM-YYYY>.json`. Empty parts are not included. Mawaqit cache files also keep data about the selected mosque. If the timings in a cache file are not valid, the tool ignores the file and gets the data again.
+
+The cache file name is internal to this tool. Other programs must not read the cache files. For example, the Hammerspoon `prayer.lua` menubar module runs `get-prayer --json`. This gives it the schedule of the day, the mosque data, and all that it needs for notifications.
 
 ## tmux integration
 
-The companion script `get-prayer` is designed to be called from `tmux.conf`, and the Hammerspoon menubar module invokes it with `--json` to get its schedule:
+`tmux.conf` calls the `get-prayer` script. The Hammerspoon menubar module calls it with `--json` to get its schedule.
 
 ```tmux
 set -g status-right "#(~/.config/tmux/scripts/get-prayer)"
 ```
 
-`get-prayer` reads location data from `$TMPDIR/.location.json` (written by [Hammerspoon](https://www.hammerspoon.org/)) and decides which source to use:
+`get-prayer` reads location data from `$TMPDIR/.location.json`. [Hammerspoon](https://www.hammerspoon.org/) writes this file. The script then selects the source:
 
-- **Location available** → uses Mawaqit with the current latitude and longitude
-- **Location unavailable, or the Mawaqit call fails** → falls back to Aladhan using values from the config file
+| Condition                                   | Source                                           |
+| ------------------------------------------- | ------------------------------------------------ |
+| Location data is available                  | Mawaqit, with the current latitude and longitude |
+| No location data, or the Mawaqit call fails | Aladhan, with the values from the config file    |
 
-This means prayer times update automatically when:
+Thus the prayer times update automatically when:
 
-- tmux refreshes its status bar (controlled by `status-interval`)
-- The location changes (Hammerspoon writes new coordinates, the cache key changes, and either the next tmux refresh or the menubar fallback fetches fresh data)
+- tmux refreshes its status bar (`status-interval` sets how often).
+- The location changes. Hammerspoon writes the new coordinates, and the cache key changes. Then the next tmux refresh or the menubar fallback gets new data.
 
 ## Building
 
-Build from the repository root:
+From the repository root, run:
 
 ```bash
 nix build .#next-prayer
@@ -223,7 +249,7 @@ nix build .#next-prayer
 
 ## Testing
 
-Local tests require Go 1.24+. From the repository root, enter the Go shell and run the offline suite:
+The local tests need Go 1.24 or later. From the repository root, open the Go shell and run the offline tests:
 
 ```bash
 nix develop .#go
@@ -232,18 +258,35 @@ go test -race -count=1 -coverprofile=coverage.out ./...
 go vet ./...
 ```
 
-The offline tests cover provider validation, HTTP requests and failures, mosque matching, configuration precedence, caching, JSON output, and CLI exit codes. HTTP integration tests use local servers. CLI tests build the real executable, isolate its config and cache directories, and block external API access. The existing `next-prayer` Nix check runs these tests during the package build.
+The offline tests cover:
 
-Open the offline coverage report with `go tool cover -html=coverage.out`. CLI subprocess execution is not included in `go test`'s statement coverage, so the main package's percentage does not reflect its subprocess tests.
+- provider validation
+- HTTP requests and failures
+- mosque matching
+- configuration precedence
+- caching
+- JSON output
+- CLI exit codes
+
+The HTTP integration tests use local servers. The CLI tests build the real executable, keep its config and cache directories separate, and block access to the external APIs. The `next-prayer` Nix check runs these tests when it builds the package.
+
+To open the offline coverage report, run `go tool cover -html=coverage.out`. `go test` does not count the CLI subprocesses in its statement coverage. Thus the percentage for the main package does not include its subprocess tests.
 
 ### Live end-to-end tests
 
-Export `MAWAQIT_USERNAME` and `MAWAQIT_PASSWORD` through your usual secret-management workflow, then run:
+Export `MAWAQIT_USERNAME` and `MAWAQIT_PASSWORD` with your usual secret-management workflow. Then run:
 
 ```bash
 go test -tags=e2e -run '^TestLiveCLI$' -count=1 -timeout=3m ./cmd/next-prayer
 ```
 
-This suite calls the real Aladhan and Mawaqit APIs using Amsterdam as a test location. It discovers a mosque through `--list-mosques`, fetches JSON schedules with fresh caches, validates the selected mosque and prayer times, and checks cached JSON and text output with network access blocked. It does not mock API responses or read your normal config or cache. Credentials stay in the child process environment, not command arguments or fixtures, and failure messages redact them.
+These tests call the real Aladhan and Mawaqit APIs. They use Amsterdam as the test location. The tests:
 
-Live tests require both credentials and network access. They fail when either is unavailable and run separately from the offline suite and sandboxed Nix checks. `-count=1` prevents Go from reusing a previous test result.
+1. find a mosque with `--list-mosques`
+2. get the JSON schedules with empty caches
+3. check the selected mosque and the prayer times
+4. check the cached JSON and text output, with network access blocked
+
+The tests do not mock API responses. They do not read your usual config or cache. The credentials stay in the environment of the child process. They are not in command arguments or fixtures, and failure messages hide them.
+
+The live tests need both credentials and network access. If either is missing, the tests fail. They run separately from the offline tests and from the Nix checks, which run in a sandbox. `-count=1` stops Go from using a previous test result again.

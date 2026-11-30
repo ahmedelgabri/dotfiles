@@ -1,6 +1,10 @@
 # mx configuration
 
-Linked to `~/.config/mx/` by the `tmux` feature, one link per file, so edits apply at once but a new file needs a rebuild. [`nix/pkgs/mx/README.md`](../../nix/pkgs/mx/README.md) documents the formats.
+The `tmux` feature links each file in this folder into `~/.config/mx/`. An edit to a linked file applies at once. A new file needs a rebuild. [`nix/pkgs/mx/README.md`](../../nix/pkgs/mx/README.md) describes the file formats.
 
-- [`shared.lua`](shared.lua): windows that every new session gets after its own.
-- `sessions/<name>.lua`: definitions shared by every host (none are checked in). Machine-specific ones go in `$HOST_CONFIGS/mx/sessions/` instead, which wins when both have the same name.
+| File                       | Contents                                                                   |
+| -------------------------- | -------------------------------------------------------------------------- |
+| [`shared.lua`](shared.lua) | Windows that mx adds to every new session, after the session's own windows |
+| `sessions/<name>.lua`      | Session definitions for all hosts. The repo has none.                      |
+
+Put a session definition for one machine in `$HOST_CONFIGS/mx/sessions/`. When both folders have a file with the same name, mx uses the one in `$HOST_CONFIGS`.

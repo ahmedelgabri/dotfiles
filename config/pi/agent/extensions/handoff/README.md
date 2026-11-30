@@ -1,18 +1,42 @@
 # `/handoff`
 
-Long sessions otherwise end in compaction, which quietly drops detail. `/handoff <goal>` starts a focused session instead, and shows exactly what carries over before anything is sent.
+A long session usually ends in compaction, and compaction removes detail without a warning. `/handoff <goal>` starts a focused new session instead. It shows you all the text that goes to the new session before Pi sends it.
 
 ```text
 /handoff now implement this for teams as well
 /handoff execute phase one of the plan
 ```
 
-The current model reads the conversation and writes a self-contained prompt for the goal: context, decisions, files involved, and the next task. The extension appends a session history listing the current transcript and its ancestors, newest first, with a reminder that `pi --session <path>` reopens any of them. It saves the prompt, opens a new session whose header links back to the current one, and puts the prompt in the editor as a draft. Edit it, then submit when ready. Nothing is sent to the new session until you do.
+## Modes
 
-The model reads the compaction-aware context: the latest compaction summary, the entries it kept, and everything after it. Messages already compacted away stay out, because the full branch of a long session can exceed the model's context window. They remain available through the linked transcripts.
+| Mode        | Behavior                                                                    |
+| ----------- | --------------------------------------------------------------------------- |
+| TUI         | A loader shows progress. Press `Escape` to cancel the generation.           |
+| RPC         | The same command, with no loader, because `custom()` needs a real terminal. |
+| Print, JSON | The command refuses to run.                                                 |
 
-In the TUI a loader shows progress and Escape cancels generation. RPC clients get the same command without the loader, since `custom()` needs a real terminal. Print and JSON modes are rejected.
+## Workflow
+
+1. The current model reads the conversation. It writes a self-contained prompt for the goal, with the context, the decisions, the files, and the next task.
+2. The extension adds a session history to the prompt. The history lists the current transcript and its ancestors, newest first. It tells the reader that `pi --session <path>` opens any of them again.
+3. The extension saves the prompt.
+4. It opens a new session. The header of the new session links back to the current session.
+5. It puts the prompt in the editor as a draft.
+6. Edit the draft, then send it. Pi sends nothing to the new session before you do.
+
+## Context that the model reads
+
+The model reads the context after compaction:
+
+- The latest compaction summary.
+- The entries that the compaction kept.
+- All entries after the compaction.
+
+The model does not read messages that compaction removed, because the full branch of a long session can be larger than the context window of the model. These messages stay available in the linked transcripts.
 
 ## Files
 
-Prompts are saved to `${XDG_STATE_HOME:-$HOME/.local/state}/pi-handoff/<project>/<timestamp>.md`, where `<project>` is the base name of the working directory. Existing files are never overwritten. Nothing prunes this directory.
+The extension saves prompts to `${XDG_STATE_HOME:-$HOME/.local/state}/pi-handoff/<project>/<timestamp>.md`. `<project>` is the base name of the working directory.
+
+- The extension never overwrites a file.
+- Nothing deletes old files from this directory.

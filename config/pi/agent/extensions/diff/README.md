@@ -1,19 +1,30 @@
 # `/diff` — Browser-Based Diff Review Extension
 
-A pi coding-agent extension that opens any diff (working tree, git ref, git range, jj revision, or GitHub pull request) in a local browser tab with a live, bidirectional annotation channel between the user and pi. Annotations are persisted on disk per repo + diff source, so closing and re-opening the same diff restores the previous review.
+This Pi extension opens a diff in a local browser tab. The diff can be the working tree, a git ref, a git range, a jj revision, or a GitHub pull request. In the tab, you and Pi can add annotations, and each side sees them immediately.
 
-## TL;DR
+The extension saves annotations on disk for each repository and diff source. When you close the same diff and open it again, the previous review comes back.
 
-- Run `/diff` to review the current jj revision stack or Git branch against `main`/`master`; if no base resolves or the branch diff is empty, it falls back to the working diff.
-- Run `/diff --` or `/diff <flags…>` to review the current working diff instead. In Git, branch diffs only cover commits, so use `/diff --` to see uncommitted changes.
-- Run `/diff <ref>`, `/diff pr <n>`, `/diff jj <revset>`, or paste a GitHub PR/commit URL to review anything else.
-- A localhost HTTP server boots, your browser opens, and the agent and you can drop comments on specific lines that both sides see immediately.
-- When you click **Send annotations to pi**, every annotation + an optional cover note is delivered to pi as a follow-up message.
-- Annotations persist under `$PI_CODING_AGENT_DIR/diff/<repo>/<source>.json`.
+## Quick start
+
+1. Run a `/diff` command:
+   - `/diff` reviews the current jj revision stack or Git branch against `main` or `master`. If no base resolves, or the branch diff is empty, it shows the working diff.
+   - `/diff --` or `/diff <flags…>` reviews the current working diff. In Git, a branch diff shows only commits. Use `/diff --` to see uncommitted changes.
+   - `/diff <ref>`, `/diff pr <n>`, `/diff jj <revset>`, or a GitHub PR or commit URL reviews other diffs.
+2. A local HTTP server starts, and your browser opens.
+3. You and the agent add comments on specific lines. Both sides see them immediately.
+4. Click **Send annotations to pi**. Pi gets all annotations and an optional cover note as a message.
+
+The extension saves annotations under `$PI_CODING_AGENT_DIR/diff/<repo>/<source>.json`.
 
 ## Why this exists
 
-pi already has solid CLI ergonomics for code review, but reading a 2000-line diff in a chat window is painful. This extension delegates rendering to a real browser (using [`@pierre/diffs`](https://www.npmjs.com/package/@pierre/diffs) for syntax-aware rendering and [`@pierre/trees`](https://www.npmjs.com/package/@pierre/trees) for the file tree), while keeping pi as the active reviewer that can drop comments, reply to yours, and react to your final review notes. Syntax highlighting uses the [`@pierre/highlights`](https://diffs.com/highlights) WebAssembly backend when `canUseWASM()` reports support and falls back to shiki-js otherwise.
+Pi has good CLI support for code review, but a 2000-line diff is hard to read in a chat window. This extension lets a real browser show the diff:
+
+- [`@pierre/diffs`](https://www.npmjs.com/package/@pierre/diffs) shows the diff with syntax highlighting.
+- [`@pierre/trees`](https://www.npmjs.com/package/@pierre/trees) shows the file tree.
+- Syntax highlighting uses the [`@pierre/highlights`](https://diffs.com/highlights) WebAssembly backend when `canUseWASM()` reports support. If not, it uses shiki-js.
+
+Pi stays an active reviewer. It can add comments, reply to your comments, and respond to your final review notes.
 
 ## High-level architecture
 
@@ -86,7 +97,7 @@ flowchart LR
     apiSubmit -->|pi.sendUserMessage| followUp
 ```
 
-The extension never proxies the diff through pi's chat history; it talks to git/jj/gh directly via `pi.exec(...)` and streams everything to a sandboxed local server. Only the final review summary is injected into the conversation.
+The extension never sends the diff through the Pi chat history. It calls git, jj, and gh directly with `pi.exec(...)`, and sends all data to a sandboxed local server. Only the final review summary goes into the conversation.
 
 ## End-to-end sequence
 
@@ -133,50 +144,65 @@ sequenceDiagram
 
 ## File layout
 
-| File                   | Role                                                                                                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`             | Extension entrypoint. Registers the `/diff` command, the three `diff_*` tools, manages `ReviewSession`s, and serves the HTTP API.                                                                                                     |
-| `vcs.ts`               | Source-of-truth for "where does the patch come from": parses `/diff` args, dispatches to `jj`, `git`, or `gh`, parses unified-diff headers into `DiffFile[]`, and surfaces merge conflicts.                                           |
-| `annotations-store.ts` | On-disk persistence. Per-repo, per-source JSON files with atomic rename + legacy single-file migration.                                                                                                                               |
-| `prefs.ts`             | On-disk UI preferences (sidebar widths and global line wrapping). A single global JSON file with atomic rename; survives the random server port that defeats browser `localStorage`.                                                  |
-| `html.ts`              | Tiny HTML shell with an `importmap` that pulls Preact, htm, marked, DOMPurify, `@pierre/diffs`, and `@pierre/trees` from `esm.sh`. Inlines `client.js` and `styles.css`. The CSP allows `wasm-unsafe-eval` for the Highlights lexers. |
-| `client.js`            | Preact UI: file tree, diff renderer, annotation threads, merge-conflict editor, SSE wiring. Shipped as plain JS so no build step is needed.                                                                                           |
-| `styles.css`           | UI styling (light/dark via `light-dark()`).                                                                                                                                                                                           |
+| File                   | Role                                                                                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`             | Extension entrypoint. Registers the `/diff` command and the three `diff_*` tools. Manages the `ReviewSession`s, and serves the HTTP API.                                                                                                 |
+| `vcs.ts`               | Decides where the patch comes from. Parses the `/diff` arguments, calls `jj`, `git`, or `gh`, parses unified-diff headers into `DiffFile[]`, and finds merge conflicts.                                                                  |
+| `annotations-store.ts` | Saves annotations on disk. One JSON file for each repository and source, written with an atomic rename. Also reads the legacy single-file format.                                                                                        |
+| `prefs.ts`             | Saves UI preferences on disk: sidebar widths and global line wrapping. One global JSON file, written with an atomic rename. It survives the random server port, which resets browser `localStorage`.                                     |
+| `html.ts`              | A small HTML shell with an `importmap` that loads Preact, htm, marked, DOMPurify, `@pierre/diffs`, and `@pierre/trees` from `esm.sh`. Inlines `client.js` and `styles.css`. The CSP allows `wasm-unsafe-eval` for the Highlights lexers. |
+| `client.js`            | Preact UI: file tree, diff view, annotation threads, merge-conflict editor, and SSE connection. Plain JS, so no build step is necessary.                                                                                                 |
+| `styles.css`           | UI styles, light and dark with `light-dark()`.                                                                                                                                                                                           |
 
 ## Browser sidebar controls
 
-The file sidebar supports keyboard navigation when it has focus: `j` opens the next edited file and `k` opens the previous edited file. If the target file is inside a collapsed folder, its parent folders are expanded automatically. The sidebar toolbar also has **Collapse all** and **Open all** buttons for large trees.
+When the file sidebar has focus, use these keys:
 
-Both sidebars are resizable by dragging their dividers (or focusing a divider and using the arrow keys). Because the server binds a fresh random port every session, `localStorage` — which is origin-scoped — would reset each time, so the widths are persisted server-side via `POST /api/prefs` and seeded back into the page on load.
+| Key | Action                        |
+| --- | ----------------------------- |
+| `j` | Open the next edited file     |
+| `k` | Open the previous edited file |
 
-The header has **Wrap all** and **Wrap file** controls. **Wrap all** changes the default for every file and persists it through `/api/prefs`; horizontal scrolling remains the initial default. **Wrap file** overrides that setting for the selected file during the active review. Changing **Wrap all** clears the per-file overrides so the new global setting applies consistently. Both regular diffs and merge-conflict files use the selected mode.
+If the file is in a collapsed folder, the sidebar expands its parent folders. For large trees, the sidebar toolbar has **Collapse all** and **Open all** buttons.
+
+To resize a sidebar, drag its divider. You can also focus the divider and use the arrow keys. The server uses a new random port for each session. Browser `localStorage` belongs to one origin, so it would reset each time. Thus the server saves the widths through `POST /api/prefs` and gives them to the page when it loads.
+
+### Line wrapping
+
+The header has **Wrap all** and **Wrap file** controls:
+
+- **Wrap all** sets the default for all files. It saves the setting through `/api/prefs`. Horizontal scrolling is the initial default.
+- **Wrap file** overrides that setting for the selected file during the active review.
+- When you change **Wrap all**, the per-file overrides are cleared, so the new global setting applies to all files.
+
+Regular diffs and merge-conflict files both use the selected mode.
 
 ## The `/diff` command
 
-`/diff [args…]` accepts several forms. They are resolved in order, with the first match winning:
+`/diff [args…]` accepts several forms. The extension tries them in order, and the first match wins:
 
-| Form                                                                                             | Meaning                                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/diff`                                                                                          | Default branch diff. Prefers `jj diff --git -r <base>..@` when inside a jj repo, otherwise `git diff <base>...HEAD`; `<base>` is `main`/`master`, `trunk()` (jj), or the remote default branch (git). Falls back to the working diff if no base resolves or the branch diff is empty. |
-| `/diff --` / `/diff <flags…>`                                                                    | Working diff. Prefers `jj diff --git` if inside a jj repo, otherwise `git diff HEAD`; remaining args are forwarded to the underlying VCS (e.g. `/diff -- src/`).                                                                                                                      |
-| `/diff pr [target]`                                                                              | GitHub PR via `gh pr diff [target] --patch`. `target` may be `123`, `#123`, `pull/123`, a branch name, or a PR URL. `pull`, `pull-request`, and `pullrequest` are aliases for `pr`.                                                                                                   |
-| `/diff <github-pull-url>`                                                                        | Same as above; URL is detected automatically.                                                                                                                                                                                                                                         |
-| `/diff #123` / `/diff 123`                                                                       | Bare PR number. `123` is also tried as a PR if it is not a valid git ref.                                                                                                                                                                                                             |
-| `/diff ref <ref>` / `/diff commit <ref>` / `/diff show <ref>`                                    | `git show <ref>` for commits, `git diff <range>` for `A..B` / `A...B`.                                                                                                                                                                                                                |
-| `/diff <ref>`                                                                                    | Auto-detected: tries a jj revset, then a git range or ref, then a PR number; otherwise falls back to the working diff.                                                                                                                                                                |
-| `/diff jj <revset>` / `/diff rev <revset>` / `/diff revision <revset>` / `/diff revset <revset>` | Forces `jj diff --git -r <revset>`.                                                                                                                                                                                                                                                   |
-| `/diff <github-commit-url>`                                                                      | Extracts the SHA and runs `git show`.                                                                                                                                                                                                                                                 |
-| `… -- <pathspec…>`                                                                               | Restrict to paths (working diff, git ref, jj revision; not yet supported for PR diffs).                                                                                                                                                                                               |
+| Form                                                                                             | Meaning                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/diff`                                                                                          | Default branch diff. In a jj repository, uses `jj diff --git -r <base>..@`. If not, uses `git diff <base>...HEAD`. `<base>` is `main`, `master`, `trunk()` (jj), or the remote default branch (git). If no base resolves, or the branch diff is empty, shows the working diff. |
+| `/diff --` / `/diff <flags…>`                                                                    | Working diff. In a jj repository, uses `jj diff --git`. If not, uses `git diff HEAD`. Passes the other arguments to the VCS (for example `/diff -- src/`).                                                                                                                     |
+| `/diff pr [target]`                                                                              | GitHub PR, with `gh pr diff [target] --patch`. `target` can be `123`, `#123`, `pull/123`, a branch name, or a PR URL. `pull`, `pull-request`, and `pullrequest` are aliases for `pr`.                                                                                          |
+| `/diff <github-pull-url>`                                                                        | The same as above. The extension finds the URL automatically.                                                                                                                                                                                                                  |
+| `/diff #123` / `/diff 123`                                                                       | PR number. The extension also tries `123` as a PR if it is not a valid git ref.                                                                                                                                                                                                |
+| `/diff ref <ref>` / `/diff commit <ref>` / `/diff show <ref>`                                    | `git show <ref>` for commits. `git diff <range>` for `A..B` and `A...B`.                                                                                                                                                                                                       |
+| `/diff <ref>`                                                                                    | Automatic: tries a jj revset, then a git range or ref, then a PR number. If none match, shows the working diff.                                                                                                                                                                |
+| `/diff jj <revset>` / `/diff rev <revset>` / `/diff revision <revset>` / `/diff revset <revset>` | Always uses `jj diff --git -r <revset>`.                                                                                                                                                                                                                                       |
+| `/diff <github-commit-url>`                                                                      | Takes the SHA from the URL and runs `git show`.                                                                                                                                                                                                                                |
+| `… -- <pathspec…>`                                                                               | Limits the diff to paths. Works for the working diff, git refs, and jj revisions. PR diffs do not support it yet.                                                                                                                                                              |
 
-If the resulting patch is empty **and** there are no merge conflicts, the command notifies and exits without opening a browser.
+If the patch is empty **and** there are no merge conflicts, the command shows a notification and stops. It does not open a browser.
 
 ## Tools registered for pi
 
-These are the only handles pi has into the live review:
+These tools are the only access that Pi has to the live review.
 
 ### `diff_annotate`
 
-Drop a markdown annotation on a specific line/range.
+Adds a Markdown annotation to a specific line or range.
 
 ```jsonc
 {
@@ -188,11 +214,11 @@ Drop a markdown annotation on a specific line/range.
 }
 ```
 
-The annotation immediately shows up in the browser via SSE.
+The browser shows the annotation immediately through SSE.
 
 ### `diff_reply`
 
-Reply to an existing thread.
+Replies to an existing thread.
 
 ```jsonc
 {"annotationId": "a-abc123", "text": "Good catch — fixed in next patch."}
@@ -200,33 +226,36 @@ Reply to an existing thread.
 
 ### `diff_list_annotations`
 
-Returns every annotation (including replies) for the current session as JSON. pi uses this to recall what has already been said.
+Returns all annotations of the current session, with replies, as JSON. Pi uses it to see what it already said.
 
-All three tools require an _active_ session and throw `No active /diff review session` otherwise — so pi will not silently drop comments after the user closes the tab.
+All three tools need an _active_ session. Without one, they fail with `No active /diff review session`. Thus Pi cannot lose comments without a warning after you close the tab.
 
 ## HTTP API
 
-Every endpoint is bound to `127.0.0.1`, listens on a random ephemeral port, and requires `?token=<24-byte-hex>`. The token is generated per session and shown in the review URL via `ctx.ui.notify` so a stray network neighbour cannot reach it. SSE keep-alive comments are sent every 25 s.
-
-Bodies are capped at 1 MiB; annotation/reply text is clipped to 10 000 chars; review notes to 20 000.
+- All endpoints listen on `127.0.0.1`, on a random ephemeral port.
+- Each request needs `?token=<24-byte-hex>`. The extension makes a new token for each session, and shows it in the review URL with `ctx.ui.notify`. The token and the `127.0.0.1` address stop other network hosts from using the server.
+- The server sends SSE keep-alive comments every 25 s.
+- Request bodies can be at most 1 MiB. The server cuts annotation and reply text at 10 000 characters, and review notes at 20 000.
 
 ## Annotation persistence
 
-Annotations are keyed by `(repoRoot, source.key)` so that:
+The extension stores annotations by `(repoRoot, source.key)`:
 
-- The same working diff resumes its threads across sessions.
-- A PR's threads follow its URL and head commit: the source key combines the URL from `gh pr view` with `headRefOid`, so a PR number, URL, or branch name reach the same store, and a new head SHA starts a fresh one.
-- `git ref abc123^` and `git ref abc123` get separate stores because their resolved commits differ.
+- The same working diff keeps its threads across sessions.
+- The threads of a PR follow its URL and head commit. The source key combines the URL from `gh pr view` with `headRefOid`. Thus a PR number, URL, or branch name use the same store, and a new head SHA starts a new store.
+- `git ref abc123^` and `git ref abc123` get different stores, because they resolve to different commits.
 
-Files are written atomically (`writeFile` to `*.tmp` → `rename`) under:
+The extension writes files atomically (`writeFile` to `*.tmp`, then `rename`) under:
 
 ```
 $PI_CODING_AGENT_DIR/diff/<sanitized-repo-path>/<source-segment>.json
 ```
 
-with `<source-segment>` shaped like `pr-42-abcdef012345-<sha>.json`, `working-<sha>.json`, `jj-<revset>-<commit>-<sha>.json`, etc. A legacy single-file format (`$PI_CODING_AGENT_DIR/diff-annotations.json`) is read transparently if present, but new writes always use the new layout.
+`<source-segment>` looks like `pr-42-abcdef012345-<sha>.json`, `working-<sha>.json`, or `jj-<revset>-<commit>-<sha>.json`.
 
-Override paths via env vars:
+The extension also reads the legacy single-file format (`$PI_CODING_AGENT_DIR/diff-annotations.json`) if it exists. It always writes the new layout.
+
+To change the paths, set these variables:
 
 | Variable                   | Default                                                      |
 | -------------------------- | ------------------------------------------------------------ |
@@ -237,37 +266,45 @@ Override paths via env vars:
 
 ## Merge-conflict editor
 
-When a diff is loaded, the extension asks the VCS for files in conflict and exposes them via `/api/conflicts`. Git uses `git diff --name-only --diff-filter=U`. Jujutsu uses `jj file list` with a template that selects conflicted entries and emits NUL-delimited paths. This includes conflicts inherited from merge parents even when the working diff is empty, and preserves whitespace in filenames.
+When the extension loads a diff, it asks the VCS for the files with conflicts. It gives them through `/api/conflicts`.
 
-The browser renders a side-by-side editor. Saving via `/api/conflicts/write` writes the file back into the repo and, for Git, stages it once the conflict markers are gone. Marker detection supports Git and Jujutsu's `diff`, `snapshot`, and `git` styles.
+- Git uses `git diff --name-only --diff-filter=U`.
+- Jujutsu uses `jj file list` with a template that selects the conflicted entries and prints NUL-delimited paths. This includes conflicts from merge parents, also when the working diff is empty. It keeps whitespace in file names.
 
-Conflict files must already exist. `safeRepoFilePath` resolves the repository root and target to their real paths before checking containment. It rejects absolute paths and targets outside the repo, including file and directory symlinks that point outside. Symlinks to files inside the repo remain usable.
+The browser shows a side-by-side editor. When you save through `/api/conflicts/write`, the extension writes the file back into the repository. For Git, it also stages the file when no conflict markers remain. Marker detection supports Git, and the Jujutsu `diff`, `snapshot`, and `git` styles.
+
+Conflict files must already exist. `safeRepoFilePath` resolves the repository root and the target to their real paths before it checks containment. It rejects:
+
+- Absolute paths.
+- Targets outside the repository, also file and directory symlinks that point outside.
+
+Symlinks to files in the repository stay usable.
 
 ## Lifecycle & cleanup
 
-- One `ReviewSession` per `/diff` invocation; all live sessions are tracked in `activeSessions`.
-- `currentSession` is the most recently started one — that is the session the `diff_*` tools target.
-- `POST /api/cancel` (Cancel button) marks the session finished and tears down the HTTP server + SSE clients after a 250 ms grace period.
-- `POST /api/submit` formats the review (`formatReviewMessage`) and calls either `pi.sendUserMessage(...)` or `pi.sendUserMessage(..., { deliverAs: 'followUp' })` depending on whether pi is idle. The session itself is left running so pi can still annotate while it answers.
-- The `session_shutdown` event from pi (e.g. quitting the TUI) closes every active session.
+- Each `/diff` command makes one `ReviewSession`. `activeSessions` tracks all live sessions.
+- `currentSession` is the session that started last. The `diff_*` tools use this session.
+- `POST /api/cancel` (the Cancel button) marks the session as finished. After 250 ms, it stops the HTTP server and the SSE clients.
+- `POST /api/submit` formats the review with `formatReviewMessage`. If Pi is idle, it calls `pi.sendUserMessage(...)`. If not, it calls `pi.sendUserMessage(..., { deliverAs: 'followUp' })`. The session continues, so Pi can still add annotations while it answers.
+- The Pi `session_shutdown` event, for example when you quit the TUI, closes all active sessions.
 
 ## Requirements
 
-- Node 18+ (the extension is loaded by pi; nothing extra to install).
-- A working `git`, `jj`, and/or `gh` on `$PATH` depending on which `/diff` flavours you use. PR mode requires `gh auth status` to be green.
-- An interactive pi session (`ctx.hasUI` must be true). Headless RPC works; pure batch mode does not.
-- Outbound HTTPS to `esm.sh` the first time you open the UI (CDN-loaded ESM modules; cached by the browser afterwards).
-- A default browser; on macOS the extension uses `open`, elsewhere `xdg-open`. If that fails, the URL is shown in the TUI instead.
+- Node 18 or later. Pi loads the extension, so you do not need to install anything else.
+- A working `git`, `jj`, or `gh` on `$PATH`, for the `/diff` forms that you use. PR mode needs a successful `gh auth status`.
+- A Pi session with a UI (`ctx.hasUI` must be true). RPC works. Print and JSON modes do not.
+- HTTPS access to `esm.sh` the first time you open the UI. The UI loads ESM modules from this CDN, and the browser caches them.
+- A default browser. On macOS, the extension uses `open`. On other systems, it uses `xdg-open`. If that fails, the TUI shows the URL.
 
 ## Security notes
 
-- The HTTP listener binds only to `127.0.0.1`. The token is required on **every** request (including SSE). Without it the server returns `403`.
-- Conflict writes are constrained to paths under the repo root.
-- No diff content or annotation text is uploaded anywhere; the browser fetches only ESM modules from `esm.sh`.
+- The HTTP server listens only on `127.0.0.1`. **Every** request needs the token, also SSE. Without the token, the server returns `403`.
+- Conflict writes can go only to paths in the repository.
+- The extension uploads no diff content or annotation text. The browser loads only ESM modules from `esm.sh`.
 
 ## Tests
 
-Run from the repository root with Node 24+, Git, and Jujutsu on `PATH`:
+Requirements: Node 24 or later, Git, and Jujutsu on `PATH`. Run from the repository root:
 
 ```sh
 node --test config/pi/agent/extensions/diff/diff.test.ts
@@ -275,14 +312,31 @@ node --test config/pi/agent/extensions/diff/diff.e2e.test.ts
 nix build .#checks.aarch64-darwin.pi-diff
 ```
 
-`diff.test.ts` contains offline unit and integration tests for argument and patch parsing, annotation persistence and limits, preferences including line wrapping, real Git/Jujutsu repositories, symlink containment, and Jujutsu conflict discovery and resolution. All three Jujutsu marker styles are exercised with real merges. Node's built-in test runner and TypeScript support require no test framework or transpiler. The local `package.json` declares these files as ES modules.
+`diff.test.ts` has offline unit and integration tests. They cover:
 
-`diff.e2e.test.ts` also requires `pi` on `PATH`. It launches the actual extension over RPC and exercises its token-protected HTTP API, annotations, replies, SSE, persistence on reopen, conflict writes, and shutdown. It creates temporary repositories and an isolated Pi configuration, omits browser launchers to exercise the URL fallback, and makes no model calls or external network requests. It does not test browser rendering or GitHub PR mode. This test runs separately from the sandboxed Nix check.
+- Argument and patch parsing.
+- Annotation persistence and limits.
+- Preferences, also line wrapping.
+- Real Git and Jujutsu repositories.
+- Symlink containment.
+- Jujutsu conflict discovery and resolution. The tests use real merges for all three Jujutsu marker styles.
+
+The tests use the Node test runner and its TypeScript support, so no test framework or transpiler is necessary. The local `package.json` declares these files as ES modules.
+
+`diff.e2e.test.ts` also needs `pi` on `PATH`. It starts the real extension over RPC and tests:
+
+- The token-protected HTTP API.
+- Annotations, replies, and SSE.
+- Persistence when you open the diff again.
+- Conflict writes.
+- Shutdown.
+
+It makes temporary repositories and an isolated Pi configuration. It removes the browser launchers, to test the URL fallback. It makes no model calls and no external network requests. It does not test browser rendering or GitHub PR mode. It does not run in the sandboxed Nix check.
 
 ## Extending
 
-The pieces are deliberately small:
+The parts are small on purpose:
 
-- New diff source? Add an `is*Command` predicate + branch in `resolveDiffRequest` and a `load*Snapshot` function in `vcs.ts`. As long as it returns a `DiffSnapshot` with a unified-diff `patch` and a stable `source.key`, the rest of the pipeline (rendering, persistence, tools) just works.
-- New tool? Register it in `registerTools` in `index.ts`. Use `requireSession()` to get the active session.
-- Different UI? Replace `client.js` — the HTTP API is the contract.
+- **New diff source:** add an `is*Command` predicate and a branch in `resolveDiffRequest`, and a `load*Snapshot` function in `vcs.ts`. The function must return a `DiffSnapshot` with a unified-diff `patch` and a stable `source.key`. Then rendering, persistence, and tools work with no other change.
+- **New tool:** register it in `registerTools` in `index.ts`. Use `requireSession()` to get the active session.
+- **Different UI:** replace `client.js`. The HTTP API is the contract.

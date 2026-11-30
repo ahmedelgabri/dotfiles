@@ -1,6 +1,6 @@
 # mx
 
-`mx` opens a named session in tmux or Rex, and first creates the session if it does not exist yet. A session can come from a project directory under `$PROJECTS` or from a session definition, and the same definition works in both.
+`mx` opens a named session in tmux or Rex. If the session does not exist, `mx` creates it first. A session comes from a project directory under `$PROJECTS` or from a session definition. One definition works in both tmux and Rex.
 
 ```sh
 mx                  # session for $PWD (name = basename of $PWD)
@@ -15,34 +15,55 @@ mx --help           # print usage
 
 ## Backends
 
-`mx` uses Rex inside a Rex terminal (`REX_BLOCK` set). It uses tmux inside tmux, including tmux that runs in a Rex terminal, and everywhere else. `rex attach` only shows a session and does not send keys, so Rex cannot take over a terminal the way `tmux attach` does. Set `MX_BACKEND=tmux` or `MX_BACKEND=rex` to choose one.
+`mx` selects the backend from where it runs:
+
+| Where `mx` runs                                | Backend |
+| ---------------------------------------------- | ------- |
+| In a Rex terminal (`REX_BLOCK` is set)         | Rex     |
+| In tmux, also tmux that runs in a Rex terminal | tmux    |
+| Anywhere else                                  | tmux    |
+
+To select a backend yourself, set `MX_BACKEND=tmux` or `MX_BACKEND=rex`.
+
+Outside Rex, `mx` uses tmux because `rex attach` only shows a session. It does not send keys, so Rex cannot take over a terminal as `tmux attach` does.
 
 |                           | tmux                                                 | Rex                                                                              |
 | ------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Session name              | `.` and `:` become `_`                               | the same as tmux, used as the label                                              |
 | An existing session       | `switch-client` (inside tmux) or `attach`            | `session.select` in the Rex app, which needs Remote Control turned on            |
 | Shared windows            | built once in `_shared` and linked into each session | copied into each session, because Rex cannot show one window in several sessions |
-| An emptied session        | not possible: tmux removes a session with no windows | Rex keeps it, so `mx` builds its windows again                                   |
+| A session with no windows | not possible: tmux removes a session with no windows | Rex keeps it, so `mx` builds its windows again                                   |
 | `--pick`                  | an fzf popup                                         | fzf inline, at 40% height                                                        |
-| Floating panes and layers | floating panes (tmux 3.8) are not exported           | not exported; `--export` notes them in a comment                                 |
+| Floating panes and layers | floating panes (tmux 3.8) are not exported           | not exported; `--export` writes a comment about them                             |
 
-Rex allows duplicate labels. `mx` opens the first session with a matching label, so pick names that no unrelated session uses.
+Rex allows two sessions with the same label. `mx` opens the first session with a matching label. Thus, use names that no other session uses.
 
-The package holds `bin/mx`, `bin/mx-init` (builds the `_shared` tmux session), and the Lua code in `share/mx/`: `lib.lua` (shared), `tmux.lua` (run with LuaJIT), `rex.lua` (run inside `rex do`), and `migrate.lua`. `luajit` comes with the package. `tmux` and `rex` come from your `PATH`, so a client always matches its running server.
+### Package contents
+
+| Path                   | Purpose                               |
+| ---------------------- | ------------------------------------- |
+| `bin/mx`               | The launcher.                         |
+| `bin/mx-init`          | Builds the `_shared` tmux session.    |
+| `share/mx/lib.lua`     | Code that both backends use.          |
+| `share/mx/tmux.lua`    | The tmux backend. LuaJIT runs it.     |
+| `share/mx/rex.lua`     | The Rex backend. It runs in `rex do`. |
+| `share/mx/migrate.lua` | Converts old `rx` definitions.        |
+
+The package includes `luajit`. `tmux` and `rex` come from your `PATH`, so the client version is always the same as the server version.
 
 ## Projects
 
-Project directories are listed per root under `$PROJECTS`. `mx <name>` matches a label exactly or by a unique `/<name>` suffix, so `mx git-wt` and `mx c/master` work from anywhere.
+`mx` lists the project directories of each root under `$PROJECTS`. `mx <name>` matches a label exactly, or by a unique `/<name>` suffix. Thus `mx git-wt` and `mx c/master` work from any directory.
 
-| Root                                         | Rule                                                                                                                 |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `personal`, `trunk`, `forks`, `ahmedelgabri` | every direct subdirectory                                                                                            |
-| `work`                                       | `work/<org>/<project>`; `.bare` projects also list child worktrees (subdirs with a `.git` entry)                     |
-| `archive`                                    | project children (`.git`/`.bare`/`.jj`) are leaves; other children are grouping dirs whose child dirs are candidates |
+| Root                                         | Rule                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `personal`, `trunk`, `forks`, `ahmedelgabri` | each direct subdirectory                                                                                                        |
+| `work`                                       | `work/<org>/<project>`. A `.bare` project also lists its child worktrees (subdirectories with a `.git` entry).                  |
+| `archive`                                    | A child with `.git`, `.bare`, or `.jj` is a project. Each other child is a group, and the directories in it are the candidates. |
 
-Session names are derived from the picked directory (`.` and `:` become `_`):
+`mx` makes the session name from the directory (`.` and `:` become `_`):
 
-| Picked dir                                | Session name                 |
+| Directory                                 | Session name                 |
 | ----------------------------------------- | ---------------------------- |
 | `trunk/X`, `personal/X`, `ahmedelgabri/X` | `X`                          |
 | `work/<org>/<p>`                          | `<p>`                        |
@@ -50,11 +71,16 @@ Session names are derived from the picked directory (`.` and `:` become `_`):
 | `forks/X`                                 | `forks/X`                    |
 | `archive/...`                             | `archive/...`, in full       |
 
-Inside tmux, `mx` ends with `switch-client`. From a `run-shell` binding, tmux picks the "current client" by best match, which is correct when one client is attached.
+Inside tmux, `mx` finishes with `switch-client`. When a `run-shell` key binding starts `mx`, tmux selects the "current client" by best match. This is correct when only one client is attached.
 
 ## Session definitions
 
-`mx <name>` looks up `$HOST_CONFIGS/mx/sessions/<name>.lua` first (host-local, not committed), then `${XDG_CONFIG_HOME:-~/.config}/mx/sessions/<name>.lua`. The file name without `.lua` is the session name, with `.` and `:` changed to `_`.
+`mx <name>` looks for the definition in these places, in this order:
+
+1. `$HOST_CONFIGS/mx/sessions/<name>.lua` (local to the host, not in the repository)
+2. `${XDG_CONFIG_HOME:-~/.config}/mx/sessions/<name>.lua`
+
+The file name without `.lua` is the session name, with `.` and `:` changed to `_`.
 
 A definition is a Lua 5.1 file that returns plain data:
 
@@ -76,37 +102,91 @@ return {
 }
 ```
 
-- `root`: the session's directory. The default is `$PWD`.
-- `windows`: a list of `{ label = <string>, layout = <node> }`. Without a `label`, the window gets tmux's automatic name. Without any windows, the session gets one shell at `root`.
-- A pane node is `{ cwd = <dir>, command = <string>, focus = true }`, and every field is optional. A pane without `cwd` starts in `root`, and a relative `cwd` is resolved against `root`.
-- `command` is typed into the pane's shell and followed by Enter, so aliases work, and the pane falls back to a shell when the program exits.
-- `focus = true` makes the pane the active one in its window.
-- A split node is `{ split = 'horizontal' | 'vertical', ratio = <0..1>, <first>, <second> }`. `horizontal` puts the two sides next to each other, and `vertical` stacks them. `ratio` is the first side's share and defaults to 0.5. To place three panes side by side, nest splits.
-- The global `mx` has two helpers for conditions: `mx.has(cmd)` checks that a program is on `PATH`, and `mx.isdir(path)` checks that a directory exists.
+| Field or node | Meaning                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`        | The directory of the session. The default is `$PWD`.                                                                                                                  |
+| `windows`     | A list of `{ label = <string>, layout = <node> }`. A window without a `label` gets the automatic tmux name. A session without windows gets one shell in `root`.       |
+| Pane node     | `{ cwd = <dir>, command = <string>, focus = true }`. All fields are optional. A pane without `cwd` starts in `root`. A relative `cwd` is relative to `root`.          |
+| `command`     | `mx` types it into the shell of the pane and presses Enter. Thus aliases work, and the pane goes back to a shell when the program stops.                              |
+| `focus`       | `true` makes the pane the active pane of its window.                                                                                                                  |
+| Split node    | `{ split = 'horizontal' \| 'vertical', ratio = <0..1>, <first>, <second> }`. `horizontal` puts the two sides next to each other. `vertical` puts one above the other. |
+| `ratio`       | The part of the space that the first side gets. The default is 0.5. To put three panes next to each other, put a split in a split.                                    |
 
-`mx` reads the whole definition before it creates anything. A definition that fails to load or has a bad shape creates no session, and the error names the file and the bad field.
+For conditions, the global `mx` has two helpers:
+
+- `mx.has(cmd)` is true when the program is on `PATH`.
+- `mx.isdir(path)` is true when the directory exists.
+
+`mx` reads all of the definition before it creates anything. If a definition does not load or has a bad shape, `mx` creates no session. The error message names the file and the bad field.
 
 ## Shared windows
 
-`${XDG_CONFIG_HOME:-~/.config}/mx/shared.lua` ([`config/mx/shared.lua`](../../../config/mx/shared.lua)) uses the same format, without `root`. It lists the windows that every new session gets after its own windows: mail, HN, dotfiles, and notes. Each one is added only when its program or directory exists. In tmux, `mx-init` builds them once in a `_shared` session, and `mx` links them into each new session in the same order. In Rex, each session gets its own copies.
+`${XDG_CONFIG_HOME:-~/.config}/mx/shared.lua` ([`config/mx/shared.lua`](../../../config/mx/shared.lua)) has the same format, without `root`. It lists the windows that each new session gets after its own windows: mail, HN, dotfiles, and notes. Each window is added only when its program or directory exists.
+
+- In tmux, `mx-init` builds these windows one time in a `_shared` session. `mx` then links them into each new session, in the same order.
+- In Rex, each session gets its own copies.
 
 ## Export
 
-`mx --export [name]` prints a definition for the current or the named session. Redirect the output to a file under one of the session directories. The export keeps window labels, the split tree with ratios, pane directories (relative to the first pane's directory, which becomes `root`), the active pane, and recorded commands. Shared windows are not exported. Rebuilding an export at the same window size gives the same pane geometry, and the output is already formatted the way `stylua` formats it.
+`mx --export [name]` prints a definition for the current session or for the named session. Write the output to a file in one of the session directories.
 
-tmux and Rex only report a process's name. To keep the exact commands, a zsh hook in [`extras.zsh`](../../../config/zsh.d/zsh/config/extras.zsh) writes the running command to `${XDG_STATE_HOME:-~/.local/state}/mx/commands/<pane>` and deletes it at the next prompt. `<pane>` is `tmux-<server pid>-<pane id>` in tmux and the block id in Rex. A command started outside an integrated zsh, or with a leading space, becomes a `-- running <process>` comment. Review the exported commands for secrets before you save the file.
+The export keeps:
 
-After a Rex server restart, Rex itself brings back programs that support its [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume), such as Claude Code (through Rex's own hook), Codex ([`codex-resume.sh`](../../../config/claude/hooks/README.md#codex-resumesh)) and pi ([on its own](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/terminal-setup.md#program-resume), trusted by the `pi` rule in [`init.lua`](../../../config/rex/init.lua)), and starts a plain shell in every other pane. mx plays no part in it.
+- the window labels
+- the split tree, with ratios
+- the pane directories, relative to the directory of the first pane, which becomes `root`
+- the active pane
+- the recorded commands
+
+The export does not include shared windows. A definition from an export, opened at the same window size, gives the same pane geometry. The output already has the `stylua` format.
+
+### Recorded commands
+
+tmux and Rex only report the name of a process. To keep the full command, a zsh hook in [`extras.zsh`](../../../config/zsh.d/zsh/config/extras.zsh) does these steps:
+
+1. Before a command runs, the hook writes it to `${XDG_STATE_HOME:-~/.local/state}/mx/commands/<pane>`.
+2. At the next prompt, the hook deletes the file.
+
+`<pane>` is `tmux-<server pid>-<pane id>` in tmux, and the block id in Rex. A command that does not start in an integrated zsh, or that starts with a space, becomes a `-- running <process>` comment.
+
+Before you save the file, look at the exported commands for secrets.
+
+### After a Rex server restart
+
+Rex itself starts again the programs that support its [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume):
+
+- Claude Code, through Rex's own hook.
+- Codex, through [`codex-resume.sh`](../../../config/claude/hooks/README.md#codex-resumesh).
+- pi, [on its own](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/terminal-setup.md#program-resume). The `pi` rule in [`init.lua`](../../../config/rex/init.lua) makes Rex trust it.
+
+Each other pane gets a plain shell. `mx` has no part in this.
 
 ## Migrating old definitions
 
-`mx --migrate` converts the old definitions in `$HOST_CONFIGS/{tmux,rex}/sessions/` and `~/.config/{tmux,rex}/sessions/` to `<same place>/mx/sessions/<name>.lua`. It does not need Rex or your tmux server.
+`mx --migrate` converts the old definitions in these directories:
 
-Old `rx` definitions (`<name>.lua` built with `rex.layout`) are loaded with a stand-in `rex.layout`, which returns mx nodes, and `initial_input` becomes `command`.
+- `$HOST_CONFIGS/{tmux,rex}/sessions/`
+- `~/.config/{tmux,rex}/sessions/`
 
-For old tmux definitions (bash files with `mx_start()`): `mx --migrate` runs each definition's `mx_start` against a private, temporary tmux server, with `/bin/sh` in every pane. It records each `send-keys` as that pane's command instead of typing it, then exports the result. Nothing in the definition runs in your own tmux server or shell.
+It writes each one to `<same place>/mx/sessions/<name>.lua`. It does not need Rex or your tmux server.
 
-The old files stay where they are. A name that already has a `.lua` file is skipped and reported; when a tmux and an rx definition share a name, the tmux one is converted first. Values from the environment, such as `$EDITOR` or `$DOTFILES`, are written as they were when the migration ran. A program that a definition started as the pane's own command (`new-window ... 'htop'`), rather than with `send-keys`, becomes a `-- running` comment.
+For old `rx` definitions (`<name>.lua` files that use `rex.layout`), `mx --migrate` loads them with a substitute `rex.layout` that returns `mx` nodes. `initial_input` becomes `command`.
+
+For old tmux definitions (bash files with `mx_start()`), `mx --migrate` does these steps:
+
+1. It runs the `mx_start` of the definition against a private, temporary tmux server, with `/bin/sh` in each pane.
+2. It records each `send-keys` as the command of that pane, and does not type it.
+3. It exports the result.
+
+Nothing in the definition runs in your own tmux server or shell.
+
+Other rules:
+
+- The old files stay where they are.
+- If a name already has a `.lua` file, `mx --migrate` skips it and tells you.
+- If a tmux definition and an rx definition have the same name, the tmux definition is converted first.
+- Values from the environment, such as `$EDITOR` or `$DOTFILES`, get the value that they had when the migration ran.
+- If a definition started a program as the command of the pane (`new-window ... 'htop'`), not with `send-keys`, the program becomes a `-- running` comment.
 
 ## Tests
 
@@ -116,34 +196,34 @@ The old files stay where they are. A name that already has a `.lua` file is skip
 nix build .#mx && MX_BIN=$PWD/result/bin bash nix/pkgs/mx/tests/mx.sh
 ```
 
-The suite starts a real tmux server on a private socket in a temporary directory, so it never touches your tmux server. It builds a `$PROJECTS` tree and session directories, and then checks:
+The suite starts a real tmux server on a private socket in a temporary directory, so it never touches your tmux server. It makes a `$PROJECTS` tree and session directories, and then checks:
 
 - usage errors, `--list` output, and which definition wins
-- name resolution and ambiguity, and session naming
+- name resolution and ambiguity, and session names
 - building `_shared` from the real `shared.lua` and linking its windows
-- loading definitions, including a broken one, and the pane geometry, directories, and focus they produce
-- byte-exact `--export` output, including commands with newlines and non-ASCII text, and leaving out the pane that runs the export
-- a round trip that opens an exported definition and compares its geometry with the original, and checks that recorded commands replay in the right panes
-- `--migrate` output, skipping definitions that were already converted, and that it starts no extra session and runs none of the definition's commands
-- which backend runs: `MX_BACKEND` validation, and tmux inside a Rex terminal still uses tmux
+- loading definitions, including a broken one, and the pane geometry, directories, and focus they give
+- byte-exact `--export` output, including commands with newlines and non-ASCII text, and that the pane that runs the export is not included
+- a round trip that opens an exported definition, compares its geometry with the original, and checks that recorded commands run again in the correct panes
+- `--migrate` output, skipping definitions that are already converted, and that it starts no extra session and runs none of the commands of the definition
+- which backend runs: `MX_BACKEND` validation, and that tmux in a Rex terminal still uses tmux
 
-`PATH` holds only the tools the scripts need, so `shared.lua` never starts the host's mail or HN clients. Nothing is attached, so every launch ends with tmux's expected `no current client` error, which the suite checks. `--pick` is not covered because it needs an interactive fzf.
+`PATH` has only the tools that the scripts need, so `shared.lua` never starts the mail or HN clients of the host. No client is attached, so each launch ends with the expected tmux error `no current client`, and the suite checks for it. The suite does not test `--pick`, because it needs an interactive fzf.
 
-The Rex backend needs the Rex app, which is not in nixpkgs, so it has a live test with no Nix check:
+The Rex backend needs the Rex app, which is not in nixpkgs. Thus it has a live test and no Nix check:
 
 ```sh
 nix build .#mx && MX_BIN=$PWD/result/bin bash nix/pkgs/mx/tests/live-rex.sh
 ```
 
-It starts a real Rex server on a private socket, and every `rex` call goes through a wrapper that pins `-S` to that socket. It checks:
+The live test starts a real Rex server on a private socket. Each `rex` call goes through a wrapper that sets `-S` to that socket. It checks:
 
-- plain sessions and reusing them
+- plain sessions and opening them again
 - definition layouts: split directions, ratios, directories, typed commands, and focus, with the first window active
-- `$HOST_CONFIGS` priority, shared windows, and that broken definitions create no session
-- refilling a session that has no windows
+- the priority of `$HOST_CONFIGS`, shared windows, and that broken definitions create no session
+- filling a session that has no windows
 - attaching through `script`
-- byte-exact `--export` output, including recorded commands, process comments, and leaving out the block that runs the export
+- byte-exact `--export` output, including recorded commands, process comments, and that the block that runs the export is not included
 - a round trip that opens the exported definition
 - migrating an `rx` definition and opening the result
 
-`session.select`, which `mx` uses inside Rex, is not covered because it needs the app with Remote Control turned on.
+The live test does not cover `session.select`, which `mx` uses in Rex, because it needs the app with Remote Control turned on.

@@ -1,48 +1,93 @@
 # Scripts
 
-Shell scripts packaged by `nix/parts/outputs/apps.nix` with `writeShellApplication`, which runs shellcheck on them at build time. None of them is executed directly.
+`nix/parts/outputs/apps.nix` packages these shell scripts with `writeShellApplication`. That function runs shellcheck on each script when it builds it. Do not run the scripts directly.
 
-| Script                                               | Flake app                | Purpose                                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aarch64-darwin_bootstrap`, `x86_64-linux_bootstrap` | `default`                | First install of a host (see the root README)                                                                                                                                                                                                                                     |
-| `utils`                                              | —                        | Argument parsing, logging helpers, `clone_dotfiles`, and `host_cache_options`, sourced by the `default` app before either bootstrap script runs. The last passes the host's binary caches to the first switch, since they only reach `nix.conf` once that switch has applied them |
-| `doctor`                                             | `doctor`                 | Checklist of the setup bootstrap cannot do                                                                                                                                                                                                                                        |
-| `test-bootstrap`                                     | `test-bootstrap` (macOS) | Runs bootstrap in a disposable Tart VM                                                                                                                                                                                                                                            |
+| Script                                               | Flake app                | Purpose                                                                                                          |
+| ---------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `aarch64-darwin_bootstrap`, `x86_64-linux_bootstrap` | `default`                | First install of a host (see the root README)                                                                    |
+| `utils`                                              | —                        | Shared helpers. The `default` app sources this file before it runs either bootstrap script. See [utils](#utils). |
+| `doctor`                                             | `doctor`                 | A checklist of the setup that bootstrap cannot do                                                                |
+| `test-bootstrap`                                     | `test-bootstrap` (macOS) | Runs bootstrap in a disposable Tart VM                                                                           |
+
+## utils
+
+| Helper                 | What it does                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `parse_bootstrap_args` | Parses the host and the `--without-pragmatapro` flag                                                                                      |
+| Logging helpers        | Print banners and status lines                                                                                                            |
+| `clone_dotfiles`       | Clones the repository into `~/.dotfiles`. If the directory exists, it keeps the clone as it is.                                           |
+| `host_cache_options`   | Passes the binary caches of the host to the first switch. Without it, the caches get into `nix.conf` only after that switch applies them. |
 
 ## doctor
 
-`nix run ~/.dotfiles#doctor` prints `[ok]` or `[!!]` for each item and exits non-zero while anything is missing. Both bootstrap scripts put the same derivation on their `PATH` and run it last, without failing on it, so the result doubles as the post-install to-do list.
+`nix run ~/.dotfiles#doctor` prints `[ok]` or `[!!]` for each item. While an item is missing, it exits with a non-zero status.
 
-| Check             | Passes when                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------ |
-| dotfiles checkout | `~/.dotfiles/flake.nix` exists                                                                         |
-| system generation | `/run/current-system` exists                                                                           |
-| login shell       | the account's shell is zsh, read from `dscl` (macOS) or `getent` (Linux) because `$SHELL` can be stale |
-| SSH key pair      | a `~/.ssh/*.pub` key has its private key next to it                                                    |
-| GPG secret key    | the keyring in `$GNUPGHOME` (default `~/.config/gnupg`) holds a secret key; git signs commits          |
-| pass store        | `.gpg-id` exists in `$PASSWORD_STORE_DIR` or `~/.password-store`                                       |
-| agenix            | `~/.npmrc` links into `/run/agenix` and is readable                                                    |
+The `default` app puts the same `doctor` on its `PATH`. Both bootstrap scripts run it as the last step, and a failure does not stop bootstrap. Thus the output is also the to-do list after the install.
 
-The probes are read-only: they never print secrets, create files or start agents. GPG is queried with `--batch --no-autostart` and only when a keyring already exists, because listing keys in an empty home creates `pubring.kbx` and `trustdb.gpg`. On macOS agenix decrypts from a launchd daemon, so the agenix check can fail for a moment right after activation.
+| Check             | Passes when                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| dotfiles checkout | `~/.dotfiles/flake.nix` exists                                                                                              |
+| system generation | `/run/current-system` exists                                                                                                |
+| login shell       | The shell of the account is zsh. The check reads it from `dscl` (macOS) or `getent` (Linux), because `$SHELL` can be stale. |
+| SSH key pair      | A `~/.ssh/*.pub` key has its private key next to it                                                                         |
+| GPG secret key    | The keyring in `$GNUPGHOME` (default `~/.config/gnupg`) holds a secret key. Git signs commits with it.                      |
+| pass store        | `.gpg-id` exists in `$PASSWORD_STORE_DIR` or `~/.password-store`                                                            |
+| agenix            | `~/.npmrc` links into `/run/agenix` and is readable                                                                         |
+
+The probes only read. They never print secrets, make files, or start agents.
+
+- The GPG probe uses `--batch --no-autostart`. It runs only when a keyring exists, because a key listing in an empty home makes `pubring.kbx` and `trustdb.gpg`.
+- On macOS, agenix decrypts from a launchd daemon. Thus the agenix check can fail for a short time immediately after activation.
 
 ## test-bootstrap
 
-Bootstrap only runs on fresh machines, so it can break unnoticed. `nix run .#test-bootstrap -- --host <host>` (default `alcantara`) runs it in a throwaway [Tart](https://tart.run) VM cloned from `ghcr.io/cirruslabs/macos-tahoe-vanilla` (override with `--image`; `--keep` leaves the VM running for inspection). It needs `tart` from Homebrew; no Pragmata Pro archive is required. It is a full workstation install over the network, including every Homebrew cask, so it takes a long time.
+Bootstrap runs only on fresh machines, so it can break and nobody sees it. This app runs bootstrap in a disposable [Tart](https://tart.run) VM:
 
-The guest runs `nix run github:ahmedelgabri/dotfiles -- <host> --without-pragmatapro` with no `~/.dotfiles` directory. This tests the published repository, not unpushed local changes. The font flag and matching host variants must be published before running the test. The test passes only when bootstrap exits 0 and creates a Git checkout containing `flake.nix`. `doctor` reports SSH, GPG, pass and agenix as missing, which is expected: production keys are never copied into the VM, and its host key is not an agenix recipient. Logs go to `~/.local/state/dotfiles-test-bootstrap/<vm>/`.
+```sh
+nix run .#test-bootstrap -- --host <host>
+```
 
-Getting a stock macOS image to the point where bootstrap can run needs a few workarounds:
+| Option            | Effect                                                                            |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `--host <host>`   | The darwin host to bootstrap (default `alcantara`)                                |
+| `--image <image>` | The Tart image to clone (default `ghcr.io/cirruslabs/macos-tahoe-vanilla:latest`) |
+| `--keep`          | Keep the VM running after the test, so you can inspect it                         |
 
-| Problem                                                                                      | Handling                                                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `xcode-select --install` needs a GUI click                                                   | Install the Command Line Tools with `softwareupdate` behind the on-demand marker file                                                                                                                                  |
-| nix-darwin needs the user's GUI launchd session                                              | Create the host's user with passwordless sudo, enable auto-login and reboot. `sysadminctl -autologin set` fails with `SACSetAutoLoginPassword error:22` while exiting 0, so the script writes `/etc/kcpassword` itself |
-| A reboot can finish between polls                                                            | Compare `kern.boottime` before and after instead of waiting for the guest to go down                                                                                                                                   |
-| The boot container cannot grow: a recovery container follows it and SIP refuses to delete it | Add a separate APFS container in the extra disk space and install Nix onto it with `--root-disk`                                                                                                                       |
-| Disk identifiers are renumbered on reboot                                                    | Create that container after the reboot, right before installing Nix                                                                                                                                                    |
-| Nix treats an unreachable binary cache as a miss and builds everything from source           | Wait until the guest reaches `cache.nixos.org` before running bootstrap                                                                                                                                                |
-| `requireFile` needs Pragmata Pro                                                             | Pass `--without-pragmatapro` for this run; the default configuration still requires the font                                                                                                                           |
-| Bootstrap must create the checkout                                                           | Leave `~/.dotfiles` absent, run the published bootstrap, then verify its clone                                                                                                                                         |
-| No TTY or `TERM`                                                                             | `utils` falls back to plain output when `tput` fails, instead of aborting under `set -e`                                                                                                                               |
+Requirements and cost:
 
-SSH to the guest uses only command-line options (`-F /dev/null`, a per-run known_hosts file, no agent forwarding or public keys), so nothing from the host's SSH setup reaches the VM. Every wait has a timeout, cleanup is trapped before the VM exists, and the VM is deleted on any exit unless `--keep` is passed.
+- You need `tart` from Homebrew.
+- You do not need a Pragmata Pro archive.
+- The test is a full workstation install over the network, including every Homebrew cask. It takes a long time.
+
+### What the test does
+
+The guest has no `~/.dotfiles` directory. It runs `nix run github:ahmedelgabri/dotfiles -- <host> --without-pragmatapro`.
+
+- The test uses the published repository, not local changes that you did not push.
+- Publish the font flag and the matching host variants before you run the test.
+- The test passes only when bootstrap exits with 0 and makes a Git checkout that contains `flake.nix`.
+- `doctor` reports SSH, GPG, pass, and agenix as missing. This is expected: the test never copies production keys into the VM, and the host key of the VM is not an agenix recipient.
+- The logs go to `~/.local/state/dotfiles-test-bootstrap/<vm>/`.
+
+### Workarounds for a stock macOS image
+
+A stock macOS image needs some workarounds before bootstrap can run:
+
+| Problem                                                                                                    | Handling                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xcode-select --install` needs a GUI click                                                                 | Install the Command Line Tools with `softwareupdate`, behind the on-demand marker file                                                                                                                                       |
+| nix-darwin needs the GUI launchd session of the user                                                       | Make the user of the host with passwordless sudo, enable auto-login, and reboot. `sysadminctl -autologin set` fails with `SACSetAutoLoginPassword error:22` but exits with 0, so the script writes `/etc/kcpassword` itself. |
+| A reboot can finish between two polls                                                                      | Compare `kern.boottime` before and after. Do not wait for the guest to go down.                                                                                                                                              |
+| The boot container cannot grow: a recovery container follows it, and SIP does not let the script delete it | Add a separate APFS container in the extra disk space. Install Nix on it with `--root-disk`.                                                                                                                                 |
+| A reboot changes the disk identifiers                                                                      | Make that container after the reboot, immediately before the Nix install                                                                                                                                                     |
+| Nix treats an unreachable binary cache as a miss and builds everything from source                         | Wait until the guest can reach `cache.nixos.org`, then run bootstrap                                                                                                                                                         |
+| `requireFile` needs Pragmata Pro                                                                           | Pass `--without-pragmatapro` for this run. The default configuration still needs the font.                                                                                                                                   |
+| Bootstrap must make the checkout                                                                           | Do not make `~/.dotfiles`. Run the published bootstrap, then check its clone.                                                                                                                                                |
+| No TTY or `TERM`                                                                                           | When `tput` fails, `utils` prints plain output. It does not stop under `set -e`.                                                                                                                                             |
+
+### Isolation and cleanup
+
+- SSH to the guest uses only command-line options: `-F /dev/null`, a known_hosts file for each run, no agent forwarding, and no public keys. Thus nothing from the SSH setup of your machine gets into the VM.
+- Every wait has a timeout.
+- The script sets the cleanup trap before it makes the VM.
+- The script deletes the VM on every exit, unless you pass `--keep`.

@@ -1,8 +1,10 @@
 # Source Control
 
-- Prefer the repository's native VCS for repository-changing workflows.
-- In Jujutsu repositories (`.jj` present, including colocated `.jj` + `.git` repos), use `jj` for changing history or the working copy; raw Git is fine for read-only inspection only.
-- In Jujutsu repositories, avoid raw `git add`, `git stage`, `git history`, and `git commit`.
-- In Git-only repositories, use Git normally.
-- Commit messages should be concise, descriptive, and formatted as Conventional Commits.
-- Commit subjects should use the imperative mood and present tense, with an appropriate type prefix such as `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, or `test:` and an optional scope.
+- Use the native VCS of the repository for workflows that change the repository.
+- A Jujutsu repository has a `.jj` directory. This includes colocated repositories that also have `.git`.
+- In a Jujutsu repository, use `jj` to change history or the working copy. Use raw Git only to read and inspect.
+- In a Jujutsu repository, do not use raw `git add`, `git stage`, `git history`, or `git commit`.
+- In a Git-only repository, use Git normally.
+- Write short, clear commit messages in the Conventional Commits format.
+- Write commit subjects in the imperative mood and present tense.
+- Start each subject with a type prefix such as `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, or `test:`. A scope is optional.
