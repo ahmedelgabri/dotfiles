@@ -595,15 +595,7 @@ let
                 config.lib.file.mkOutOfStoreSymlink "${dotfilesConfig}/direnv/direnvrc";
             };
 
-          home.file =
-            config.lib.file.mkOutOfStoreTree {
-              source = ../../../../config/.terminfo;
-              sourceRoot = "${dotfilesConfig}/.terminfo";
-              targetRoot = ".terminfo";
-            }
-            // {
-              ".hushlogin".text = "";
-            };
+          home.file.".hushlogin".text = "";
         };
     };
 in

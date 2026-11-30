@@ -583,21 +583,6 @@ highlight('SnacksPickerMatch', { fg = colors.blue, italic = true })
 highlight('SnacksPickerDir', { link = 'Comment' })
 highlight('SnacksPickerTotals', { link = 'Comment' })
 
--- Diffview
-highlight('DiffviewDiffAdd', {
-	fg = colors.green,
-})
-highlight('DiffviewDiffChange', {
-	fg = colors.yellow,
-})
-highlight('DiffviewDiffDelete', {
-	fg = colors.red,
-	strikethrough = true,
-})
-highlight('DiffviewDiffAddAsDelete', { link = 'DiffviewDiffDelete' })
-highlight('DiffviewDiffDeleteDim', { link = 'Comment' })
-highlight('DiffviewDiffText', { link = 'DiffText' })
-
 -- conflict-marker.nvim
 highlight('ConflictOursMarker', { bg = colors.conflict_ours })
 highlight('ConflictOurs', { link = 'ConflictOursMarker' })

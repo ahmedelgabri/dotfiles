@@ -67,8 +67,6 @@ class TermColors(UserDict[str, str]):
             "xterm-color",
             "xterm-kitty",
             "xterm-rex",
-            "alacritty",
-            "alacritty-direct",
             "xterm-256color",
             "linux",
             "screen",

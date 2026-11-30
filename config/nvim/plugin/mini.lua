@@ -440,21 +440,8 @@ pack.add {
 						['spec.ts'] = ts_table,
 						['spec.tsx'] = tsx_table,
 					},
-					filetype = {
-						copilot = { glyph = '', hl = 'MiniIconsGrey' },
-						supermaven = { glyph = '', hl = 'MiniIconsGrey' },
-						gemini = { glyph = '⯌', hl = 'MiniIconsGrey' },
-						gemini_cli = { glyph = '⯌', hl = 'MiniIconsGrey' },
-						claude = { glyph = '', hl = 'MiniIconsGrey' },
-						anthropic = { glyph = '', hl = 'MiniIconsGray' },
-						openai = { glyph = '󰊲', hl = 'MiniIconsGrey' },
-						groq = { glyph = '', hl = 'MiniIconsGrey' },
-						xai = { glyph = '', hl = 'MiniIconsGrey' },
-						huggingface = { glyph = '', hl = 'MiniIconsGrey' },
-					},
 					lsp = {
 						calc = { glyph = '󰃬', hl = 'MiniIconsGrey' },
-						copilot = { glyph = '', hl = 'MiniIconsGrey' },
 					},
 					directory = {
 						['.git'] = { glyph = '󰊢', hl = 'MiniIconsOrange' },
