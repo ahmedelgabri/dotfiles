@@ -2,6 +2,8 @@
 
 `index.ts` registers the `tmux` tool for starting, reading, controlling, listing, and stopping named worker panes. It loads only when Pi runs inside tmux.
 
+The tool's `action` is one of `run` (start `command` in a named pane, with optional `cwd`, `position`, and `restart`), `read` (capture the last `lines` of output, 20 by default), `send` (send tmux `keys` such as `C-c` or literal `text`), `stop`, or `list`. Managed panes carry a `@pi_name` tmux pane option, and only panes in Pi's own window are managed.
+
 ## Layout
 
 When no managed workers exist, a `right` worker splits Pi's pane horizontally and a `bottom` worker splits it vertically. Later right workers split the tallest managed worker vertically, which keeps Pi's width fixed and distributes worker height instead of repeatedly halving one pane. Later bottom workers split the widest managed worker horizontally. Unmanaged panes do not become part of the worker layout.

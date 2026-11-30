@@ -11,7 +11,7 @@ A [SketchyBar](https://github.com/FelixKratz/SketchyBar) config that draws the t
 | Left  | Front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
 | Right | npm and GitHub incidents, weather, battery, Wi-Fi, next prayer, Cairo time, and date, separated by `⦁` like tmux's `status-right`    |
 
-Agent glyphs match tmux's `window-status-format`: a cyan spinner while working, yellow `?` when done, and red `▲` when blocked or failed. Idle agents show no glyph. The left items use the same `⦁` separators as the right side, built from the shared `SEPARATOR` properties in `segments.sh`.
+Agent glyphs: a cyan spinner while working, yellow `?` when done, and red `▲` when blocked or failed. Idle agents show no glyph. The left items use the same `⦁` separators as the right side, built from the shared `SEPARATOR` properties in `segments.sh`.
 
 ## Files
 
@@ -35,5 +35,5 @@ Agent glyphs match tmux's `window-status-format`: a cyan spinner while working, 
 
 - Use `PragmataPro VF Liga`, not `PragmataPro VF Mono Liga`: the Mono faces shrink Nerd Font icons to one cell, and macOS has no system-wide Nerd Font to draw them at full width.
 - `next-prayer` prints tmux markup only when `$TMUX` is set and ANSI escapes otherwise, so the prayer segment runs it with `TMUX=1`.
-- launchd's PATH lacks the Nix profiles, `/usr/sbin` (for `networksetup`), and Rex's app bundle, so `segments.sh` sets PATH itself.
+- launchd's PATH lacks a working per-user Nix profile (launchd does not expand the `$USER` in it), `~/.config/zsh/bin` (for `wifi`), and Rex's app bundle, so `segments.sh` sets PATH itself.
 - macOS 27 breaks SketchyBar's `alias` items ([FelixKratz/SketchyBar#849](https://github.com/FelixKratz/SketchyBar/issues/849)), so other apps' menu bar items can't be mirrored.

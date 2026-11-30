@@ -1,6 +1,6 @@
 # Pi extensions
 
-Each extension lives in `<name>/index.ts`, with its documentation and other extension-specific files in the same directory. Pi discovers these entrypoints automatically. The common `package.json`, `tsconfig.json`, and Nix-managed `node_modules` stay at the extensions root.
+Each extension lives in `<name>/index.ts`, with its documentation and other extension-specific files in the same directory. Pi discovers these entrypoints automatically. The common `package.json`, `tsconfig.json`, and Nix-managed `node_modules` stay at the extensions root. `lib/` holds helpers shared by several extensions and their tests, such as `pane-identity.ts`; it has no `index.ts`.
 
 Pi's built-in `system` theme follows the terminal palette without a macOS polling extension. See [Pi configuration](../../README.md) for settings and activation.
 
@@ -19,12 +19,12 @@ Each extension has a colocated README covering its usage, requirements, configur
 | [jujutsu](jujutsu/README.md)                     | jj footer, Git-write guard, and `/jj-refresh`                                    |
 | [loop](loop/README.md)                           | `/loop` runs recurring tasks in background Pi processes                          |
 | [md](md/README.md)                               | `/md` saves the latest assistant response as Markdown                            |
-| [rex-session-start](rex-session-start/README.md) | Tell the agent its Rex session and pane, as Rex's hook does for Claude and Codex |
 | [notify](notify/README.md)                       | Terminal notifications when the agent settles                                    |
+| [rex-session-start](rex-session-start/README.md) | Tell the agent its Rex session and pane, as Rex's hook does for Claude and Codex |
 | [simplify](simplify/README.md)                   | `/simplify` runs four reviewers before parent-applied cleanup                    |
+| [tmux](tmux/README.md)                           | Manage named worker panes without shrinking Pi below usable dimensions           |
 | [todos](todos/README.md)                         | `/todos` manager and file-backed `todo` tool                                     |
 | [total-cost](total-cost/README.md)               | `/total-cost` summarizes recorded monthly session costs                          |
-| [tmux](tmux/README.md)                           | Manage named worker panes without shrinking Pi below usable dimensions           |
 
 ## Activation
 
@@ -32,7 +32,7 @@ Rebuild Home Manager before starting or reloading Pi after moving files. Home Ma
 
 ## Validation
 
-Run `tsc -p config/pi/agent/extensions/tsconfig.json` from the repository root to check the extension imports and types.
+Run `tsc -p config/pi/agent/extensions/tsconfig.json` from the repository root to check the extension imports and types. The flake's `pi-extensions` check runs the same type check, and the `pi-diff`, `pi-simplify`, `pi-loop`, and `pi-notify` checks run those extensions' offline test suites (see [`nix/parts/outputs/checks.nix`](../../../../nix/parts/outputs/checks.nix)).
 
 The Nix-managed `node_modules` holds type declarations only. `update-pi-extension-types` (run by `nixup`) regenerates its lockfile from the bare imports in the extensions' `.ts` files and the `types` in `tsconfig.json`, then follows each package's `.d.ts` imports. Adding or removing an import changes the package set on the next run. Pi packages are pinned to the pi version in `flake.lock`; other packages use the version that the importing package declares.
 

@@ -6,9 +6,11 @@ This repository uses the Jujutsu version control system (see the `/jj-version-co
 
 ## How things work
 
-Hosts are defined in `nix/parts/hosts/`. Each host declares a list of features (e.g. `shell`, `git`, `vim`, `mail`, `ai`) and the flake wires in matching system and Home Manager modules from `nix/parts/modules/`.
+Hosts are defined in `nix/parts/hosts/`. Every host enables the shared feature list `commonFeatures` in `nix/parts/flake/lib.nix` (e.g. `shell`, `git`, `vim`, `mail`, `ai`; darwin hosts also get `defaults`), and the flake wires in matching system and Home Manager modules from `nix/parts/modules/`. A new feature module must also be imported in `nix/parts/flake/default.nix`.
 
 Application configs in `config/` are checked into the repo and symlinked into place by Home Manager.
+
+`nix run .#lint` from the repository root runs every check CI runs (see `nix/parts/outputs/README.md`). `tests/README.md` lists the commands for single suites.
 
 ## Key conventions
 
@@ -29,12 +31,12 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) formatting:
 
 - Start the subject line with a type prefix: `docs:`, `fix:`, `chore:`, `test:`, `refactor:`, `feat:`, etc.
 - Optionally scope the prefix (e.g., `refactor(nix):`, `fix(neovim):`); if the changes affect a single aspect, use the aspect name as the scope.
-- The rest of the subject line should start with a verb in the imperative form; ie. "add", "teach", "fix" etc.
+- The rest of the subject line should start with a verb in the imperative form; i.e. "add", "teach", "fix" etc.
 - Keep subject lines under 72 columns.
 - In the commit body, hard-wrap to 80 columns.
 - Use Markdown formatting for _bold_, _italics_, `code`, and fenced code blocks.
 - Describe _what_ changed as concisely as possible; fit it in the subject if you can, but feel free to continue concisely in the body if fitting it all in the subject is not possible.
-- Use the body to explain the motivation for the change was made and why the particular approach was chosen; you should include info on the alternatives considered, and why they were not chosen.
+- Use the body to explain the motivation for the change and why the particular approach was chosen; you should include info on the alternatives considered, and why they were not chosen.
 
 ## Markdown
 

@@ -1,6 +1,6 @@
 # Flake outputs
 
-Each file here contributes one kind of flake output through flake-parts.
+Each file here contributes one kind of flake output through flake-parts. `apps.nix` also defines `packages`, and `pkgs.nix` sets the `pkgs` (unfree allowed, shared overlays) that every per-system output uses.
 
 ## Checks
 
@@ -17,23 +17,33 @@ Each file here contributes one kind of flake output through flake-parts.
 | `python-startup`      | Startup helpers, history, display hooks, and external editing with real Python and Vim/ex in an isolated home                                                                                                    |
 | `pi-extensions`       | The pi extensions and their colocated TypeScript tests type-check with `tsc`                                                                                                                                     |
 | `pi-diff`             | Node unit and integration tests for diff parsing, annotation persistence, preferences, real repositories, and conflict-file safety; [E2E instructions](../../../config/pi/agent/extensions/diff/README.md#tests) |
+| `pi-simplify`         | The `/simplify` extension's Node tests against scripted loopback model endpoints; [tests](../../../config/pi/agent/extensions/simplify/README.md#tests)                                                          |
+| `pi-loop`             | The `/loop` extension's Node tests, which start real Pi against a scripted loopback model; [validation](../../../config/pi/agent/extensions/loop/README.md#validation)                                           |
+| `pi-notify`           | The notify extension's Node tests, with real Pi in print and RPC mode against a loopback model; [tests](../../../config/pi/agent/extensions/notify/README.md#tests)                                              |
 | `shellcheck`          | Every bash or `sh` script in the repo                                                                                                                                                                            |
-| `stylua`              | Lua formatting under `config/`                                                                                                                                                                                   |
+| `stylua`              | Lua formatting under `config/` and `nix/pkgs/mx`                                                                                                                                                                 |
 | `typos`               | Spelling                                                                                                                                                                                                         |
 | `next-prayer`         | The Go package builds and its offline unit and integration tests pass; [live API tests](../../pkgs/next-prayer/README.md#live-end-to-end-tests) run separately                                                   |
 | `hammerspoon-prayer`  | Prayer selection, date rollover, notification scheduling, retries, and location changes with a controlled Lua runtime                                                                                            |
+| `rex-init`            | `config/rex/init.lua` keymap, pane focus, tab, and `mx` picker actions under Lua 5.1 against a substitute `rex` table; see [tests](../../../tests/README.md#rex-config)                                          |
+| `mx`                  | The `mx` session launcher against a private tmux server; see [mx](../../pkgs/mx/README.md#tests)                                                                                                                 |
+| `resume-report`       | `resume-report` output matches the Program Resume Protocol example byte for byte                                                                                                                                 |
+| `jj-templates`        | The jj log, show, and annotate templates in `config/jj/config.toml` against a real repository                                                                                                                    |
 | `doctor-tests`        | Setup detection, platform-specific probes, exit status, and read-only behavior                                                                                                                                   |
 | `get-prayer`          | Prayer wrapper source selection, location parsing, fallback, JSON output, and failure status; see [tests](../../../tests/README.md)                                                                              |
 | `bootstrap-args`      | Bootstrap parses the host and run-only font flag, preserves the default, and rejects invalid arguments                                                                                                           |
 | `bootstrap-fonts`     | Normal hosts enable Pragmata Pro; font-free variants remove only that font and retain the host identity                                                                                                          |
 | `aerc-mailsync-hooks` | Generated aerc configs run `mailsync-now` from hooks only on hosts that define the mail sync job                                                                                                                 |
 | `<host>-eval`         | Every darwin host of the current system evaluates, including its `-without-pragmatapro` variant                                                                                                                  |
+| `doctor`              | The `doctor` app builds, which runs `writeShellApplication`'s shellcheck                                                                                                                                         |
+| `zh`                  | The Rust package builds and its `cargo test` suite passes; see [zh](../../pkgs/zh/README.md#build-and-test)                                                                                                      |
+| `test-bootstrap`      | On darwin only: the `test-bootstrap` app builds, which runs `writeShellApplication`'s shellcheck                                                                                                                 |
 
 ### Darwin host evaluation
 
 `nix flake check` does not evaluate `darwinConfigurations`, so each darwin host gets a `<host>-eval` check generated from them. It writes the host's system `drvPath` with its string context discarded, which forces a full evaluation without building the host's closure; running it locally takes seconds.
 
-On the Ubuntu runner, `--all-systems` evaluates these aarch64-darwin checks without building them. That only works while no evaluation step needs a darwin build, so the workflow passes `--option allow-import-from-derivation false` to fail fast if import-from-derivation creeps in. A host that imports a private flake input needs CI access to it, or has to be left out.
+On the Ubuntu runner, `--all-systems` evaluates these aarch64-darwin checks without building them. That only works while no evaluation step needs a darwin build, so `nix run .#lint` passes `--option allow-import-from-derivation false` to fail fast if import-from-derivation creeps in. A host that imports a private flake input needs CI access to it, or has to be left out.
 
 ### Keeping CI current
 

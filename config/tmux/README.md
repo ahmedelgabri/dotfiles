@@ -1,8 +1,8 @@
 # tmux Configuration
 
-Personal tmux setup managed via [Home Manager](https://github.com/nix-community/home-manager) (Nix). Files are symlinked from the Nix store into `~/.config/tmux/`.
+Personal tmux setup managed via [Home Manager](https://github.com/nix-community/home-manager) (Nix). Each file is linked into `~/.config/tmux/` out of the Nix store, so edits apply on reload without a rebuild (a new file needs one).
 
-Requires **tmux 3.8+** (theme detection, floating and modal panes, monitor hooks, and auto-hiding scrollbars).
+Requires **tmux 3.8+** (theme detection, floating and modal panes, and auto-hiding scrollbars).
 
 ## File Structure
 
@@ -27,7 +27,7 @@ Reload the config at any time with `prefix + r`.
 
 ### Navigation
 
-Pane navigation is [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator)-aware — the same `C-h/j/k/l` keys work seamlessly across tmux panes and Neovim splits. These work **without prefix** and also inside copy mode.
+Pane navigation is [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator)-aware — the same `C-h/j/k/l` keys work seamlessly across tmux panes and Neovim splits. These work **without prefix**; `C-h/j/k/l` also work inside copy mode.
 
 | Key                | Action                     |
 | ------------------ | -------------------------- |
@@ -45,22 +45,22 @@ Pane navigation is [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-
 
 All require prefix unless noted.
 
-| Key              | Action                                |
-| ---------------- | ------------------------------------- |
-| `prefix + c`     | New window (inherits `$PWD`)          |
-| `prefix + v`     | Vertical split (left/right)           |
-| `prefix + s`     | Horizontal split (top/bottom)         |
-| `prefix + x`     | Kill pane (no confirmation)           |
-| `prefix + b`     | Break pane to new window              |
-| `prefix + C-o`   | Rotate panes                          |
-| `prefix + q`     | Display pane numbers                  |
-| `prefix + C-p`   | Choose tree (session/window picker)   |
-| `prefix + Tab`   | Fuzzy window switcher (tmux default)  |
-| `prefix + S-Tab` | Fuzzy session switcher (tmux default) |
-| `prefix + C-q`   | Kill session (with confirmation)      |
-| `prefix + +`     | Main-horizontal layout                |
-| `prefix + =`     | Main-vertical layout                  |
-| `Arrow keys`     | Resize pane by 10 cells (repeatable)  |
+| Key              | Action                                             |
+| ---------------- | -------------------------------------------------- |
+| `prefix + c`     | New window after the current one (inherits `$PWD`) |
+| `prefix + v`     | Vertical split (left/right)                        |
+| `prefix + s`     | Horizontal split (top/bottom)                      |
+| `prefix + x`     | Kill pane (no confirmation)                        |
+| `prefix + b`     | Break pane to new window                           |
+| `prefix + C-o`   | Rotate panes                                       |
+| `prefix + q`     | Display pane numbers                               |
+| `prefix + C-p`   | Choose tree (session/window picker)                |
+| `prefix + Tab`   | Fuzzy window switcher (tmux default)               |
+| `prefix + S-Tab` | Fuzzy session switcher (tmux default)              |
+| `prefix + C-q`   | Kill session (with confirmation)                   |
+| `prefix + +`     | Main-horizontal layout                             |
+| `prefix + =`     | Main-vertical layout                               |
+| `prefix + Arrow` | Resize pane by 10 cells (repeatable)               |
 
 ### Copy Mode (vi)
 
@@ -75,7 +75,7 @@ All require prefix unless noted.
 | Mouse drag   | Copies selection to clipboard  |
 | `prefix + *` | Save entire scrollback to file |
 
-The line under the cursor is highlighted. `R` replaces tmux's default `r` (refresh), which is taken by rectangle selection.
+The line under the cursor is highlighted. `r` is tmux's default refresh key in copy mode, but here it toggles rectangle selection, so the follow-output toggle (`refresh-toggle`) goes on `R`.
 
 Clipboard uses tmux-native copy commands plus OSC 52 via `set-clipboard on`. This keeps copy mode simple and works well in terminals like Kitty and Ghostty without an external clipboard helper script.
 
@@ -123,7 +123,7 @@ Position: **top**. Refresh interval: **15 seconds**.
 |          | GitHub      | GitHub icon — only visible during incidents (5 min cache)                                                      |
 |          | Weather     | Condition, temp, humidity, wind, moon phase (1 hr cache)                                                       |
 |          | Battery     | Percentage with charging icon via `tmux-battery`                                                               |
-|          | Wi-Fi       | Network name                                                                                                   |
+|          | Wi-Fi       | Network name, or an icon when on another interface or offline                                                  |
 |          | Prayer      | Next prayer name and time — turns red when ≤30 min remain                                                      |
 |          | CAI         | Cairo time                                                                                                     |
 |          | Date/time   | local day, date and time                                                                                       |
@@ -132,7 +132,7 @@ Position: **top**. Refresh interval: **15 seconds**.
 
 ### Pane Borders
 
-Borders are displayed at the **top** of each pane. In normal mode they use the terminal's muted ANSI color. In **copy mode**, a custom indicator appears:
+Borders are displayed at the **top** of each pane. In normal mode they use `themedarkgrey`. In **copy mode**, a custom indicator appears:
 
 ```
   -- COPY --                                    (N results)  [offset/total]
@@ -145,7 +145,7 @@ The default tmux position indicator is suppressed via a `pane-mode-changed` hook
 
 ### Colors
 
-The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours so it follows the terminal's dark/light palette without embedding xterm-256 grays. tmux detects the terminal's mode and resolves `theme*` colours from the `dark-theme-*` or `light-theme-*` options, which map them to the plain palette. That also styles tmux's own UI (menus, popups, copy mode, scrollbars, choose tree) in both modes. Structure (borders, separators, session name) uses `themedarkgrey`, because ANSI `black` is near the background only in plain-dark; dim text uses `bright black` — see the Color system section in the root README for the slot conventions.
+The config uses `bg=terminal`, named ANSI slots, and tmux's theme colours so it follows the terminal's dark/light palette without embedding xterm-256 grays. tmux detects the terminal's mode and resolves `theme*` colours from the `dark-theme-*` or `light-theme-*` options, which map them to the plain palette. That also styles tmux's own UI (menus, popups, copy mode, scrollbars, choose tree) in both modes. Structure (borders, separators, session name) uses `themedarkgrey`, because ANSI `black` is near the background only in plain-dark; dim text uses `bright black` — see the [Color system](../../README.md#color-system) section in the root README for the slot conventions.
 
 | Element                   | Color         |
 | ------------------------- | ------------- |
@@ -168,7 +168,7 @@ Explicit terminal features and overrides are configured for:
 | All      | RGB colour, undercurl/style                              |
 | Kitty    | Extended keys, OSC 8 hyperlinks, blinking text (`\E[5m`) |
 
-Escape sequence passthrough is enabled (`allow-passthrough on`) for shell theming and Yazi image previews.
+Escape sequence passthrough is enabled (`allow-passthrough on`) for shell theming and Yazi image previews. `clear-on-attach off` keeps the shell output from before attaching in the terminal's scrollback.
 
 ## Status Bar Scripts
 
@@ -196,8 +196,8 @@ Thin wrapper around the `battery` CLI used by the status bar. It restores the ch
 
 Wrapper script that determines the prayer times source:
 
-1. If `$TMPDIR/.location.json` exists and is valid JSON, extracts latitude/longitude and calls `next-prayer mawaqit` (location-aware, uses nearest mosque)
-2. Otherwise, falls back to `next-prayer aladhan` (city-based)
+1. If `$TMPDIR/.location.json` exists and has a latitude and longitude, calls `next-prayer mawaqit` with them (location-aware, uses the configured mosque), plus the city and country for the cache key
+2. Otherwise, or when the Mawaqit call fails, falls back to `next-prayer aladhan` (city-based)
 
 When location data is available, the segment is prefixed with a location icon. The prayer time turns **red** when ≤30 minutes remain.
 
@@ -205,12 +205,12 @@ With `--json` as the first argument, the script passes `-json` to `next-prayer` 
 
 ## `next-prayer` CLI
 
-A Go CLI tool that calculates the next Islamic prayer time. The sources live in [nix/pkgs/next-prayer/](../../nix/pkgs/next-prayer/) (only the installed binary is needed here), built via Nix (`next-prayer.nix`) or `make build`.
+A Go CLI tool that calculates the next Islamic prayer time. The sources live in [nix/pkgs/next-prayer/](../../nix/pkgs/next-prayer/) (only the installed binary is needed here), built via Nix (`next-prayer.nix`). Its [README](../../nix/pkgs/next-prayer/README.md) documents the config file, all flags, and the tests.
 
 ### Usage
 
 ```sh
-# Mawaqit (location-based, nearest mosque)
+# Mawaqit (location-based, configured mosque)
 next-prayer mawaqit -latitude 52.35 -longitude 4.74
 
 # Aladhan (city-based)
@@ -222,10 +222,10 @@ next-prayer aladhan -json
 
 ### Providers
 
-| Provider | API                   | Auth                | Lookup                    |
-| -------- | --------------------- | ------------------- | ------------------------- |
-| Mawaqit  | `mawaqit.net/api/2.0` | Username + password | Lat/long → nearest mosque |
-| Aladhan  | `api.aladhan.com/v1`  | None                | City + country            |
+| Provider | API                   | Auth                | Lookup                                                           |
+| -------- | --------------------- | ------------------- | ---------------------------------------------------------------- |
+| Mawaqit  | `mawaqit.net/api/2.0` | Username + password | Lat/long → nearby mosques, matched against the configured mosque |
+| Aladhan  | `api.aladhan.com/v1`  | None                | City + country                                                   |
 
 ### Caching
 
@@ -235,34 +235,26 @@ The cache file name format is private to `next-prayer`; external consumers such 
 
 ### Environment Variables
 
-| Variable            | Used by | Description        |
-| ------------------- | ------- | ------------------ |
-| `MAWAQIT_USERNAME`  | mawaqit | API username       |
-| `MAWAQIT_PASSWORD`  | mawaqit | API password       |
-| `MAWAQIT_LATITUDE`  | mawaqit | Fallback latitude  |
-| `MAWAQIT_LONGITUDE` | mawaqit | Fallback longitude |
+| Variable            | Used by | Description                |
+| ------------------- | ------- | -------------------------- |
+| `MAWAQIT_USERNAME`  | mawaqit | API username               |
+| `MAWAQIT_PASSWORD`  | mawaqit | API password               |
+| `MAWAQIT_LATITUDE`  | mawaqit | Fallback latitude          |
+| `MAWAQIT_LONGITUDE` | mawaqit | Fallback longitude         |
+| `ALADHAN_CITY`      | aladhan | City                       |
+| `ALADHAN_COUNTRY`   | aladhan | Country name or code       |
+| `ALADHAN_METHOD`    | aladhan | Calculation method         |
+| `ALADHAN_TUNE`      | aladhan | Prayer time tuning offsets |
 
 ### Building
 
+From the repository root:
+
 ```sh
-cd nix/pkgs/next-prayer
-
-# Build binary to ./bin/next-prayer
-make build
-
-# Install to $GOBIN (default: /usr/local/bin)
-make install
-
-# Run tests
-make test
+nix build .#next-prayer
 ```
 
-Or via Nix (used by Home Manager):
-
-```nix
-# next-prayer.nix
-buildGoModule { ... }
-```
+The `tmux` feature installs the same package, defined in the overlay in [`nix/parts/outputs/overlays.nix`](../../nix/parts/outputs/overlays.nix).
 
 ## Sessions (`mx`)
 
@@ -274,14 +266,14 @@ The config sources `$HOST_CONFIGS/tmux.conf` at the end if it exists. This allow
 
 ## Dependencies
 
-| Dependency    | Purpose                     | Required   |
-| ------------- | --------------------------- | ---------- |
-| tmux ≥ 3.5    | `search_count`, format vars | Yes        |
-| Neovim        | vim-tmux-navigator          | Optional   |
-| `jq`          | JSON parsing in scripts     | Yes        |
-| `curl`        | GitHub/npm status APIs      | Yes        |
-| `battery`     | Battery status bar segment  | Optional   |
-| `wifi`        | Wi-Fi status bar segment    | Optional   |
-| `weather`     | Weather status bar segment  | Optional   |
-| `next-prayer` | Prayer times                | Optional   |
-| Go ≥ 1.24     | Building `next-prayer`      | Build only |
+| Dependency    | Purpose                    | Required   |
+| ------------- | -------------------------- | ---------- |
+| tmux ≥ 3.8    | See the requirement above  | Yes        |
+| Neovim        | vim-tmux-navigator         | Optional   |
+| `jq`          | JSON parsing in scripts    | Yes        |
+| `curl`        | GitHub/npm status APIs     | Yes        |
+| `battery`     | Battery status bar segment | Optional   |
+| `wifi`        | Wi-Fi status bar segment   | Optional   |
+| `weather`     | Weather status bar segment | Optional   |
+| `next-prayer` | Prayer times               | Optional   |
+| Go ≥ 1.24     | Building `next-prayer`     | Build only |

@@ -10,7 +10,7 @@ It is a personal setup first, but the structure is meant to stay reusable: hosts
 
 ![screenshot](./screenshot.png)
 
-> Font is [Pragmata Pro](https://fsd.it/shop/fonts/pragmatapro/), theme is [my own](./config/nvim/colors/plain.lua) fork of [vim-colors-plain](./config/nvim/colors/plain.lua), Terminal is Rex.
+> Font is [Pragmata Pro](https://fsd.it/shop/fonts/pragmatapro/), theme is [my own](./config/nvim/colors/plain.lua) fork of [vim-colors-plain](https://github.com/andreypopp/vim-colors-plain), Terminal is Rex.
 
 > [!NOTE]
 >
@@ -20,19 +20,19 @@ It is a personal setup first, but the structure is meant to stay reusable: hosts
 
 The repo is split between reusable Nix modules in [nix/](./nix/) and checked-in application configuration in [config/](./config/). In practice it manages:
 
-| Area                    | What is configured here                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| System management       | Nix, flake-parts, Home Manager, nix-darwin, host definitions, overlays, and small custom packages      |
-| Shell and terminal      | Zsh, tmux, Rex, Kitty, direnv, zoxide, eza, fzf, bat, ripgrep, and Yazi                                |
-| Editor and coding tools | Neovim, formatters, language servers, and Node/Bun/Python/Go/Rust tooling                              |
-| Source control          | Git, Jujutsu, gh, gh-dash, tig, and delta                                                              |
-| macOS automation        | Hammerspoon, Karabiner-Elements, SketchyBar, system defaults, and window management                    |
-| Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                    |
-| Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost |
-| Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp |
-| AI / agent tooling      | Claude, Pi, Codex, OpenCode, `sb`, and related llm-agents tooling/config                               |
+| Area                    | What is configured here                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| System management       | Nix, flake-parts, Home Manager, nix-darwin, host definitions, overlays, and small custom packages                             |
+| Shell and terminal      | Zsh, tmux, Rex, Kitty, the [`mx`](./nix/pkgs/mx/README.md) session launcher, direnv, zoxide, eza, fzf, bat, ripgrep, and Yazi |
+| Editor and coding tools | Neovim, formatters, language servers, and Node/Bun/Python/Go/Rust tooling                                                     |
+| Source control          | Git, Jujutsu, gh, tig, and delta                                                                                              |
+| macOS automation        | Hammerspoon, Karabiner-Elements, SketchyBar, system defaults, and window management                                           |
+| Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                                           |
+| Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost                        |
+| Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp                        |
+| AI / agent tooling      | Claude, Pi, Codex, `sb`, the [`zh`](./nix/pkgs/zh/README.md) agent shell history, and related llm-agents tooling/config       |
 
-Codex defaults are symlinked from [config/codex/config.toml](./config/codex/config.toml) to `/etc/codex/config.toml`. Hooks and themes remain in `~/.config/codex`, and Codex can write per-user settings to `~/.config/codex/config.toml`. Nix generates `hooks.json` with the absolute path of the repository info hook; rebuild after editing the hook template.
+Codex defaults are symlinked from [config/codex/config.toml](./config/codex/config.toml) to `/etc/codex/config.toml`. Hooks and themes remain in `~/.config/codex`, and Codex can write per-user settings to `~/.config/codex/config.toml`. Nix generates `hooks.json` with the absolute paths of the repository info and resume hooks; rebuild after editing the hook template.
 
 Pi's [configuration](./config/pi/README.md) covers native tools, display settings, and model setup. Its [extensions](./config/pi/agent/extensions/README.md) each live in a directory with an `index.ts` entrypoint. The [`/simplify`](./config/pi/agent/extensions/simplify/README.md) command runs four parallel cleanup reviewers over the codebase and sends their findings to the current agent to apply fixes.
 
@@ -57,21 +57,24 @@ The repo is organized around a small number of top-level directories:
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | [config/](./config/)       | Checked-in application configs for Neovim, tmux, git, Rex, Kitty, Yazi, aerc, Hammerspoon, Karabiner, Claude/Pi config, and more |
 | [nix/](./nix/)             | Flake composition, reusable modules, host definitions, overlays, custom packages, and encrypted/private files                    |
-| [scripts/](./scripts/)     | Bootstrap scripts used by `nix run` for macOS and NixOS                                                                          |
+| [scripts/](./scripts/)     | Bootstrap, `doctor`, and `test-bootstrap` scripts packaged as flake apps; see [scripts](./scripts/README.md)                     |
+| [tests/](./tests/)         | Offline checks run by `nix flake check` and live E2E tests; see [tests](./tests/README.md)                                       |
 | [templates/](./templates/) | Small flake templates for starting new projects                                                                                  |
 
 Inside [nix/](./nix/), the interesting pieces are:
 
-| Path                                                     | Purpose                                                                                     |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [nix/parts/hosts/](./nix/parts/hosts/)                   | Per-machine host definitions                                                                |
-| [nix/parts/modules/shared/](./nix/parts/modules/shared/) | Reusable features such as `shell`, `git`, `vim`, `mail`, `yazi`, `ai`, `node`, and `python` |
-| [nix/parts/modules/darwin/](./nix/parts/modules/darwin/) | macOS-only modules such as defaults, Hammerspoon, Karabiner, and SketchyBar                 |
-| [nix/parts/outputs/](./nix/parts/outputs/)               | Flake outputs like apps, templates, overlays, formatter, and dev shells                     |
-| [nix/pkgs/](./nix/pkgs/)                                 | Small custom packages and overrides used by the configuration                               |
-| [nix/secrets/](./nix/secrets/)                           | age-encrypted or private inputs used by the setup                                           |
+| Path                                                     | Purpose                                                                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [nix/parts/flake/](./nix/parts/flake/)                   | Flake-parts imports, the feature list every host enables, and the host builders                                                         |
+| [nix/parts/hosts/](./nix/parts/hosts/)                   | Per-machine host definitions                                                                                                            |
+| [nix/parts/modules/base/](./nix/parts/modules/base/)     | Identity, user, and Home Manager options shared by every host                                                                           |
+| [nix/parts/modules/shared/](./nix/parts/modules/shared/) | Reusable features such as `shell`, `git`, `vim`, `mail`, `yazi`, `ai`, `node`, and `python`                                             |
+| [nix/parts/modules/darwin/](./nix/parts/modules/darwin/) | macOS-only modules such as defaults, Hammerspoon, Karabiner, and SketchyBar                                                             |
+| [nix/parts/outputs/](./nix/parts/outputs/)               | Flake outputs like apps, packages, checks, templates, overlays, formatter, and dev shells; see [outputs](./nix/parts/outputs/README.md) |
+| [nix/pkgs/](./nix/pkgs/)                                 | Small custom packages and overrides used by the configuration                                                                           |
+| [nix/secrets/](./nix/secrets/)                           | age-encrypted or private inputs used by the setup                                                                                       |
 
-The overall pattern is simple: a host declares a list of features such as `shell`, `git`, `vim`, `mail`, or `ai`, and the flake wires in the matching system and Home Manager modules automatically.
+The overall pattern is simple: every host enables one shared feature list (`commonFeatures` in [`nix/parts/flake/lib.nix`](./nix/parts/flake/lib.nix)) with features such as `shell`, `git`, `vim`, `mail`, and `ai`; darwin hosts also get `defaults`. The flake wires in the matching system and Home Manager modules automatically. A host file supplies only its own settings through [`mk-host.nix`](./nix/parts/hosts/mk-host.nix).
 
 ## Installation
 
@@ -158,8 +161,8 @@ Once the repo is cloned locally, rebuild from `~/.dotfiles`.
 
 ```bash
 cd ~/.dotfiles
-nixup # helper for `nix flake update`
-nixsw # helper for `darwin-rebuild switch --flake .`
+nixup # helper for `nix flake update` that also refreshes the pi extension type pins
+nixsw # helper for `darwin-rebuild switch --flake .#<host>`
 ```
 
 Equivalent manual command:
@@ -205,9 +208,10 @@ Useful files to create there:
 | `$HOST_CONFIGS/zshrc`                  | Machine-local shell setup; tokens live in the keychain (`secret set <name>`) and are exported as lookups, never literals                                                                                                       | `export GITHUB_TOKEN="$(secret get github-token)"` |
 | `$HOST_CONFIGS/gitconfig`              | Local Git settings that should not be committed, especially GPG signing details                                                                                                                                                | `[user] signingkey =`                              |
 | `$HOST_CONFIGS/hammerspoon/<host>.lua` | Machine-specific Hammerspoon extras loaded alongside the checked-in config in [config/.hammerspoon/](./config/.hammerspoon/); `<host>` is the logical host name read from `~/.local/share/host-name`, not the machine hostname | Host-specific Lua config                           |
-| `$HOST_CONFIGS/pi/extensions`          | Machine-specific Pi extensions added to the generated Pi settings                                                                                                                                                              | Private extension                                  |
-| `$HOST_CONFIGS/pi/skills`              | Machine-specific Pi skills added to the generated Pi settings                                                                                                                                                                  | Private skill                                      |
-| `$HOST_CONFIGS/mx/sessions/<name>.lua` | Host-local `mx` session definitions (win over `~/.config/mx/sessions/`); see [nix/pkgs/mx/README.md](./nix/pkgs/mx/README.md)                                                                                                  |
+| `$HOST_CONFIGS/tmux.conf`              | Machine-local tmux settings, sourced at the end of the checked-in `tmux.conf`                                                                                                                                                  | Host-specific key bindings                         |
+| `$HOST_CONFIGS/nvimrc.lua`             | Machine-local Neovim overrides, sourced at the end of the checked-in `init.lua`                                                                                                                                                | Host-specific options                              |
+| `$HOST_CONFIGS/snippets`               | Machine-local snippets in VS Code format, loaded by LuaSnip                                                                                                                                                                    | Private snippets                                   |
+| `$HOST_CONFIGS/mx/sessions/<name>.lua` | Host-local `mx` session definitions (win over `~/.config/mx/sessions/`); see [nix/pkgs/mx/README.md](./nix/pkgs/mx/README.md)                                                                                                  | Private session                                    |
 
 If you want GitHub to show commits as **Verified**, the email on the commit, the email on GitHub, and the email attached to the public key all need to match.
 
@@ -348,13 +352,16 @@ The palette is intentionally duplicated in a few places that cannot reference ea
 
 The flake also exposes a few outputs that are useful when editing the dotfiles repo itself:
 
-| Command                    | What it does                                                                                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `nix develop`              | Provides the default development shell, including Python, Ruff, and ty                                                                                                                     |
-| `nix fmt`                  | Formats the Nix code with `nixfmt-rs`                                                                                                                                                      |
-| `nix develop .#go`         | Opens the Go-focused dev shell                                                                                                                                                             |
-| `nix run .#lint`           | Runs every repo check CI runs: formatting, dead-code, type, shell, spelling, workflow, Go, and host evaluation [checks](./nix/parts/outputs/README.md#checks), plus zizmor's online audits |
-| `nix run .#test-bootstrap` | Bootstraps a host in a disposable macOS VM; see [scripts](./scripts/README.md#test-bootstrap)                                                                                              |
+| Command                    | What it does                                                                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `nix develop`              | Provides the default development shell, including Python, Ruff, and ty                                                                                                                                 |
+| `nix fmt`                  | Formats the Nix code with `nixfmt-rs`                                                                                                                                                                  |
+| `nix develop .#go`         | Opens the Go-focused dev shell                                                                                                                                                                         |
+| `nix develop .#rust`       | Opens the Rust dev shell, with jj, git, and zsh for the [`zh`](./nix/pkgs/zh/README.md) tests                                                                                                          |
+| `nix build .#<host>`       | Builds a darwin host's system without switching                                                                                                                                                        |
+| `nix run .#lint`           | Runs every repo check CI runs: formatting, dead-code, type, shell, spelling, workflow, test, Go, Rust, and host evaluation [checks](./nix/parts/outputs/README.md#checks), plus zizmor's online audits |
+| `nix run .#test-bootstrap` | Bootstraps a host in a disposable macOS VM; see [scripts](./scripts/README.md#test-bootstrap)                                                                                                          |
+| `nix run .#sb`             | Runs the `sb` sandbox VM helper (macOS)                                                                                                                                                                |
 
 All Python files, including the interactive startup script, use the strict Ruff and ty settings in [`pyproject.toml`](./pyproject.toml). See [Python checks and tests](./tests/README.md#python-tooling) for local commands and the documented rule exceptions.
 

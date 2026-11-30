@@ -36,6 +36,8 @@ Related files outside this directory:
 
 The Neovim commands call `zk-nvim`'s API, which delegates to `zk`. They do not duplicate template rendering in Lua. Lua only decides which `zk` options to pass and then normalizes frontmatter after the file exists.
 
+The notebook directory is `$ZK_NOTEBOOK_DIR`, or `$NOTES_DIR` when that is unset or empty; this document calls it `$NOTES_DIR`. If the directory does not exist, `:Note` reports an error and creates nothing.
+
 Prefer `:Note`/`:N` over the generic `:ZkNew` command for interactive note creation. `:ZkNew` remains available from `zk-nvim`, but `:Note` adds this repository's target parsing, command completion, and frontmatter normalization while still delegating note creation to `zk`.
 
 ## Neovim commands
@@ -67,6 +69,10 @@ If the first argument is a known alias or an existing top-level subdirectory, th
 :N work Team design note
 :N projects Side project note
 ```
+
+The aliases are `work`/`w`, `personal`/`p`, `journal`/`j`, `til`, `rfc`, `sd` (system design), `lc` (live coding), `interview`, `year`/`y`, and `decade`/`d`. They mirror the `zk` CLI aliases in `config/zk/config.toml`.
+
+Without a title, `:Note` asks for one, except for journal notes.
 
 First-argument completion includes both configured aliases and top-level subdirectories under `$NOTES_DIR`. Hidden directories and `assets` are excluded from completion.
 

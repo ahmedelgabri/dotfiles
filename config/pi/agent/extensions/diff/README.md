@@ -8,7 +8,7 @@ A pi coding-agent extension that opens any diff (working tree, git ref, git rang
 - Run `/diff --` or `/diff <flags…>` to review the current working diff instead. In Git, branch diffs only cover commits, so use `/diff --` to see uncommitted changes.
 - Run `/diff <ref>`, `/diff pr <n>`, `/diff jj <revset>`, or paste a GitHub PR/commit URL to review anything else.
 - A localhost HTTP server boots, your browser opens, and the agent and you can drop comments on specific lines that both sides see immediately.
-- When you click **Send to pi**, every annotation + an optional cover note is delivered to pi as a follow-up message.
+- When you click **Send annotations to pi**, every annotation + an optional cover note is delivered to pi as a follow-up message.
 - Annotations persist under `$PI_CODING_AGENT_DIR/diff/<repo>/<source>.json`.
 
 ## Why this exists
@@ -125,7 +125,7 @@ sequenceDiagram
     E->>E: persist reply
     E-->>B: event: annotations
 
-    U->>B: click "Send to pi"
+    U->>B: click "Send annotations to pi"
     B->>E: POST /api/submit
     E->>P: pi.sendUserMessage(summary)
     P-->>U: pi resumes / replies
@@ -159,11 +159,11 @@ The header has **Wrap all** and **Wrap file** controls. **Wrap all** changes the
 | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/diff`                                                                                          | Default branch diff. Prefers `jj diff --git -r <base>..@` when inside a jj repo, otherwise `git diff <base>...HEAD`; `<base>` is `main`/`master`, `trunk()` (jj), or the remote default branch (git). Falls back to the working diff if no base resolves or the branch diff is empty. |
 | `/diff --` / `/diff <flags…>`                                                                    | Working diff. Prefers `jj diff --git` if inside a jj repo, otherwise `git diff HEAD`; remaining args are forwarded to the underlying VCS (e.g. `/diff -- src/`).                                                                                                                      |
-| `/diff pr [target]`                                                                              | GitHub PR via `gh pr diff [target] --patch`. `target` may be `123`, `#123`, `pull/123`, a branch name, or a PR URL.                                                                                                                                                                   |
+| `/diff pr [target]`                                                                              | GitHub PR via `gh pr diff [target] --patch`. `target` may be `123`, `#123`, `pull/123`, a branch name, or a PR URL. `pull`, `pull-request`, and `pullrequest` are aliases for `pr`.                                                                                                   |
 | `/diff <github-pull-url>`                                                                        | Same as above; URL is detected automatically.                                                                                                                                                                                                                                         |
 | `/diff #123` / `/diff 123`                                                                       | Bare PR number. `123` is also tried as a PR if it is not a valid git ref.                                                                                                                                                                                                             |
 | `/diff ref <ref>` / `/diff commit <ref>` / `/diff show <ref>`                                    | `git show <ref>` for commits, `git diff <range>` for `A..B` / `A...B`.                                                                                                                                                                                                                |
-| `/diff <ref>`                                                                                    | Auto-detected: tries jj revset, then git ref, then PR number.                                                                                                                                                                                                                         |
+| `/diff <ref>`                                                                                    | Auto-detected: tries a jj revset, then a git range or ref, then a PR number; otherwise falls back to the working diff.                                                                                                                                                                |
 | `/diff jj <revset>` / `/diff rev <revset>` / `/diff revision <revset>` / `/diff revset <revset>` | Forces `jj diff --git -r <revset>`.                                                                                                                                                                                                                                                   |
 | `/diff <github-commit-url>`                                                                      | Extracts the SHA and runs `git show`.                                                                                                                                                                                                                                                 |
 | `… -- <pathspec…>`                                                                               | Restrict to paths (working diff, git ref, jj revision; not yet supported for PR diffs).                                                                                                                                                                                               |
@@ -206,7 +206,7 @@ All three tools require an _active_ session and throw `No active /diff review se
 
 ## HTTP API
 
-Every endpoint is bound to `127.0.0.1`, listens on a random ephemeral port, and requires `?token=<24-byte-hex>`. The token is generated per session and printed once via `ctx.ui.notify` so a stray network neighbour cannot reach it. SSE keep-alive comments are sent every 25 s.
+Every endpoint is bound to `127.0.0.1`, listens on a random ephemeral port, and requires `?token=<24-byte-hex>`. The token is generated per session and shown in the review URL via `ctx.ui.notify` so a stray network neighbour cannot reach it. SSE keep-alive comments are sent every 25 s.
 
 Bodies are capped at 1 MiB; annotation/reply text is clipped to 10 000 chars; review notes to 20 000.
 
@@ -215,7 +215,7 @@ Bodies are capped at 1 MiB; annotation/reply text is clipped to 10 000 chars; re
 Annotations are keyed by `(repoRoot, source.key)` so that:
 
 - The same working diff resumes its threads across sessions.
-- A PR keeps its threads even when its head SHA changes (the source key uses `headRefOid` so amended PRs get a fresh slate, while branch-name lookups remain stable per `gh pr view`).
+- A PR's threads follow its URL and head commit: the source key combines the URL from `gh pr view` with `headRefOid`, so a PR number, URL, or branch name reach the same store, and a new head SHA starts a fresh one.
 - `git ref abc123^` and `git ref abc123` get separate stores because their resolved commits differ.
 
 Files are written atomically (`writeFile` to `*.tmp` → `rename`) under:
@@ -224,7 +224,7 @@ Files are written atomically (`writeFile` to `*.tmp` → `rename`) under:
 $PI_CODING_AGENT_DIR/diff/<sanitized-repo-path>/<source-segment>.json
 ```
 
-with `<source-segment>` shaped like `pr-42-abcdef012345-<sha>.json`, `working-<sha>.json`, `jj-@--<sha>.json`, etc. A legacy single-file format (`$PI_CODING_AGENT_DIR/diff-annotations.json`) is read transparently if present, but new writes always use the new layout.
+with `<source-segment>` shaped like `pr-42-abcdef012345-<sha>.json`, `working-<sha>.json`, `jj-<revset>-<commit>-<sha>.json`, etc. A legacy single-file format (`$PI_CODING_AGENT_DIR/diff-annotations.json`) is read transparently if present, but new writes always use the new layout.
 
 Override paths via env vars:
 
@@ -257,13 +257,13 @@ Conflict files must already exist. `safeRepoFilePath` resolves the repository ro
 - A working `git`, `jj`, and/or `gh` on `$PATH` depending on which `/diff` flavours you use. PR mode requires `gh auth status` to be green.
 - An interactive pi session (`ctx.hasUI` must be true). Headless RPC works; pure batch mode does not.
 - Outbound HTTPS to `esm.sh` the first time you open the UI (CDN-loaded ESM modules; cached by the browser afterwards).
-- A default browser; on macOS the extension uses `open`, elsewhere `xdg-open`. If neither succeeds the URL is printed to the TUI instead.
+- A default browser; on macOS the extension uses `open`, elsewhere `xdg-open`. If that fails, the URL is shown in the TUI instead.
 
 ## Security notes
 
 - The HTTP listener binds only to `127.0.0.1`. The token is required on **every** request (including SSE). Without it the server returns `403`.
 - Conflict writes are constrained to paths under the repo root.
-- No diff content or annotation text is uploaded anywhere; only ESM modules from `esm.sh` are fetched by the browser, and only after the user has explicitly chosen to open the URL.
+- No diff content or annotation text is uploaded anywhere; the browser fetches only ESM modules from `esm.sh`.
 
 ## Tests
 

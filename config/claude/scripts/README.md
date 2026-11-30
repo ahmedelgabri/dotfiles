@@ -14,7 +14,7 @@ Elapsed time is the session's accumulated wall-clock duration. `API` is the accu
 
 Git displays the branch or a seven-character commit ID for detached HEAD, `*` for staged, unstaged, or untracked changes, a red `✗` for conflicts, and `↑N`/`↓N` for divergence from the configured upstream. Counts use local refs only; the script never fetches. `--no-optional-locks` prevents status checks from refreshing the index on disk. Unborn branches and linked worktrees are supported.
 
-jj is queried before Git so colocated repositories keep their jj display. `--ignore-working-copy` avoids snapshotting or racing other jj commands. The dirty marker reflects the last jj snapshot, not unrecorded filesystem edits.
+jj is queried before Git so colocated repositories keep their jj display. jj displays the workspace name in brackets unless it is `default`, the shortest change ID of `@`, `*` when `@` is not empty, a red `✗` for conflicts, and the nearest local bookmarks. `--ignore-working-copy` avoids snapshotting or racing other jj commands. The dirty marker reflects the last jj snapshot, not unrecorded filesystem edits.
 
 ## Compact layout
 

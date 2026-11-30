@@ -26,7 +26,7 @@ The review does not depend on version control and covers the files as they are o
 
 ## Review and apply
 
-Each reviewer inherits the model and thinking level selected when the review starts. If Pi exposes no thinking level for that model, the extension omits `--thinking` and lets the child resolve its default. The child processes use the installed `pi` executable and its configured credentials and models. They do not inherit conversation history, ephemeral provider registrations, or extension tools. Extension, skill, prompt-template, and theme discovery are disabled in the children; normal context-file loading remains enabled.
+Each reviewer inherits the model and thinking level selected when the review starts. If Pi exposes no thinking level for that model, the extension omits `--thinking` and lets the child resolve its default. The child processes use the installed `pi` executable and its configured credentials and models. They do not inherit conversation history, ephemeral provider registrations, or extension tools. Extension, skill, prompt-template, and theme discovery are disabled in the children; normal context-file loading remains enabled. The children also run with `--offline` and the tool allowlist `read,bash`.
 
 The reviewers receive the same paths and one review angle each. They survey the code with `rg` and `fd` through `bash`, read the relevant files with `read`, skip generated, vendored, and dependency code, and report a few well-supported, high-impact findings rather than an exhaustive list. They are instructed not to modify files, run project code, or use network services. This is an instruction-level restriction, not a filesystem sandbox, because `bash` remains available.
 

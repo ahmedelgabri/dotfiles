@@ -1,6 +1,6 @@
 # next-prayer
 
-A CLI tool that displays the next Islamic prayer time. Designed to run inside a tmux status bar but works standalone too.
+A CLI tool that displays the next Islamic prayer time. Designed to run inside a tmux status bar but works standalone too. When 30 minutes or less remain before the prayer, the line is red: tmux style codes when `$TMUX` is set, ANSI escapes otherwise.
 
 Supports two data sources:
 
@@ -65,7 +65,7 @@ Mawaqit returns multiple mosques near the given coordinates. The `mosque` config
 2. **Exact slug** — e.g. `"amsterdam-blue-mosque"`
 3. **Substring match** against `name`, `label`, and `associationName` — e.g. `"Blue Mosque"` or `"المسجد الأزرق"`
 
-Substring matching is Unicode-normalized (NFC) so Arabic and other non-Latin names work reliably regardless of encoding form.
+Substring matching is case-insensitive and Unicode-normalized (NFC) so Arabic and other non-Latin names work reliably regardless of encoding form.
 
 If the substring matches multiple mosques, the tool errors with a list of the ambiguous matches (including UUIDs and slugs) so you can pick a more specific value.
 
@@ -206,7 +206,7 @@ set -g status-right "#(~/.config/tmux/scripts/get-prayer)"
 `get-prayer` reads location data from `$TMPDIR/.location.json` (written by [Hammerspoon](https://www.hammerspoon.org/)) and decides which source to use:
 
 - **Location available** → uses Mawaqit with the current latitude and longitude
-- **Location unavailable** → falls back to Aladhan using values from the config file
+- **Location unavailable, or the Mawaqit call fails** → falls back to Aladhan using values from the config file
 
 This means prayer times update automatically when:
 

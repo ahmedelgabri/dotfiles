@@ -25,6 +25,7 @@ The `rex __internal session-start` hook is the one `rex skill setup` installs, w
 - **Log location**:
   - `~/.claude/logs/<project-slug>/hook-events.jsonl` when Claude is running in a project — the slug encodes `$CLAUDE_PROJECT_DIR` the same way Claude Code's own `~/.claude/projects` does (`/` and `.` become `-`). Logs live outside the project tree so archives, backups, and build contexts never ship them.
   - `~/.claude/logs/hook-events.jsonl` when no project directory is available.
+- **Rotation**: when the log is larger than 32 MiB, it is moved to `hook-events.jsonl.1`, which replaces the previous one.
 - **Format**: JSON Lines, one JSON object per line.
 - **Fields**: `timestamp`, `event`, `project_dir`, `input`.
 
@@ -41,7 +42,7 @@ The `rex __internal session-start` hook is the one `rex skill setup` installs, w
 
 ### `zh` (from `nix/pkgs/zh`)
 
-- **Events**: `PostToolUse` and `PostToolUseFailure`, matcher `Bash`; Codex wires the same command from `config/codex/hooks.json`.
+- **Events**: `PostToolUse` and `PostToolUseFailure`, matcher `Bash`; Codex wires `zh record codex` for `PostToolUse` only, from `config/codex/hooks.json`.
 - **What it does**: appends the Bash command, its working directory, the session id, Claude's description of the call, and whether it arrived through `PostToolUseFailure` to `$ZDOTDIR/.zh.db`, the agent-only history the zsh Ctrl-R widget searches under CTRL-A and CTRL-D. `PostToolUse` fires for every command that ran, whatever its exit status; `PostToolUseFailure` fires for calls that did not run (denied, tool error), so the history also shows what an agent tried. A call stopped with Esc sends neither event, so it is not recorded. Commands matching credential patterns are dropped.
 - **Failure mode**: a bad payload or unwritable file exits 1 with a message on stderr; PostToolUse hooks only warn on a non-zero exit, so the agent is never blocked.
 
@@ -86,10 +87,10 @@ tail -n 10 "$LOGS"/hook-events.jsonl | jq
 cat ~/.claude/logs/*/hook-events.jsonl | jq 'select(.project_dir == "/path/to/project")'
 ```
 
-## Hook events used here
+## Hook events
 
 - `SessionStart` — when Claude Code starts a session.
-- `PostCompact`: after Claude Code compacts the conversation.
+- `PostCompact` — after Claude Code compacts the conversation.
 - `SessionEnd` — when Claude Code exits a session.
 - `UserPromptSubmit` — when you submit a prompt.
 - `PreToolUse` — before a tool executes.
@@ -114,7 +115,7 @@ Hooks receive JSON input via stdin and can:
 ```bash
 #!/bin/bash
 input=$(cat)
-file_path=$(echo "$input" | jq -r '.file_path // empty')
+file_path=$(echo "$input" | jq -r '.tool_input.file_path // empty')
 
 if [[ "$file_path" == *".env"* ]]; then
 	echo "Blocked: Cannot write to .env files" >&2

@@ -20,7 +20,7 @@ To have the extensions pick up later edits on their update check, point the upda
 // @downloadURL http://127.0.0.1:7337/scripts/example.user.js
 ```
 
-```css
+```text
 @updateURL http://127.0.0.1:7337/styles/example.user.css
 ```
 
@@ -35,5 +35,5 @@ Every file here is UserCSS: a `==UserStyle==` block with `@name`, `@namespace` a
 ## Notes
 
 - The server listens on `127.0.0.1` only. Hidden files are not served.
-- Logs: `~/Library/Logs/userscripts-output.log` and `userscripts-error.log`. A request for a folder that does not exist yet logs a 404 warning; the page shows "No files yet" for it.
+- Logs: `~/Library/Logs/userscripts-output.log` and `userscripts-error.log`. A request for a folder that does not exist logs a 404 warning; the page shows "No `.user.js` files in `scripts/` yet." (or the styles equivalent) for it, as it does for an empty folder.
 - Restart the agent: `launchctl kickstart -k gui/$(id -u)/org.nixos.userscripts`.
