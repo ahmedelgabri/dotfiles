@@ -31,9 +31,20 @@ local function reflow_documentation_buffer(item, bufnr)
 
 	local highlight_ns = require('blink.cmp.config').appearance.highlight_ns
 	vim.api.nvim_buf_clear_namespace(bufnr, highlight_ns, doc_start, -1)
+
+	-- Parse the whole buffer so parser rows match buffer rows.
+	local text = table.concat(
+		vim.api.nvim_buf_get_lines(bufnr, 0, -1, false),
+		'\n'
+	) .. '\n'
+	local ok, parser = pcall(vim.treesitter.get_string_parser, text, 'markdown')
+	if not ok then
+		return
+	end
 	docs.highlight_with_treesitter(
+		parser,
+		text,
 		bufnr,
-		'markdown',
 		doc_start,
 		doc_start + #reflowed
 	)
