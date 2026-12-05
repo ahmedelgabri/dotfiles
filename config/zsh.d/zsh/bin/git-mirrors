@@ -19,31 +19,35 @@ add_mirrors() {
 	fi
 
 	local USER=${GITHUB_USER:-ahmedelgabri}
-	local MIRRORS=("ssh.bitbucket.org" "gitlab.com" "codeberg.org")
+	local MIRRORS=("ssh.bitbucket.org" "gitlab.com")
+	# Read pushurl directly: `git remote get-url --push` falls back to the fetch
+	# URL when no pushurl exists, which hid that origin itself was missing and
+	# left `git push` sending only to the mirrors.
 	local PUSH_URLS
-	PUSH_URLS=$(git remote get-url --push --all origin 2>/dev/null || true)
+	PUSH_URLS=$(git config --get-all remote.origin.pushurl || true)
 
-	if ! echo "$PUSH_URLS" | grep -qF "$REMOTE_URL"; then
+	if ! grep -qxF -- "$REMOTE_URL" <<<"$PUSH_URLS"; then
 		git remote set-url --add --push origin "$REMOTE_URL"
 	fi
 
+	local ADDED=()
 	for mirror in "${MIRRORS[@]}"; do
-		local URL
-		if [ "$mirror" = "codeberg.org" ]; then
-			URL="ssh://git@$mirror/$USER/${REPO}.git"
-		else
-			URL="git@$mirror:$USER/${REPO}.git"
-		fi
+		local URL="git@$mirror:$USER/${REPO}.git"
 
-		if echo "$PUSH_URLS" | grep -qF "$URL"; then
+		if grep -qxF -- "$URL" <<<"$PUSH_URLS"; then
 			echo "Skipping $mirror (already configured)"
 		else
 			git remote set-url --add --push origin "$URL"
+			ADDED+=("$mirror")
 		fi
 	done
 
 	echo "--------------------------------------------------------"
-	echo "${MIRRORS[*]} were added as push targets to origin remote"
+	if [ ${#ADDED[@]} -eq 0 ]; then
+		echo "No new push targets were added to origin remote"
+	else
+		echo "${ADDED[*]} were added as push targets to origin remote"
+	fi
 	echo "--------------------------------------------------------"
 	git remote --verbose
 }
