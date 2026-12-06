@@ -4,36 +4,36 @@
     "version": "0.129.0"
   },
   "@earendil-works/pi-agent-core": {
-    "hash": "sha256-YKScrtJ14y+JnhSiVVyvFZRPAehQWnv4ieFPqFULJjg=",
-    "version": "1.7.0"
+    "hash": "sha256-rQIQP0NqSPcYOVNSkHo1EulbdBJ9B9a2ctmRLZtl7Sw=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-ai": {
-    "hash": "sha256-0N1Ubnx8Hf2rZYK+ihd+0RhMyFe2qHbT71dqHMgIihI=",
-    "version": "1.7.0"
+    "hash": "sha256-X4sAL/Djj9e21GN8S8BmC6XQuDNQIBMmOCf9n0COvLw=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-codemode": {
-    "hash": "sha256-QjtUj2kMqwgA0fzPC7A0EIz1NWUqUHLgvzX4TtCpGdE=",
-    "version": "1.7.0"
+    "hash": "sha256-Clt+IwDikNpd+xehyte/lVqSUiWmhsUn8qfz4dGbVu4=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-coding-agent": {
-    "hash": "sha256-ywMf85t10EJ5fXSAM5h92cDlZzczlxcsC07WYdC/SCQ=",
-    "version": "1.7.0"
+    "hash": "sha256-MrC6bcFRpMo+9GOE56YoNd9aeF90+BugzxHXvipdtrw=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-mcp": {
-    "hash": "sha256-xudxzdF9AUcPLjgpXFwp3mYHf9JF86hNmPgmgraryXc=",
-    "version": "1.7.0"
+    "hash": "sha256-/xblX8rj+9+h27RgaS63sJPYGQcZpGlR5BdTBxrfVwI=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-schema": {
-    "hash": "sha256-N6Qf93WM512hKBdpVNDBtNs4kqXUduwWSdy9tR39MTw=",
-    "version": "1.7.0"
+    "hash": "sha256-NjsQtaIhT1cUmR5zlwrVJEF/MwqXlZf4e4dQCs+RSAc=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-telemetry": {
-    "hash": "sha256-Q+iplpezsOP4rMeOFz0Ca1VNrh+sMxatugchyRS0j88=",
-    "version": "1.7.0"
+    "hash": "sha256-+SJWp565GLGvLVv8X5XD8yAjBvHPkjZzBaDopBDypi4=",
+    "version": "1.8.0"
   },
   "@earendil-works/pi-tui": {
-    "hash": "sha256-bHqW8gEmhcOmpDI77HsGpGrbVg4x1l405g+0Yn2C1bE=",
-    "version": "1.7.0"
+    "hash": "sha256-VCDqg5r3SmikFtByao+d0P47FM6lYVdDgCW/Rc5Imdk=",
+    "version": "1.8.0"
   },
   "@google/genai": {
     "hash": "sha256-65zutVoyNltZbjwKpu0MkXBKEHzZB+5JnjXEjsU26bk=",
@@ -120,8 +120,8 @@
     "version": "1.3.27"
   },
   "undici": {
-    "hash": "sha256-5BKI6SoDEnuKQgMl+L7QZ1qDvgtaKu8NlNKmsSoTRw0=",
-    "version": "8.14.0"
+    "hash": "sha256-LHuciBvaVRd9zgooskernsg/mS/MFm8CK1hAzzFAMpY=",
+    "version": "7.30.5"
   },
   "undici-types": {
     "hash": "sha256-Olh4Ucy/ECGyDqyKOOuBnX4qGrd6pHfLJMrlRzo+eMY=",
