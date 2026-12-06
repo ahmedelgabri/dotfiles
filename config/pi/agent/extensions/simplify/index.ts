@@ -7,6 +7,7 @@ import {mkdtemp, rm, stat, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {getGitRoot, getJjRoot, parseCommandArgs} from '../diff/vcs.ts'
+import {recordUsage} from '../lib/usage.ts'
 
 export const REVIEWERS = {
 	reuse:
@@ -70,15 +71,20 @@ export async function isVersioned(
 const pathList = (paths: string[]) =>
 	paths.map((path) => `- ${JSON.stringify(path)}`).join('\n')
 
-export function reviewerOutput(stdout: string): string {
-	let last: AssistantMessage | undefined
+export function assistantMessages(stdout: string): AssistantMessage[] {
+	const messages: AssistantMessage[] = []
 	for (const line of stdout.split('\n')) {
 		if (!line.trim()) continue
 		const event = JSON.parse(line)
 		if (event?.type === 'message_end' && event.message?.role === 'assistant') {
-			last = event.message
+			messages.push(event.message)
 		}
 	}
+	return messages
+}
+
+export function reviewerOutput(messages: AssistantMessage[]): string {
+	const last = messages.at(-1)
 	if (!last || last.stopReason !== 'stop') {
 		throw new Error(
 			last?.errorMessage ||
@@ -173,8 +179,13 @@ export async function runReviews(
 						)
 					}
 					if (stderr) throw new Error(stderr)
+					const messages = assistantMessages(result.stdout)
+					// Every turn of the reviewer is billed, not only its last one.
+					for (const message of messages) {
+						recordUsage(pi, 'subagent', message, `simplify ${name}`)
+					}
 					const report = join(directory, `${name}.md`)
-					await writeFile(report, reviewerOutput(result.stdout), {mode: 0o600})
+					await writeFile(report, reviewerOutput(messages), {mode: 0o600})
 					return report
 				} catch (error) {
 					throw new Error(

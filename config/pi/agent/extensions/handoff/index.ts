@@ -21,6 +21,7 @@ import {
 	convertToLlm,
 	serializeConversation,
 } from '@earendil-works/pi-coding-agent'
+import {recordUsage} from '../lib/usage.ts'
 import {formatHandoff, handoffDirectory, sessionChain} from './session.ts'
 
 const SYSTEM_PROMPT = `You are a context transfer assistant. Given a conversation history and the user's goal for a new thread, generate a focused prompt that:
@@ -51,6 +52,7 @@ interface GenerationResult {
 }
 
 async function generate(
+	pi: ExtensionAPI,
 	ctx: ExtensionCommandContext,
 	conversationText: string,
 	goal: string,
@@ -72,6 +74,7 @@ async function generate(
 		{systemPrompt: SYSTEM_PROMPT, messages: [userMessage]},
 		{signal},
 	)
+	recordUsage(pi, 'handoff', response)
 
 	if (response.stopReason === 'aborted') return {text: null}
 	if (response.stopReason === 'error') {
@@ -92,6 +95,7 @@ async function generate(
 }
 
 async function generateWithLoader(
+	pi: ExtensionAPI,
 	ctx: ExtensionCommandContext,
 	conversationText: string,
 	goal: string,
@@ -104,7 +108,7 @@ async function generateWithLoader(
 	// custom() needs a real terminal; RPC clients get the same request
 	// without the loader.
 	if (ctx.mode !== 'tui') {
-		return generate(ctx, conversationText, goal).catch(errorResult)
+		return generate(pi, ctx, conversationText, goal).catch(errorResult)
 	}
 
 	return ctx.ui.custom<GenerationResult>((tui, theme, _kb, done) => {
@@ -114,7 +118,7 @@ async function generateWithLoader(
 			`Generating handoff prompt using ${ctx.model!.id}...`,
 		)
 		loader.onAbort = () => done({text: null})
-		generate(ctx, conversationText, goal, loader.signal)
+		generate(pi, ctx, conversationText, goal, loader.signal)
 			.then(done)
 			.catch((err) => done(errorResult(err)))
 		return loader
@@ -159,7 +163,7 @@ export default function (pi: ExtensionAPI) {
 				ctx.sessionManager.getHeader()?.parentSession,
 			)
 
-			const result = await generateWithLoader(ctx, conversationText, goal)
+			const result = await generateWithLoader(pi, ctx, conversationText, goal)
 			if (result.error) {
 				ctx.ui.notify(`Handoff failed: ${result.error}`, 'error')
 				return

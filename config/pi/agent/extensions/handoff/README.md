@@ -17,7 +17,7 @@ A long session usually ends in compaction, and compaction removes detail without
 
 ## Workflow
 
-1. The current model reads the conversation. It writes a self-contained prompt for the goal, with the context, the decisions, the files, and the next task.
+1. The current model reads the conversation. It writes a self-contained prompt for the goal, with the context, the decisions, the files, and the next task. The extension records the usage of this request in the current session, so the footer and `/total-cost` include it.
 2. The extension adds a session history to the prompt. The history lists the current transcript and its ancestors, newest first. It tells the reader that `pi --session <path>` opens any of them again.
 3. The extension saves the prompt.
 4. It opens a new session. The header of the new session links back to the current session.

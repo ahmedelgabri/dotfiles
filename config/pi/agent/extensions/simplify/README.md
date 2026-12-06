@@ -10,7 +10,7 @@ The reviewers look at reuse, simplification, efficiency, and root-cause depth. T
 - A selected model that a new Pi process can use.
 - `jj` and `git` are optional. The extension uses them only to decide if it shows a warning.
 
-The four reviewers use the model separately from the parent apply turn. The token and cost counters of the parent do not include their usage.
+The four reviewers use the model separately from the parent apply turn. The extension records the usage of each reviewer turn in the parent session, so the footer, `/session` and `/total-cost` include it. A reviewer that fails records nothing.
 
 ## Load and run
 

@@ -36,6 +36,7 @@ import {
 	visibleWidth,
 	wrapTextWithAnsi,
 } from '@earendil-works/pi-tui'
+import {recordUsage} from '../lib/usage.ts'
 
 // Structured output format for question extraction
 interface ExtractedQuestion {
@@ -498,6 +499,7 @@ export default function (pi: ExtensionAPI) {
 					{systemPrompt: SYSTEM_PROMPT, messages: [userMessage]},
 					{signal: loader.signal},
 				)
+				recordUsage(pi, 'answer', response)
 
 				if (response.stopReason === 'aborted') {
 					return null

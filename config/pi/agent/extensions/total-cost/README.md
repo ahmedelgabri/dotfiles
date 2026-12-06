@@ -13,7 +13,7 @@ The extension reads the `.jsonl` files one project-directory level below `$PI_CO
 
 ## How it counts
 
-- **Cost:** the positive, finite `usage.cost.total` values on assistant messages and on standalone `usage` entries. Cache warming is included.
+- **Cost:** the positive, finite `usage.cost.total` values on assistant messages and on standalone `usage` entries. Cache warming and the model requests of `/handoff`, `/answer` and `/simplify` are included.
 - **Messages:** only assistant messages that add cost.
 - **Sessions:** the files that add cost. A session can show in more than one month, but the total counts it one time.
 - **Month:** the timestamp of the entry. If it has none, the timestamp of the assistant message.

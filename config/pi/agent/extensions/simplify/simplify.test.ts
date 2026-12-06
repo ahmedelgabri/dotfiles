@@ -20,6 +20,7 @@ import type {
 	ExecResult,
 	ExtensionAPI,
 	ExtensionCommandContext,
+	UsageRecord,
 } from '@earendil-works/pi-coding-agent'
 import {
 	PiRpc,
@@ -33,6 +34,7 @@ import simplify, {
 	isVersioned,
 	NO_VCS_WARNING,
 	REVIEWERS,
+	assistantMessages,
 	reviewerOutput,
 	reviewerPrompt,
 	reviewPaths,
@@ -104,6 +106,7 @@ function fakePi(exec: Exec) {
 	const sent: {message: string; options: unknown}[] = []
 	const pi = {
 		exec,
+		appendUsage: () => {},
 		on: (name: string, handler: () => void) => events.set(name, handler),
 		registerCommand: (name: string, command: {handler: Handler}) =>
 			commands.set(name, command.handler),
@@ -184,27 +187,27 @@ test('review paths default to the current directory and must exist', async () =>
 })
 
 test('reviewer output is the final assistant text', () => {
+	const output = (stdout: string) => reviewerOutput(assistantMessages(stdout))
 	const stream = [
 		JSON.stringify({type: 'message_start'}),
 		assistantEnd('first'),
 		'',
 		assistantEnd('final findings'),
 	].join('\n')
-	assert.equal(reviewerOutput(stream), 'final findings')
-	assert.throws(() => reviewerOutput(''), {
+	assert.equal(output(stream), 'final findings')
+	assert.throws(() => output(''), {
 		message: 'Reviewer did not finish: no assistant response',
 	})
-	assert.throws(() => reviewerOutput(assistantEnd('partial', 'length')), {
+	assert.throws(() => output(assistantEnd('partial', 'length')), {
 		message: 'Reviewer did not finish: length',
 	})
-	assert.throws(
-		() => reviewerOutput(assistantEnd('', 'error', 'provider exploded')),
-		{message: 'provider exploded'},
-	)
-	assert.throws(() => reviewerOutput(assistantEnd('  ')), {
+	assert.throws(() => output(assistantEnd('', 'error', 'provider exploded')), {
+		message: 'provider exploded',
+	})
+	assert.throws(() => output(assistantEnd('  ')), {
 		message: 'Reviewer returned no findings or clean verdict',
 	})
-	assert.throws(() => reviewerOutput('not json'), SyntaxError)
+	assert.throws(() => output('not json'), SyntaxError)
 })
 
 test('prompts name the reviewed paths instead of a diff', () => {
@@ -277,7 +280,7 @@ test('runs four reviewers concurrently with the session model', () =>
 		const progress: number[] = []
 		const signal = new AbortController().signal
 		const bundle = await runReviews(
-			{exec} as unknown as ExtensionAPI,
+			{exec, appendUsage: () => {}} as unknown as ExtensionAPI,
 			ctx,
 			['src'],
 			signal,
@@ -330,7 +333,10 @@ test('omits --thinking when the model exposes no level', () =>
 		const calls: {command: string; argv: string[]}[] = []
 		const {ctx} = fakeCtx('/work', {thinkingLevel: undefined})
 		await runReviews(
-			{exec: reviewersExec(calls)} as unknown as ExtensionAPI,
+			{
+				exec: reviewersExec(calls),
+				appendUsage: () => {},
+			} as unknown as ExtensionAPI,
 			ctx,
 			['.'],
 			new AbortController().signal,
@@ -340,6 +346,62 @@ test('omits --thinking when the model exposes no level', () =>
 		for (const {argv} of calls) {
 			assert.equal(argv.includes('--thinking'), false)
 			assert.deepEqual(argv.slice(-4, -1), ['--model', 'prov/mod', '--'])
+		}
+	}))
+
+test('records the usage of every reviewer turn', () =>
+	withTmp(async () => {
+		const turn = (text: string, stopReason: string, cost: number) =>
+			JSON.stringify({
+				type: 'message_end',
+				message: {
+					role: 'assistant',
+					provider: 'prov',
+					model: 'mod',
+					stopReason,
+					content: [{type: 'text', text}],
+					usage: {cost: {total: cost}},
+				},
+			})
+		const exec: Exec = async (command, argv) => {
+			if (command !== 'pi') return result({code: 1})
+			const name = reviewerName(argv)
+			return result({
+				stdout: [
+					turn('', 'toolUse', 0.01),
+					turn(`${name} report`, 'stop', 0.02),
+				].join('\n'),
+			})
+		}
+		const recorded: UsageRecord[] = []
+		const {ctx} = fakeCtx('/work')
+		await runReviews(
+			{
+				exec,
+				appendUsage: (record: UsageRecord) => recorded.push(record),
+			} as unknown as ExtensionAPI,
+			ctx,
+			['.'],
+			new AbortController().signal,
+			() => {},
+		)
+		assert.equal(recorded.length, 8)
+		for (const name of NAMES) {
+			const turns = recorded.filter(
+				(record) => record.note === `simplify ${name}`,
+			)
+			assert.deepEqual(
+				turns.map((record) => [
+					record.kind,
+					record.provider,
+					record.model,
+					record.usage.cost.total,
+				]),
+				[
+					['subagent', 'prov', 'mod', 0.01],
+					['subagent', 'prov', 'mod', 0.02],
+				],
+			)
 		}
 	}))
 
@@ -399,7 +461,7 @@ test('reviewer failures stop the run and remove the reports', async () => {
 			const {ctx} = fakeCtx('/work')
 			await assert.rejects(
 				runReviews(
-					{exec} as unknown as ExtensionAPI,
+					{exec, appendUsage: () => {}} as unknown as ExtensionAPI,
 					ctx,
 					['.'],
 					new AbortController().signal,
@@ -424,7 +486,7 @@ test('ignores missing-model warnings from reviewers', () =>
 			})
 		const {ctx} = fakeCtx('/work')
 		const bundle = await runReviews(
-			{exec} as unknown as ExtensionAPI,
+			{exec, appendUsage: () => {}} as unknown as ExtensionAPI,
 			ctx,
 			['.'],
 			new AbortController().signal,
@@ -444,7 +506,10 @@ test('requires a selected model before starting reviewers', () =>
 		const {ctx} = fakeCtx('/work', {model: undefined})
 		await assert.rejects(
 			runReviews(
-				{exec: reviewersExec(calls)} as unknown as ExtensionAPI,
+				{
+					exec: reviewersExec(calls),
+					appendUsage: () => {},
+				} as unknown as ExtensionAPI,
 				ctx,
 				['.'],
 				new AbortController().signal,

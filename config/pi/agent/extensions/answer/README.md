@@ -9,7 +9,7 @@ This extension finds the questions in the latest complete assistant response. Th
 
 ## How it finds the questions
 
-The extension sends a separate model request to find the questions and their context. It is not a local text parser, so it can cost model usage. It uses the first model that has authentication, in this order:
+The extension sends a separate model request to find the questions and their context. It is not a local text parser, so it can cost model usage. The extension records that usage in the current session, so the footer and `/total-cost` include it. It uses the first model that has authentication, in this order:
 
 1. `openai/gpt-5.6-luna`
 2. `anthropic/claude-sonnet-5`
