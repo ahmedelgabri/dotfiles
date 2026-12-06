@@ -88,8 +88,12 @@ cat >"$sessions/2026-01-01T00-00-00-000Z_$id.jsonl" <<EOF
 {"type":"message","id":"a0b1c2d3","parentId":null,"timestamp":"2026-01-01T00:00:01.000Z","message":{"role":"user","content":"Hello","timestamp":1767225601000}}
 EOF
 
+# The server Rex starts at login has only the launchd environment, so pane
+# shells run all of nix-darwin's /etc/zshenv. A terminal has already run it and
+# set this guard, which would hide an /etc/zshenv that replaces Rex's ZDOTDIR.
 start_server() {
-	HOME="$WORK/home" ZDOTDIR="$WORK/zdot" "$REX_APP" server run --listen "unix://$SOCKET" \
+	env -u __NIX_DARWIN_SET_ENVIRONMENT_DONE \
+		HOME="$WORK/home" ZDOTDIR="$WORK/zdot" "$REX_APP" server run --listen "unix://$SOCKET" \
 		--state-dir "$WORK/state" --config "$ROOT/config/rex/init.lua" \
 		>>"$WORK/server.log" 2>&1 &
 	SERVER_PID=$!

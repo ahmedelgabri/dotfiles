@@ -26,6 +26,7 @@ let
           inherit (config.home-manager.users."${config.my.username}") xdg;
 
           local_zshrc = "${hostConfigHome}/zshrc";
+          zdotdir = "${xdg.configHome}/zsh";
 
           mkExportedShellVars =
             vars:
@@ -144,8 +145,11 @@ let
                     PAGER = "less";
                     PERSONAL_STORAGE = "$HOME/Sync";
                     PROJECTS = "$HOME/${devFolder}";
-                    ZCOMPDUMP_PATH = "${ZDOTDIR}/.zcompdump";
-                    ZDOTDIR = "${xdg.configHome}/zsh";
+                    ZCOMPDUMP_PATH = "${zdotdir}/.zcompdump";
+                    # Keep a ZDOTDIR that is already set: Rex resumes a program by
+                    # pointing ZDOTDIR at its own .zshenv, which then restores ours
+                    # (or unsets it, so ~/.zshenv sets it again).
+                    ZDOTDIR = "\${ZDOTDIR:-${zdotdir}}";
                     # I use a single zk notes dir, so set it and forget
                     ZK_NOTEBOOK_DIR = "${NOTES_DIR}";
                     _ZO_DATA_DIR = "${xdg.configHome}/zoxide";
@@ -277,7 +281,7 @@ let
 
                     path=(
                     	${"$"}{REX_BIN_DIR}
-                    	${"$"}{ZDOTDIR}/bin
+                    	${zdotdir}/bin
                     	${"$"}{HOME}/.local/bin(N-/)
                     	${"$"}path
                     	# For M1/2 machines
@@ -596,6 +600,12 @@ let
             };
 
           home.file.".hushlogin".text = "";
+          # zsh reads this only when ZDOTDIR is unset. That happens when Rex
+          # resumes a program from a server started at login, whose launchd
+          # environment has no ZDOTDIR to restore.
+          home.file.".zshenv".text = ''
+            export ZDOTDIR=${config.xdg.configHome}/zsh
+          '';
         };
     };
 in

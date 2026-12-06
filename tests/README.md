@@ -239,6 +239,7 @@ Setup:
 - The panes run bare zsh, with a pi state directory inside the work directory of the suite.
 - The `pi` rule makes that directory from `HOME`. Thus the server gets a `HOME` inside the work directory.
 - Like the real Rex server, the server has no `PI_CODING_AGENT_DIR`.
+- Like the server that Rex starts at login, the server has no `__NIX_DARWIN_SET_ENVIRONMENT_DONE`, so the pane shells run all of nix-darwin's `/etc/zshenv`. The suite fails if `/etc/zshenv` replaces the `ZDOTDIR` that Rex sets.
 
 Steps:
 
