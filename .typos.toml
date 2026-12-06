@@ -15,4 +15,6 @@ extend-ignore-re = [
   "(?Rm)^.*(#|//|--)\\s*spellchecker:disable-line$",
   "(?m)^\\s*set -ue -o pipefail$",
   "(?m)^eza:ue=36$",
+  # SRI hashes are random base64, so typos can find a "word" in them
+  "sha(256|384|512)-[A-Za-z0-9+/]+=*",
 ]
