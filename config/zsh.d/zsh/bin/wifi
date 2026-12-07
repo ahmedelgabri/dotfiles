@@ -84,8 +84,8 @@ get_formatted_output() {
 			ssid=$(get_wifi_ssid)
 			echo -ne "\UF05A9  $ssid"
 		else
-			# echo -ne "\UF06F5  $interface"
-			echo -ne "\UF06F5 " # Icon for other interfaces
+			# echo -ne "\UF0200  $interface"
+			echo -ne "\UF0200 " # Icon for other interfaces
 		fi
 	else
 		if [ -n "${TMUX-}" ]; then
