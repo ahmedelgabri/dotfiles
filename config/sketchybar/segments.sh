@@ -10,10 +10,6 @@ export PATH
 # The bar must never start a Rex server by itself.
 export REX_AUTOSTART=0
 
-# launchd sets no locale, and in the C locale Bash counts bytes, not
-# characters, when popup_columns pads a row.
-export LC_ALL=C.UTF-8
-
 TMUX_SCRIPTS="$HOME/.config/tmux/scripts"
 
 # plain-dark, see config/kitty/themes/plain-dark.conf. palette_hex below maps
@@ -131,6 +127,9 @@ popup_event() {
 
 # Prints $2 and $3 padded apart to $1 characters, for a right-aligned column.
 popup_columns() {
+	# launchd sets no locale, and in the C locale Bash counts bytes. C.UTF-8
+	# is also built into glibc, so the Linux test sandbox has it too.
+	local LC_ALL=C.UTF-8
 	local gap=$(($1 - ${#2} - ${#3}))
 	((gap > 0)) || gap=1
 	printf '%s%*s%s' "$2" "$gap" '' "$3"
@@ -175,4 +174,23 @@ popup_line() {
 		label.drawing=off width=$((POPUP_COLUMNS * 13 / 2))
 		background.drawing=on background.height=1 background.color="$COLOR_LINE"
 		padding_left=10 padding_right=10)
+}
+
+# Wraps $1 in a directional isolate, so Arabic text does not turn the rest of
+# a label right-to-left.
+isolate() {
+	printf '⁦%s⁩' "$1"
+}
+
+HIJRI_MONTHS_AR=('' محرم صفر 'ربيع الأول' 'ربيع الآخر' 'جمادى الأولى' 'جمادى الآخرة' رجب شعبان رمضان شوال 'ذو القعدة' 'ذو الحجة')
+HIJRI_MONTHS_EN=('' Muharram Safar "Rabi al-Awwal" "Rabi al-Akhir" "Jumada al-Ula" "Jumada al-Akhirah" Rajab "Sha'ban" Ramadan Shawwal "Dhu al-Qa'dah" "Dhu al-Hijjah")
+
+# Prints today's Hijri date as "<day>\t<month number>\t<year>", from the Umm
+# al-Qura calendar of macOS, like the Hammerspoon prayer menu.
+hijri_date() {
+	osascript -l JavaScript -e '
+		ObjC.import("Foundation");
+		const cal = $.NSCalendar.calendarWithIdentifier($.NSCalendarIdentifierIslamicUmmAlQura);
+		const c = cal.componentsFromDate($.NSCalendarUnitDay | $.NSCalendarUnitMonth | $.NSCalendarUnitYear, $.NSDate.date);
+		[c.day, c.month, c.year].join("\t")' 2>/dev/null
 }

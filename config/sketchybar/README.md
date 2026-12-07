@@ -38,8 +38,8 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `segments.sh`  | Shared library: PATH, the plain-dark palette, fonts, the tmux-markup parser, the tmux segment commands, and the helpers' single-instance guard |
 | `segment.sh`   | Plugin for each item that shows a tmux status script                                                                                          |
 | `apple.sh`     | Plugin for the Apple menu: About This Mac, System Settings, Activity Monitor, Force Quit, a reload of the bar, Lock Screen, Sleep, Restart, Shut Down and Log Out |
-| `clock.sh`     | Plugin for the date and time                                                                                                                  |
-| `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`                                                                                          |
+| `clock.sh`     | Plugin for the date and time, and the date popup                                                                                              |
+| `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`, and the prayer popup                                                                    |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
@@ -58,10 +58,18 @@ A click on an item with a popup opens it, and a second click or leaving the item
 
 Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirmation dialog first.
 
+| Item   | Popup                                                                                                                                                                       |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apple  | The Apple menu that the hidden menu bar takes away, plus a reload of the bar                                                                                                |
+| Prayer | The rows of the Hammerspoon prayer menu: location and mosque, Hijri date, the five prayers with a countdown to the next one, and Refresh. A line shows the day from Fajr to Isha. |
+| Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
+
+The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like in the Hammerspoon prayer menu.
+
 ## How it works
 
 - The npm, GitHub, battery and Wi-Fi items run the tmux scripts in [config/tmux/scripts/](../tmux/scripts/). They remove the `#[fg=…]` markup and keep the first colour. Thus the incident and low-battery colours stay.
-- `prayer.sh` and `weather.sh` keep their logic in functions and run `main` only when executed. Thus [tests/sketchybar.sh](../../tests/sketchybar.sh) can source them.
+- The plugins keep their logic in functions and update their item only when executed. Thus [tests/sketchybar.sh](../../tests/sketchybar.sh) can source them.
 - The agent list comes from Rex. Programs report their status to Rex with OSC 7501, and Rex keeps it. `agents.sh` reads the status with `rex block call … program_status`.
 - Claude Code reports its status. Other agents show only if they also report a status.
 - `segments.sh` exports `REX_AUTOSTART=0`, so the bar never starts a Rex server.
@@ -69,7 +77,7 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 ## Gotchas
 
 - Use `PragmataPro VF Liga`, not `PragmataPro VF Mono Liga`. The Mono faces make Nerd Font icons one cell wide, and macOS has no system-wide Nerd Font that draws them at full width.
-- An Arabic word at the start of a label makes the whole label right-to-left. Thus `prayer.sh` wraps the prayer name in a directional isolate (U+2066 to U+2069), so the time stays after it.
+- An Arabic word at the start of a label makes the whole label right-to-left. Thus `isolate` in `segments.sh` wraps Arabic text in a directional isolate (U+2066 to U+2069), so the text after it stays in place.
 - `segments.sh` sets PATH itself, because the PATH from launchd does not have these:
   - A working per-user Nix profile. The launchd PATH has the entry, but launchd does not expand the `$USER` in it.
   - `~/.config/zsh/bin`, for `wifi`.

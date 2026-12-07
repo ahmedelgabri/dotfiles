@@ -19,7 +19,7 @@ Run these commands from the repository root.
 | [mx in Rex](#mx-in-rex)                                   | —                                                | `nix/pkgs/mx/tests/live-rex.sh`   |
 | [Rex config](#rex-config)                                 | `rex-init`                                       | `live/rex-init.sh`                |
 | [resume-report](#resume-report)                           | `resume-report`                                  | —                                 |
-| [SketchyBar](#sketchybar) | `sketchybar` | — |
+| [SketchyBar](#sketchybar)                                 | `sketchybar`                                     | —                                 |
 | [Resume after a Rex restart](#resume-after-a-rex-restart) | —                                                | `live/rex-resume.sh`              |
 | [jj templates](#jj-templates)                             | `jj-templates`                                   | —                                 |
 | [Pi extensions](#pi-extensions)                           | `pi-diff`, `pi-simplify`, `pi-loop`, `pi-notify` | Next to each extension            |
@@ -234,11 +234,12 @@ nix build .#checks.aarch64-darwin.sketchybar
 bash tests/sketchybar.sh
 ```
 
-The suite sources the real [SketchyBar plugins](../config/sketchybar/) and checks the functions that turn command output into what the bar shows. Each plugin runs its `main` only when it is executed, so sourcing it does not call SketchyBar.
+The suite sources the real [SketchyBar plugins](../config/sketchybar/) and checks the functions that turn command output into what the bar shows. Each plugin updates its item only when it is executed, so sourcing it does not call SketchyBar. The Nix check sets `TZDIR` to the `tzdata` package, because the sandbox has no `/usr/share/zoneinfo`.
 
 | Plugin | What the suite checks |
 | --- | --- |
-| `prayer.sh` | The next prayer and the minutes to it, at and after a prayer time, after Isha (tomorrow's Fajr), and with a missing time |
+| `prayer.sh` | The next prayer and the minutes to it, at and after a prayer time, after Isha (tomorrow's Fajr), and with a missing time. The countdown format, and the day line from Fajr to Isha. |
+| `clock.sh` | The offset of another time zone, ahead, behind and the same, with zones that have no summer time so the result does not depend on the date |
 | `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, and a separate clear-sky icon for the night |
 
 ## Resume after a Rex restart

@@ -43,15 +43,15 @@ sketchybar --add event rex_agents_changed \
 # right to left.
 sketchybar --add item clock right \
 	--set clock update_freq=15 icon.drawing=on icon.font="$TEXT_FONT" icon.color="$COLOR_DIM" label.color="$COLOR_FG" \
-	script="$HERE/clock.sh" \
-	--subscribe clock system_woke
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/clock.sh" \
+	--subscribe clock system_woke mouse.clicked mouse.exited.global
 
 sketchybar --add item prayer right \
 	--set prayer update_freq=60 icon.drawing=on icon=$'\U000F1827' \
 	background.drawing=on background.height=22 background.corner_radius=6 \
 	icon.padding_left=8 label.padding_right=8 \
-	script="$HERE/prayer.sh" \
-	--subscribe prayer system_woke
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/prayer.sh" \
+	--subscribe prayer system_woke mouse.clicked mouse.exited.global
 
 # Adds item $1 that shows a tmux status script through segment.sh every $2
 # seconds.
