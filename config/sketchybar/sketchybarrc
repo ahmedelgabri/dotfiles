@@ -64,6 +64,12 @@ add_segment() {
 add_segment wifi 60
 add_segment battery 60
 
+# Polls too, because the mute key sends no volume_change.
+sketchybar --add item volume right \
+	--set volume update_freq=5 icon.drawing=on label.font="$ICON_FONT" \
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/volume.sh" \
+	--subscribe volume volume_change system_woke mouse.clicked mouse.exited.global mouse.scrolled
+
 sketchybar --add item weather right \
 	--set weather update_freq=300 icon.drawing=on label.color="$COLOR_DIM" icon.color="$COLOR_DIM" \
 	script="$HERE/weather.sh" \

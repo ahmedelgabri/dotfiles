@@ -167,6 +167,27 @@ popup_title() {
 		padding_left=10 padding_right=10)
 }
 
+# Adds slider row $1 to the popup of $NAME at $2 percent, with icon $3 and
+# label $4. Without a click command $5 the slider only shows a value; with
+# one, a click or drag runs it with the new value in $PERCENTAGE.
+popup_slider() {
+	local row="$NAME.row.$1"
+	POPUP_ARGS+=(--add slider "$row" "popup.$NAME" $((POPUP_COLUMNS * 13 / 2 - 80))
+		--set "$row" slider.percentage="$2"
+		icon="$3" icon.drawing="$([[ -n "$3" ]] && echo on || echo off)" icon.width=40 icon.color="$COLOR_DIM"
+		label="$4" label.width=40 label.align=right
+		slider.highlight_color="$COLOR_DIM" slider.background.color="$COLOR_LINE"
+		slider.background.height=4 slider.background.corner_radius=2
+		padding_left=10 padding_right=10)
+	if [[ -n "${5-}" ]]; then
+		POPUP_ARGS+=(slider.highlight_color="$COLOR_FG" slider.background.height=6 slider.background.corner_radius=3
+			slider.knob=● slider.knob.drawing=on slider.knob.color="$COLOR_FG"
+			click_script="$5")
+	else
+		POPUP_ARGS+=(slider.knob.drawing=off)
+	fi
+}
+
 # Adds a dividing line $1 to the popup of $NAME.
 popup_line() {
 	local row="$NAME.row.$1"

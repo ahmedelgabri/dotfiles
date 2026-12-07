@@ -15,7 +15,7 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a statu
 | Side  | Items                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Left  | Apple menu, front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
-| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), battery, Wi-Fi, the next prayer, and the date and time |
+| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), volume, battery, Wi-Fi, the next prayer, and the date and time |
 
 Each agent item shows a glyph for the agent's state:
 
@@ -40,6 +40,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `apple.sh`     | Plugin for the Apple menu: About This Mac, System Settings, Activity Monitor, Force Quit, a reload of the bar, Lock Screen, Sleep, Restart, Shut Down and Log Out |
 | `clock.sh`     | Plugin for the date and time, and the date popup                                                                                              |
 | `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`, and the prayer popup                                                                    |
+| `volume.sh`    | Plugin for the volume icon and meter, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
@@ -62,11 +63,14 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Apple  | The Apple menu that the hidden menu bar takes away, plus a reload of the bar                                                                                                |
 | Prayer | The rows of the Hammerspoon prayer menu: location and mosque, Hijri date, the five prayers with a countdown to the next one, and Refresh. A line shows the day from Fajr to Isha. |
+| Volume | Sliders for the output and mic volume, Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
 
 The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like in the Hammerspoon prayer menu.
 
 ## How it works
+
+- The volume item updates on `volume_change`, and also polls every 5 seconds, because the mute key sends no `volume_change`. Scrolling on it changes the volume in steps of 5.
 
 - The npm, GitHub, battery and Wi-Fi items run the tmux scripts in [config/tmux/scripts/](../tmux/scripts/). They remove the `#[fg=…]` markup and keep the first colour. Thus the incident and low-battery colours stay.
 - The plugins keep their logic in functions and update their item only when executed. Thus [tests/sketchybar.sh](../../tests/sketchybar.sh) can source them.

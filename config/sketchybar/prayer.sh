@@ -63,11 +63,7 @@ fill_popup() {
 	if [[ -n "$day" ]]; then
 		popup_row hijri $'\U000F0F65' "$(isolate "$day ${HIJRI_MONTHS_AR[month]} ${year}هـ")"
 	fi
-	POPUP_ARGS+=(--add slider "$NAME.row.day" "popup.$NAME" $((POPUP_COLUMNS * 13 / 2))
-		--set "$NAME.row.day" slider.percentage="$(day_progress "$now" <<<"$json" 2>/dev/null || echo 0)"
-		slider.highlight_color="$COLOR_DIM" slider.background.color="$COLOR_LINE"
-		slider.background.height=4 slider.background.corner_radius=2 slider.knob.drawing=off
-		padding_left=10 padding_right=10)
+	popup_slider day "$(day_progress "$now" <<<"$json" 2>/dev/null || echo 0)" Fajr Isha
 	popup_line line1
 	for spec in "${PRAYER_LABELS[@]}"; do
 		key="${spec%%:*}" label="${spec#*:}"

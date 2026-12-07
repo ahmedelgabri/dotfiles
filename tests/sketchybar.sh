@@ -53,4 +53,12 @@ expect "at sunrise" "$(weather_now 514 <<<"$weather")" $'113\tday\t7\t10'
 expect "at sunset" "$(weather_now 986 <<<"$weather")" $'113\tnight\t7\t10'
 [[ "$(weather_icon 113 day)" != "$(weather_icon 113 night)" ]] || fail "clear sky has one icon for day and night"
 
+# shellcheck source=SCRIPTDIR/../config/sketchybar/volume.sh
+source "$BAR/volume.sh"
+
+expect "volume meter" "$(volume_glyphs 60 false | cut -f2)" "▰▰▰▱▱"
+expect "full volume" "$(volume_glyphs 100 false | cut -f2)" "▰▰▰▰▰"
+expect "muted meter" "$(volume_glyphs 60 true | cut -f2)" "▱▱▱▱▱"
+[[ "$(volume_glyphs 60 true | cut -f1)" == "$(volume_glyphs 0 false | cut -f1)" ]] || fail "muted and zero volume have different icons"
+
 echo "sketchybar: ok"

@@ -239,6 +239,7 @@ The suite sources the real [SketchyBar plugins](../config/sketchybar/) and check
 | Plugin | What the suite checks |
 | --- | --- |
 | `prayer.sh` | The next prayer and the minutes to it, at and after a prayer time, after Isha (tomorrow's Fajr), and with a missing time. The countdown format, and the day line from Fajr to Isha. |
+| `volume.sh` | The five-step meter at 60% and 100%, an empty meter when muted, and one icon for muted and zero volume |
 | `clock.sh` | The offset of another time zone, ahead, behind and the same, with zones that have no summer time so the result does not depend on the date |
 | `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, and a separate clear-sky icon for the night |
 
