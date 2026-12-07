@@ -149,6 +149,22 @@ agent_rows() {
 	done
 }
 
+# Shows agent block $1 in the Rex app. `rex focus` moves only the server's
+# focus, and the app keeps its tab, so the app's own session.select switches
+# it to the agent's session and window first.
+focus_agent() {
+	local block="$1" session window="" app
+	for session in $(rex ls --json | jq -r '.sessions[].session_id'); do
+		window="$(rex block ls -s "$session" --json | jq -r --arg b "$block" '.blocks[] | select(.block_id == $b) | .window_id')"
+		[[ -z "$window" ]] || break
+	done
+	[[ -n "$window" ]] || return 1
+	app="$(rex client ls --json | jq -r 'first(.clients[] | select(.info.kind == "app")) | .client_id')"
+	[[ -z "$app" ]] || rex -C "$app" "do" session.select session_id="$session" window_id="$window" >/dev/null
+	rex -s "$block" focus "$block" >/dev/null
+	open -a Rex
+}
+
 fill_popup() {
 	local POPUP_WIDTH="$POPUP_WIDE" now item label text icon icon_color agent window left seconds weekday long shown="" reset color error checked oldest=""
 	local -i row=0
@@ -165,7 +181,7 @@ fill_popup() {
 		*) color="$COLOR_DIM" ;;
 		esac
 		popup_info "agent.$row" "$icon" "$label" "$text" "$([[ "$text" == idle* ]] && echo "$COLOR_DIM" || echo "$COLOR_FG")" "$color" \
-			"rex -s 'block:${item#agent.}' focus 'block:${item#agent.}' && open -a Rex"
+			"'${BASH_SOURCE[0]}' focus 'block:${item#agent.}'"
 		POPUP_ARGS+=(icon.color="$icon_color")
 	done < <(agent_rows)
 	((row > 0)) || { popup_key none "" "No agents"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
@@ -209,6 +225,8 @@ refresh_in_background() {
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 	if [[ "${1-}" == refresh ]]; then
 		refresh_limits
+	elif [[ "${1-}" == focus ]]; then
+		focus_agent "$2"
 	elif popup_event; then
 		checked="$(jq -r '[.[].checked] | min // 0' "$LIMITS_CACHE" 2>/dev/null)"
 		if [[ "$SENDER" == mouse.clicked ]] && (($(date +%s) - ${checked:-0} > LIMITS_MAX_AGE)); then
