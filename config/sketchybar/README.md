@@ -47,7 +47,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`, and the prayer popup                                                                    |
 | `keep_awake.sh` | Plugin for keep-awake: the bar's own `caffeinate`, its popup, and the apps that keep the Mac awake |
 | `tailscale.sh` | Plugin for the Tailscale state, from `tailscale status --json`, and the device popup |
-| `volume.sh`    | Plugin for the volume icon and meter, scrolling on it, and the volume popup                                                                   |
+| `volume.sh`    | Plugin for the volume icon, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour, and the weather popup |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
 | `agents_menu.sh` | Plugin for the empty item that holds the agents popup: and the Claude and Codex plan limits in `~/.cache/sketchybar/limits.json` |

@@ -69,10 +69,7 @@ expect "forecast" "$(weather_forecast <<<"$forecast")" $'Tue\t116\t9\t4'
 # shellcheck source=SCRIPTDIR/../config/sketchybar/volume.sh
 source "$BAR/volume.sh"
 
-expect "volume meter" "$(volume_glyphs 60 false | cut -f2)" "▰▰▰▱▱"
-expect "full volume" "$(volume_glyphs 100 false | cut -f2)" "▰▰▰▰▰"
-expect "muted meter" "$(volume_glyphs 60 true | cut -f2)" "▱▱▱▱▱"
-[[ "$(volume_glyphs 60 true | cut -f1)" == "$(volume_glyphs 0 false | cut -f1)" ]] || fail "muted and zero volume have different icons"
+[[ "$(volume_icon 60 true)" == "$(volume_icon 0 false)" ]] || fail "muted and zero volume have different icons"
 
 # shellcheck source=SCRIPTDIR/../config/sketchybar/calendar.sh
 source "$BAR/calendar.sh"

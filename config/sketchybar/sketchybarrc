@@ -94,7 +94,7 @@ add_segment battery 60
 
 # Polls too, because the mute key sends no volume_change.
 sketchybar --add item volume right \
-	--set volume update_freq=5 icon.drawing=on label.font="$ICON_FONT" \
+	--set volume update_freq=5 icon.drawing=on label.drawing=off "${ICON_ONLY[@]}" \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/volume.sh" \
 	--subscribe volume volume_change system_woke mouse.clicked mouse.exited.global mouse.scrolled
 

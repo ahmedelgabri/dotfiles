@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Shows the output volume as an icon and a five-step meter. Scrolling on it
-# changes the volume; its popup has sliders for output and mic, and Mute.
+# Shows the output volume as an icon. Scrolling on it changes the volume;
+# its popup has sliders for output and mic, and Mute.
 
 # shellcheck source=SCRIPTDIR/segments.sh
 source "$(dirname "${BASH_SOURCE[0]}")/segments.sh"
@@ -14,22 +14,17 @@ volume_settings() {
 		-e 'return (output volume of s as text) & tab & (input volume of s as text) & tab & (output muted of s as text)' 2>/dev/null
 }
 
-# Prints the icon and the meter for volume $1, muted when $2 is "true".
-volume_glyphs() {
-	local icon meter="" step
+# Prints the icon for volume $1, muted when $2 is "true".
+volume_icon() {
 	if [[ "$2" == true || "$1" -eq 0 ]]; then
-		icon=$'\U000F075F'
+		echo $'\U000F075F'
 	elif (($1 < 34)); then
-		icon=$'\U000F057F'
+		echo $'\U000F057F'
 	elif (($1 < 67)); then
-		icon=$'\U000F0580'
+		echo $'\U000F0580'
 	else
-		icon=$'\U000F057E'
+		echo $'\U000F057E'
 	fi
-	for step in 1 2 3 4 5; do
-		if [[ "$2" != true ]] && (($1 >= step * 20 - 10)); then meter+="▰"; else meter+="▱"; fi
-	done
-	printf '%s\t%s\n' "$icon" "$meter"
 }
 
 # Prints the name of the default output device.
@@ -57,7 +52,7 @@ fill_popup() {
 }
 
 update_item() {
-	local output muted icon meter
+	local output muted
 	if [[ "${SENDER-}" == volume_change && -n "${INFO-}" ]]; then
 		output="$INFO"
 		muted="$(osascript -e 'output muted of (get volume settings)' 2>/dev/null)"
@@ -65,8 +60,7 @@ update_item() {
 		IFS=$'\t' read -r output _ muted < <(volume_settings)
 	fi
 	[[ -n "$output" ]] || output=0
-	IFS=$'\t' read -r icon meter < <(volume_glyphs "$output" "$muted")
-	sketchybar --set "$NAME" icon="$icon" label="$meter"
+	sketchybar --set "$NAME" icon="$(volume_icon "$output" "$muted")"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
