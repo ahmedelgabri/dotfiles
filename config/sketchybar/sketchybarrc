@@ -20,6 +20,11 @@ sketchybar --default \
 	padding_left=8 padding_right=8
 
 # Left side, laid out from the screen edge inward.
+sketchybar --add item apple left \
+	--set apple icon=$'\uF8FF' icon.drawing=on icon.font="SF Pro:Regular:16.0" label.drawing=off \
+	padding_right=12 popup.align=left "${POPUP_STYLE[@]}" script="$HERE/apple.sh" \
+	--subscribe apple mouse.clicked mouse.exited.global
+
 sketchybar --add item front_app left \
 	--set front_app label.font="$BOLD_FONT" script="$HERE/front_app.sh" \
 	--subscribe front_app front_app_switched

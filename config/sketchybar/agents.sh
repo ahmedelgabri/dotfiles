@@ -51,7 +51,7 @@ agents="$(list_agents)"
 shown="$(sketchybar --query bar | jq -r '.items[] | select(startswith("agent."))')"
 
 args=()
-order=(front_app agents)
+order=(apple front_app agents)
 working=()
 while IFS=$'\t' read -r item state name; do
 	[[ -n "$item" ]] || continue

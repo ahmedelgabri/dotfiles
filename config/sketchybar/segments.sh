@@ -10,6 +10,10 @@ export PATH
 # The bar must never start a Rex server by itself.
 export REX_AUTOSTART=0
 
+# launchd sets no locale, and in the C locale Bash counts bytes, not
+# characters, when popup_columns pads a row.
+export LC_ALL=C.UTF-8
+
 TMUX_SCRIPTS="$HOME/.config/tmux/scripts"
 
 # plain-dark, see config/kitty/themes/plain-dark.conf. palette_hex below maps
@@ -23,9 +27,31 @@ COLOR_RED=0xfff2777a
 # Background of the prayer pill, shown when the prayer is close.
 COLOR_PILL_ALERT=0xff2a1d1d
 
+COLOR_LINE=0xff303030
+
 TEXT_FONT="PragmataPro VF Liga:Regular:13.0"
 BOLD_FONT="PragmataPro VF Liga:Bold:13.0"
 ICON_FONT="PragmataPro VF Liga:Regular:15.0"
+
+# Every popup looks the same. sketchybarrc sets these on each item that owns
+# a popup.
+POPUP_STYLE=(
+	popup.background.color=0xf0161616
+	popup.background.border_color=0xff2c2c2c
+	popup.background.border_width=1
+	popup.background.corner_radius=9
+	popup.background.shadow.drawing=on
+	popup.blur_radius=20
+	popup.y_offset=6
+)
+# Popups are this many characters wide; the font is monospaced, and a
+# character is 6.5 points wide. A row's 24-point icon and the wider ⌘-style
+# keys take about 5 of them, so text padded to POPUP_ROW_COLUMNS ends where
+# a title ends.
+POPUP_COLUMNS=40
+POPUP_ROW_COLUMNS=$((POPUP_COLUMNS - 5))
+# Rows that open something end with this icon (open in new).
+OPEN_ICON=$'\U000F03CC'
 
 # agents.sh lists the items of working agents here for spinner.sh to animate.
 AGENTS_WORKING_FILE="${TMPDIR:-/tmp}/sketchybar-agents-working"
@@ -80,4 +106,73 @@ run_segment() {
 	*) return 1 ;;
 	esac
 	"${cmd[@]}" 2>/dev/null | parse_tmux "$fallback"
+}
+
+# Handles the popup events of the item $NAME: a click toggles its popup, and
+# leaving the item and its popup closes it. Before the popup opens, the
+# plugin's fill_popup, if it has one, rebuilds the rows. Returns 1 for any
+# other event, which the plugin then handles itself.
+popup_event() {
+	case "${SENDER-}" in
+	mouse.clicked)
+		if [[ "$(sketchybar --query "$NAME" | jq -r .popup.drawing)" == on ]]; then
+			sketchybar --set "$NAME" popup.drawing=off
+		else
+			if declare -F fill_popup >/dev/null; then
+				fill_popup
+			fi
+			sketchybar --set "$NAME" popup.drawing=on
+		fi
+		;;
+	mouse.exited.global) sketchybar --set "$NAME" popup.drawing=off ;;
+	*) return 1 ;;
+	esac
+}
+
+# Prints $2 and $3 padded apart to $1 characters, for a right-aligned column.
+popup_columns() {
+	local gap=$(($1 - ${#2} - ${#3}))
+	((gap > 0)) || gap=1
+	printf '%s%*s%s' "$2" "$gap" '' "$3"
+}
+
+# The popup_* builders below add to the array POPUP_ARGS. The plugin starts
+# it with popup_clear and sends it with `sketchybar "${POPUP_ARGS[@]}"`.
+
+# Removes every row of the popup of $NAME.
+popup_clear() {
+	POPUP_ARGS=(--remove "/^${NAME//./\\.}\\.row\\./")
+}
+
+# Adds row $1 to the popup of $NAME: icon $2, label $3, and an optional
+# click command $4. A click runs the command and closes the popup; a row
+# without a command is plain text.
+popup_row() {
+	local row="$NAME.row.$1"
+	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
+		icon="$2" icon.drawing=on icon.width=24 icon.color="$COLOR_DIM"
+		label="$3" label.color="$COLOR_FG"
+		padding_left=10 padding_right=10)
+	if [[ -n "${4-}" ]]; then
+		POPUP_ARGS+=(click_script="$4; sketchybar --set $NAME popup.drawing=off")
+	fi
+}
+
+# Adds the title row $1 of the popup of $NAME: $2 on the left in bold, $3 on
+# the right.
+popup_title() {
+	local row="$NAME.row.$1"
+	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
+		label="$(popup_columns "$POPUP_COLUMNS" "$2" "$3")"
+		label.font="$BOLD_FONT" label.color="$COLOR_DIM"
+		padding_left=10 padding_right=10)
+}
+
+# Adds a dividing line $1 to the popup of $NAME.
+popup_line() {
+	local row="$NAME.row.$1"
+	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
+		label.drawing=off width=$((POPUP_COLUMNS * 13 / 2))
+		background.drawing=on background.height=1 background.color="$COLOR_LINE"
+		padding_left=10 padding_right=10)
 }

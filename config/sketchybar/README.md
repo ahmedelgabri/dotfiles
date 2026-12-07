@@ -14,7 +14,7 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a statu
 
 | Side  | Items                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Left  | Front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
+| Left  | Apple menu, front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
 | Right | npm and GitHub incidents, weather (condition, temperature, wind speed), battery, Wi-Fi, the next prayer, and the date and time |
 
 Each agent item shows a glyph for the agent's state:
@@ -37,6 +37,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `sketchybarrc` | Bar, items, and the two background helpers                                                                                                    |
 | `segments.sh`  | Shared library: PATH, the plain-dark palette, fonts, the tmux-markup parser, the tmux segment commands, and the helpers' single-instance guard |
 | `segment.sh`   | Plugin for each item that shows a tmux status script                                                                                          |
+| `apple.sh`     | Plugin for the Apple menu: About This Mac, System Settings, Activity Monitor, Force Quit, a reload of the bar, Lock Screen, Sleep, Restart, Shut Down and Log Out |
 | `clock.sh`     | Plugin for the date and time                                                                                                                  |
 | `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`                                                                                          |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
@@ -44,6 +45,18 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
 | `rex-watch.sh` | Helper that follows `rex events --all` and triggers `rex_agents_changed` on each agent status change                                          |
 | `spinner.sh`   | Helper that animates working agents, because `update_freq` cannot be less than one second                                                     |
+
+## Popups
+
+A click on an item with a popup opens it, and a second click or leaving the item and its popup closes it. `segments.sh` holds the shared parts:
+
+- `POPUP_STYLE` gives every popup the same look.
+- `popup_event` handles the clicks and the closing. Before a popup opens, it calls the plugin's `fill_popup`, which rebuilds the rows from current data.
+- `popup_title`, `popup_row` and `popup_line` build the rows. A row with a command runs it on click and closes the popup.
+- Rows that open something end with the "open in new" icon (`OPEN_ICON`).
+- The font is monospaced, so `popup_columns` pads text into a right-aligned column, such as the keyboard shortcuts of the Apple menu.
+
+Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirmation dialog first.
 
 ## How it works
 
