@@ -212,12 +212,19 @@ popup_add() {
 		label.drawing=on label.font="$TEXT_FONT" label.color="$COLOR_FG" label.padding_left=0 label.padding_right=6)
 }
 
+# Prints command $1 with this PATH. SketchyBar runs a click_script with the
+# PATH from launchd, which has no `rex` or `mycal`. Single quotes, because
+# `sketchybar --query` prints a backslash unescaped, which breaks its JSON.
+click_command() {
+	printf "export PATH='%s'; %s" "$PATH" "$1"
+}
+
 # Makes row $1 clickable: a click runs $2 and closes the popup, and the row
 # shows a background under the pointer, like a menu. The subscriptions go
 # last, in popup_send, so the caller can still add properties to the row.
 popup_click() {
 	local row="$NAME.row.$1"
-	POPUP_ARGS+=(click_script="$2; sketchybar --set $NAME popup.drawing=off" script="$SKETCHYBAR_DIR/hover.sh")
+	POPUP_ARGS+=(click_script="$(click_command "$2"); sketchybar --set $NAME popup.drawing=off" script="$SKETCHYBAR_DIR/hover.sh")
 	POPUP_SUBSCRIPTIONS+=(--subscribe "$row" mouse.entered mouse.exited)
 }
 
@@ -288,7 +295,7 @@ popup_slider() {
 		# SketchyBar measures figure spaces too narrow, so right alignment
 		# shifts a value with fewer spaces; a fixed width aligns it instead.
 		label="${4// /$FIGURE_SPACE}" label.padding_left=8 label.width=$((right_width + 8)) label.color="${6:-$COLOR_FG}")
-	[[ -z "${5-}" ]] || POPUP_ARGS+=(click_script="$5")
+	[[ -z "${5-}" ]] || POPUP_ARGS+=(click_script="$(click_command "$5")")
 }
 
 # Adds a dividing line $1.

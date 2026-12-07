@@ -109,4 +109,5 @@ The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like i
   - `~/.config/zsh/bin`, for `wifi`.
   - Rex's app bundle.
   - Homebrew's `bin`, for `mycal`, which comes from a cask.
+- SketchyBar runs a `click_script` with launchd's PATH, not the plugin's, so `popup_click` puts the plugin's PATH in front of the command (`click_command`).
 - macOS 27 breaks SketchyBar's `alias` items ([FelixKratz/SketchyBar#849](https://github.com/FelixKratz/SketchyBar/issues/849)). Thus the bar cannot show copies of other apps' menu bar items.

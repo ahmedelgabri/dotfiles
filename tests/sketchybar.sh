@@ -71,6 +71,10 @@ source "$BAR/volume.sh"
 
 [[ "$(volume_icon 60 true)" == "$(volume_icon 0 false)" ]] || fail "muted and zero volume have different icons"
 
+# A click_script starts with launchd's PATH; the command brings its own.
+# shellcheck disable=SC2016 # $PATH expands in the inner shell
+expect "click PATH" "$(env -i "$BASH" -c "$(PATH='/opt/a b:/usr/bin' click_command 'echo "$PATH"')")" "/opt/a b:/usr/bin"
+
 # shellcheck source=SCRIPTDIR/../config/sketchybar/calendar.sh
 source "$BAR/calendar.sh"
 
