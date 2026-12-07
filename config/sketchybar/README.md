@@ -15,7 +15,7 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a statu
 | Side  | Items                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Left  | Apple menu, front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
-| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), volume, battery, Wi-Fi, the next MyCal event, the next prayer, and the date and time |
+| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), volume, battery, Wi-Fi, Tailscale, the next MyCal event, the next prayer, and the date and time |
 
 Each agent item shows a glyph for the agent's state:
 
@@ -27,6 +27,8 @@ Each agent item shows a glyph for the agent's state:
 | Idle              | No glyph     |
 
 The items have no separators. Their padding spaces them. Their text is a muted grey (`COLOR_MUTED`); only the time uses the bright foreground colour.
+
+The Tailscale icon is muted when Tailscale is connected, faint when it is stopped, and red when it needs a login.
 
 Within 30 minutes of the next prayer, its item turns into a red pill, like the red title of the Hammerspoon prayer menu.
 
@@ -41,6 +43,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `calendar.sh`  | Plugin for the next MyCal event, from `mycal next --json`, and the agenda and month popup |
 | `clock.sh`     | Plugin for the date and time, and the date popup                                                                                              |
 | `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`, and the prayer popup                                                                    |
+| `tailscale.sh` | Plugin for the Tailscale state, from `tailscale status --json`, and the device popup |
 | `volume.sh`    | Plugin for the volume icon and meter, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
@@ -67,6 +70,7 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | Prayer | The rows of the Hammerspoon prayer menu: location and mosque, Hijri date, the five prayers with a countdown to the next one, and Refresh. A line shows the day from Fajr to Isha. |
 | Volume | Sliders for the output and mic volume, Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
 | MyCal  | Today and tomorrow from `mycal events --json`. Today's past events fold into one "done" row; the next timed event gets its time to start and a Join row for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today in brackets and a dot on days with timed events, and an Agenda row switches back. |
+| Tailscale | Connect or Disconnect, this Mac, and up to 8 other devices, online ones first. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
 
 The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like in the Hammerspoon prayer menu.

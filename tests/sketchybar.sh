@@ -87,4 +87,24 @@ expect "month grid" "$(month_grid 2026-12-20 $'03\n15' 2026-12-07 | head -3)" "$
 	'      1   2   3·  4   5   6' \
 	'[ 7]  8   9  10  11  12  13')"
 
+# shellcheck source=SCRIPTDIR/../config/sketchybar/tailscale.sh
+source "$BAR/tailscale.sh"
+
+tailnet='{
+	"Self": {"HostName": "mac", "DNSName": "mac.tail.ts.net.", "TailscaleIPs": ["100.64.0.1", "fd7a::1"]},
+	"Peer": {
+		"k1": {"HostName": "old", "DNSName": "old.tail.ts.net.", "TailscaleIPs": ["100.64.0.4"], "Online": false, "LastSeen": "2026-12-04T12:00:00.5Z"},
+		"k2": {"HostName": "localhost", "DNSName": "ipad.tail.ts.net.", "TailscaleIPs": ["100.64.0.3"], "Online": true},
+		"k3": {"HostName": "box", "DNSName": "", "TailscaleIPs": ["100.64.0.2"], "Online": true},
+		"k4": {"HostName": "phone", "DNSName": "phone.tail.ts.net.", "TailscaleIPs": ["100.64.0.5"], "Online": false, "LastSeen": "2026-12-07T11:20:00Z"}
+	}
+}'
+# 2026-12-07T12:00:00Z
+expect "tailnet devices" "$(tailscale_devices 1796644800 <<<"$tailnet")" "$(printf '%s\n' \
+	$'self\tmac\t100.64.0.1\t' \
+	$'online\tbox\t100.64.0.2\t' \
+	$'online\tipad\t100.64.0.3\t' \
+	$'offline\told\t100.64.0.4\t3d ago' \
+	$'offline\tphone\t100.64.0.5\t40m ago')"
+
 echo "sketchybar: ok"

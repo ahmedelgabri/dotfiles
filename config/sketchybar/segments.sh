@@ -21,6 +21,7 @@ COLOR_MUTED=0xff969896
 COLOR_DIM=0xff666666
 COLOR_FAINT=0xff4a4a4a
 COLOR_RED=0xfff2777a
+COLOR_GREEN=0xffb5bd68
 # Background of the prayer pill, shown when the prayer is close.
 COLOR_PILL_ALERT=0xff2a1d1d
 

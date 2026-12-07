@@ -58,6 +58,12 @@ sketchybar --add item calendar right \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/calendar.sh" \
 	--subscribe calendar system_woke mouse.clicked mouse.exited.global
 
+# No font here has the Tailscale logo, so the item uses a network icon.
+sketchybar --add item tailscale right \
+	--set tailscale update_freq=30 icon.drawing=on icon=$'\U000F0317' \
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/tailscale.sh" \
+	--subscribe tailscale system_woke mouse.clicked mouse.exited.global
+
 # Adds item $1 that shows a tmux status script through segment.sh every $2
 # seconds.
 add_segment() {
