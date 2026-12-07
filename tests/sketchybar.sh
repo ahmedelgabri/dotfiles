@@ -107,4 +107,22 @@ expect "tailnet devices" "$(tailscale_devices 1796644800 <<<"$tailnet")" "$(prin
 	$'offline\told\t100.64.0.4\t3d ago' \
 	$'offline\tphone\t100.64.0.5\t40m ago')"
 
+# shellcheck source=SCRIPTDIR/../config/sketchybar/keep_awake.sh
+source "$BAR/keep_awake.sh"
+
+assertions='Assertion status system-wide:
+   PreventUserIdleSystemSleep     1
+Listed by owning process:
+   pid 396(powerd): [0x0000149100018990] 11:12:25 PreventUserIdleSystemSleep named: "Powerd - Prevent sleep while display is on"
+   pid 453(WindowServer): [0x0000821d00098a92] 00:00:23 UserIsActive named: "tickle"
+	Timeout will fire in 577 secs Action=TimeoutActionRelease
+   pid 50608(caffeinate): [0x0000b1c90001824d] 00:01:38 PreventUserIdleSystemSleep named: "caffeinate command-line tool"
+   pid 50700(caffeinate): [0x0000b1c90001824e] 01:39:00 PreventUserIdleDisplaySleep named: "caffeinate command-line tool"
+   pid 1408(Hammerspoon): [0x0000149900058999] 11:12:18 PreventUserIdleDisplaySleep named: "hs.caffeinate"
+Kernel Assertions: 0x104=USB,MAGICWAKE
+   id=579  level=255 0x4=USB creat=07/12/2026, 11:03 description=com.apple.usb.externaldevice.00100000 owner=USB2.0 Hub'
+expect "held by" "$(held_by <<<"$assertions")" $'Hammerspoon\t40338\ncaffeinate\t5940'
+expect "hours" "$(short_duration 5940)" "1h 39m"
+expect "minutes" "$(short_duration 59)" "0m"
+
 echo "sketchybar: ok"

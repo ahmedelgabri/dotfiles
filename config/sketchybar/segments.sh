@@ -22,6 +22,7 @@ COLOR_DIM=0xff666666
 COLOR_FAINT=0xff4a4a4a
 COLOR_RED=0xfff2777a
 COLOR_GREEN=0xffb5bd68
+COLOR_YELLOW=0xfff0c674
 # Background of the prayer pill, shown when the prayer is close.
 COLOR_PILL_ALERT=0xff2a1d1d
 
@@ -202,6 +203,12 @@ popup_line() {
 		label.drawing=off width=$((POPUP_COLUMNS * 13 / 2))
 		background.drawing=on background.height=1 background.color="$COLOR_LINE"
 		padding_left=10 padding_right=10)
+}
+
+# Prints $1 seconds as "1h 39m" or "12m".
+short_duration() {
+	local h=$(($1 / 3600)) m=$(($1 % 3600 / 60))
+	if ((h > 0)); then printf '%dh %dm' "$h" "$m"; else printf '%dm' "$m"; fi
 }
 
 # Wraps $1 in a directional isolate, so Arabic text does not turn the rest of

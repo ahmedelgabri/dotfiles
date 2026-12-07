@@ -58,6 +58,13 @@ sketchybar --add item calendar right \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/calendar.sh" \
 	--subscribe calendar system_woke mouse.clicked mouse.exited.global
 
+# A right click opens the popup, because a left click turns keep-awake on
+# or off.
+sketchybar --add item keep_awake right \
+	--set keep_awake update_freq=30 icon.drawing=on icon=$'\U000F0176' \
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/keep_awake.sh" \
+	--subscribe keep_awake system_woke mouse.clicked mouse.exited.global
+
 # No font here has the Tailscale logo, so the item uses a network icon.
 sketchybar --add item tailscale right \
 	--set tailscale update_freq=30 icon.drawing=on icon=$'\U000F0317' \
