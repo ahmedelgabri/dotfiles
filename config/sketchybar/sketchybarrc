@@ -31,10 +31,10 @@ sketchybar --add item front_app left \
 	--set front_app label.font="$BOLD_FONT" script="$HERE/front_app.sh" \
 	--subscribe front_app front_app_switched
 
-# Its popup lists the agents and the plan limits left, so a click on an agent
-# item can focus that agent.
+# An empty item before the agents holds their popup: the agents and the plan
+# limits left. A click on any agent item opens it; agents.sh sizes it.
 sketchybar --add item agents_menu left \
-	--set agents_menu update_freq=300 icon.drawing=on icon=$'\U000F06A9' \
+	--set agents_menu update_freq=300 icon.drawing=off label.drawing=on label="" padding_left=0 padding_right=0 \
 	popup.align=left "${POPUP_STYLE[@]}" script="$HERE/agents_menu.sh" \
 	--subscribe agents_menu system_woke mouse.clicked mouse.exited.global
 
@@ -47,6 +47,12 @@ sketchybar --add event rex_agents_changed \
 	--subscribe agents rex_agents_changed system_woke
 "$HERE/rex-watch.sh" >/dev/null 2>&1 &
 "$HERE/spinner.sh" >/dev/null 2>&1 &
+
+# The next MyCal event comes after the agents; agents.sh keeps it last.
+sketchybar --add item calendar left \
+	--set calendar update_freq=60 icon.drawing=on "${ICON_ONLY[@]}" label.padding_right=8 \
+	popup.align=left "${POPUP_STYLE[@]}" script="$HERE/calendar.sh" \
+	--subscribe calendar system_woke mouse.clicked mouse.exited.global
 
 # Right-side items are laid out from the screen edge inward, so they are added
 # right to left.
@@ -61,11 +67,6 @@ sketchybar --add item prayer right \
 	icon.padding_left=8 label.padding_right=8 \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/prayer.sh" \
 	--subscribe prayer system_woke mouse.clicked mouse.exited.global
-
-sketchybar --add item calendar right \
-	--set calendar update_freq=60 icon.drawing=on "${ICON_ONLY[@]}" label.padding_right=8 \
-	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/calendar.sh" \
-	--subscribe calendar system_woke mouse.clicked mouse.exited.global
 
 # A right click opens the popup, because a left click turns keep-awake on
 # or off.

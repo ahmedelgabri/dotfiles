@@ -14,8 +14,8 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a statu
 
 | Side  | Items                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Left  | Apple menu, front app, the agents icon, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
-| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), volume, battery, Wi-Fi, Tailscale, keep-awake, the next MyCal event, the next prayer, and the date and time |
+| Left  | Apple menu, front app, one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab), then the next MyCal event |
+| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), volume, battery, Wi-Fi, Tailscale, keep-awake, the next prayer, and the date and time |
 
 Each agent item shows a glyph for the agent's state:
 
@@ -50,7 +50,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `volume.sh`    | Plugin for the volume icon and meter, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour, and the weather popup |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
-| `agents_menu.sh` | Plugin for the agents icon: the agents popup, and the Claude and Codex plan limits in `~/.cache/sketchybar/limits.json` |
+| `agents_menu.sh` | Plugin for the empty item that holds the agents popup: and the Claude and Codex plan limits in `~/.cache/sketchybar/limits.json` |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
 | `rex-watch.sh` | Helper that follows `rex events --all` and triggers `rex_agents_changed` on each agent status change                                          |
 | `spinner.sh`   | Helper that animates working agents, because `update_freq` cannot be less than one second                                                     |
@@ -77,7 +77,7 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | Prayer | The rows of the Hammerspoon prayer menu: location and mosque, the Hijri date, a line for the day from Fajr to Isha with a red mark for now, and the five prayers with a countdown to the next one, which turns red within 30 minutes. Then the source, and Refresh. |
 | Volume | Sliders for the output and mic volume (click to set), Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
 | MyCal  | Today and tomorrow from `mycal events --json`. Time and dot take the colour of the calendar. Only the last two past events of today show, dim and marked done; the next timed event gets a row with its time to start, end, place and Join for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today boxed, a dot under days with timed events and the next three events, and an Agenda row switches back. |
-| Agents | Every agent with its app, and its state in the state's colour with, unless it is working, the time since. A click on the name focuses its Rex pane, as a click on its bar item does. LIMITS LEFT has one bar per plan window, with the percent left and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 30% left and red at 10%; the icon takes the colour of the lowest one. |
+| Agents | Every agent with its app, and its state in the state's colour with, unless it is working, the time since. A click on any agent item in the bar opens this popup, and a click on an agent's name here focuses its Rex pane. LIMITS LEFT has one bar per plan window, with the percent left and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 30% left and red at 10%. |
 | Keep awake | 30m, 1h, 2h or until off, with a check on the one that runs; "held by": every app that keeps the Mac or its display awake, from `pmset -g assertions`; and Turn off. |
 | Tailscale | The status with Connect or Disconnect, this Mac, and up to 8 other devices, online ones first, with the exit node in use marked. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
 | Weather | The condition, temperature and feels-like, wind, humidity, sunrise and sunset, the moon phase, and the next two days, all from the same cached wttr.in answer as the bar |

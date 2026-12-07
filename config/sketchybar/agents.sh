@@ -61,7 +61,7 @@ while IFS=$'\t' read -r item state name; do
 		args+=(--add item "$item" left
 			--set "$item" icon.font="PragmataPro VF Liga:Regular:13.0" icon.width=12
 			icon.padding_right=4 label.color=0xff666666
-			click_script="rex -s 'block:${item#agent.}' focus 'block:${item#agent.}' && open -a Rex")
+			click_script="NAME=agents_menu SENDER=mouse.clicked '$SKETCHYBAR_DIR/agents_menu.sh'")
 	fi
 	glyph="" color=""
 	read -r glyph color <<<"$(glyph_and_color "$state")"
@@ -78,5 +78,23 @@ for item in $shown; do
 	cut -f1 <<<"$agents" | grep -qxF "$item" || args+=(--remove "$item")
 done
 
-sketchybar "${args[@]}" --reorder "${order[@]}"
+# Prints the width from the start of agents_menu to the end of the last
+# agent item, on the first display that shows the bar.
+agents_width() {
+	local item
+	for item in agents_menu $(sketchybar --query bar | jq -r '.items[] | select(startswith("agent."))'); do
+		sketchybar --query "$item" | jq -r '.bounding_rects | to_entries[]
+			| select(.value.origin[0] > -9999) | "\(.key) \(.value.origin[0]) \(.value.origin[0] + .value.size[0])"'
+	done | awk '{ if (!($1 in start)) start[$1] = $2; if ($3 > end[$1]) end[$1] = $3 }
+		END { for (d in start) { print int(end[d] - start[d] + 0.5); exit } }'
+}
+
+sketchybar "${args[@]}" --reorder "${order[@]}" calendar
+# agents_menu holds the popup. A click on an agent opens it, and the pointer
+# is then on the agent, not on agents_menu or the popup, so SketchyBar would
+# send mouse.exited.global and close it at once. An empty label as wide as
+# the agents, which the negative padding takes back, puts the agents inside
+# agents_menu. The agent items still get the clicks.
+width="$(agents_width)"
+sketchybar --set agents_menu label.width="${width:-0}" padding_right="-${width:-0}"
 printf '%s\n' "${working[@]}" >"$AGENTS_WORKING_FILE"

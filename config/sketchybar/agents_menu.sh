@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The robot icon before the agent items. Its popup lists the agents, which a
-# click focuses in Rex, and what is left of the Claude and Codex plan limits.
+# An empty item before the agent items, which holds their popup: the agents,
+# which a click focuses in Rex, and what is left of the Claude and Codex plan
+# limits. A click on any agent item opens it.
 # The limits are checked every 5 minutes, and when the popup opens on older
 # data than LIMITS_MAX_AGE.
 
@@ -120,13 +121,6 @@ limit_color() {
 	fi
 }
 
-# The icon takes the colour of the window with the least left.
-update_item() {
-	local least
-	least="$(limit_rows "$(date +%s)" <"$LIMITS_CACHE" 2>/dev/null | cut -f3 | sort -n | head -1)"
-	sketchybar --set "$NAME" icon.color="$(limit_color "${least:-100}")"
-}
-
 # Prints "<item>\t<label>\t<state text>" per agent item in the bar.
 agent_rows() {
 	local item block status app state updated age text
@@ -189,7 +183,10 @@ fill_popup() {
 		color="$(limit_color "$left")"
 		[[ "$color" == "$COLOR_MUTED" ]] && color="$COLOR_FG"
 		# Only the first window of an agent names it.
-		popup_slider "limit.$row" "$left" "$([[ "$agent" != "$shown" ]] && echo "$agent")" "$left% $window · $reset" "" "$color"
+		# Fixed-width parts give every right column the same width, so the bars
+		# line up.
+		popup_slider "limit.$row" "$left" "$([[ "$agent" != "$shown" ]] && echo "$agent")" \
+			"$(printf '%4s  %-5s %6s' "$left%" "$window" "$reset")" "" "$color"
 		shown="$agent"
 	done < <(limit_rows "$now" <"$LIMITS_CACHE" 2>/dev/null)
 	while IFS=$'\t' read -r agent error; do
@@ -201,11 +198,10 @@ fill_popup() {
 }
 
 # Runs a refresh in the background, at most one at a time, and then updates
-# the icon and the open popup.
+# the open popup.
 refresh_in_background() {
 	(
 		/usr/bin/lockf -t 0 "${TMPDIR:-/tmp}/sketchybar-limits.lock" "${BASH_SOURCE[0]}" refresh || exit
-		update_item
 		[[ "$(sketchybar --query "$NAME" | jq -r .popup.drawing)" == on ]] && fill_popup
 	) >/dev/null 2>&1 &
 }
@@ -219,7 +215,6 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 			refresh_in_background
 		fi
 	else
-		update_item
 		refresh_in_background
 	fi
 fi
