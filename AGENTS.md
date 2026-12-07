@@ -29,6 +29,8 @@ The repository uses the Jujutsu version control system. For details, see the `/j
 
 Use [Jujutsu](https://jj-vcs.github.io/) (`jj`), not `git`, for version control. Commit frequently. Keep each commit small and focused.
 
+Before you report revisions as ready to push, run `nix run .#lint`. Checks of single files (tests, formatters) do not replace it: CI runs the full lint, and it includes checks such as typos that read every file.
+
 ### Commit message format
 
 Use the [Conventional Commits](https://www.conventionalcommits.org/) format:
