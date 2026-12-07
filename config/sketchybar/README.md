@@ -48,7 +48,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `keep_awake.sh` | Plugin for keep-awake: the bar's own `caffeinate`, its popup, and the apps that keep the Mac awake |
 | `tailscale.sh` | Plugin for the Tailscale state, from `tailscale status --json`, and the device popup |
 | `volume.sh`    | Plugin for the volume icon and meter, scrolling on it, and the volume popup                                                                   |
-| `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
+| `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour, and the weather popup |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
 | `agents_menu.sh` | Plugin for the agents icon: the agents popup, and the Claude and Codex plan limits in `~/.cache/sketchybar/limits.json` |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
@@ -77,6 +77,7 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | Agents | Every agent with its app, its state and, unless it is working, the time since. A click focuses its Rex pane, as a click on its bar item does. LIMITS LEFT has one bar per plan window, with the percent left and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 30% left and red at 10%; the icon takes the colour of the lowest one. |
 | Keep awake | 30 minutes, 1 hour, 2 hours or until turned off, Turn off, and HELD BY: every app that keeps the Mac or its display awake, from `pmset -g assertions` |
 | Tailscale | Connect or Disconnect, this Mac, and up to 8 other devices, online ones first. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
+| Weather | The condition, temperature and feels-like, wind, humidity, sunrise and sunset, the moon phase, and the next two days, all from the same cached wttr.in answer as the bar |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
 
 The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like in the Hammerspoon prayer menu.

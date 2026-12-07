@@ -53,6 +53,19 @@ expect "at sunrise" "$(weather_now 514 <<<"$weather")" $'113\tday\t7\t10'
 expect "at sunset" "$(weather_now 986 <<<"$weather")" $'113\tnight\t7\t10'
 [[ "$(weather_icon 113 day)" != "$(weather_icon 113 night)" ]] || fail "clear sky has one icon for day and night"
 
+forecast='{
+	"nearest_area": [{"areaName": [{"value": "Almere"}]}],
+	"current_condition": [{"weatherCode": "143", "temp_C": "7", "FeelsLikeC": "5", "weatherDesc": [{"value": "Mist"}],
+		"winddir16Point": "WSW", "windspeedKmph": "10", "humidity": "95"}],
+	"weather": [
+		{"date": "2026-12-07", "astronomy": [{"sunrise": "08:34 AM", "sunset": "12:26 PM", "moon_phase": "Waning Crescent"}]},
+		{"date": "2026-12-08", "maxtempC": "9", "mintempC": "4",
+			"hourly": [{"time": "900", "weatherCode": "143"}, {"time": "1200", "weatherCode": "116"}]}
+	]
+}'
+expect "weather details" "$(weather_details <<<"$forecast")" $'Almere\t7\t5\tmist\tWSW\t10\t95\t08:34\t12:26\twaning crescent'
+expect "forecast" "$(weather_forecast <<<"$forecast")" $'Tue\t116\t9\t4'
+
 # shellcheck source=SCRIPTDIR/../config/sketchybar/volume.sh
 source "$BAR/volume.sh"
 

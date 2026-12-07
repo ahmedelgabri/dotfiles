@@ -97,8 +97,8 @@ sketchybar --add item volume right \
 
 sketchybar --add item weather right \
 	--set weather update_freq=300 icon.drawing=on label.color="$COLOR_DIM" icon.color="$COLOR_DIM" \
-	script="$HERE/weather.sh" \
-	--subscribe weather system_woke
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/weather.sh" \
+	--subscribe weather system_woke mouse.clicked mouse.exited.global
 
 add_segment github 300
 add_segment npm 300
