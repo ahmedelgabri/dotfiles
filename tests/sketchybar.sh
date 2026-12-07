@@ -61,4 +61,30 @@ expect "full volume" "$(volume_glyphs 100 false | cut -f2)" "▰▰▰▰▰"
 expect "muted meter" "$(volume_glyphs 60 true | cut -f2)" "▱▱▱▱▱"
 [[ "$(volume_glyphs 60 true | cut -f1)" == "$(volume_glyphs 0 false | cut -f1)" ]] || fail "muted and zero volume have different icons"
 
+# shellcheck source=SCRIPTDIR/../config/sketchybar/calendar.sh
+source "$BAR/calendar.sh"
+
+events='{"events": [
+	{"title": "Quarter", "start": "2026-11-01", "end": "2027-02-01", "allDay": true, "color": "#bcbcbc"},
+	{"title": "On-call", "start": "2026-11-30T11:00:00+01:00", "end": "2026-12-08T11:00:00+01:00", "allDay": false},
+	{"title": "Standup", "start": "2026-12-07T09:00:00+01:00", "end": "2026-12-07T09:15:00+01:00", "allDay": false},
+	{"title": "Review", "start": "2026-12-07T10:00:00+01:00", "end": "2026-12-07T11:00:00+01:00", "allDay": false},
+	{"title": "Sync", "start": "2026-12-07T14:00:00+01:00", "end": "2026-12-07T14:30:00+01:00", "allDay": false,
+		"color": "#99cc99", "link": "mycal://sync", "meeting": "https://meet/sync"},
+	{"title": "Tomorrow", "start": "2026-12-08T09:00:00+01:00", "end": "2026-12-08T10:00:00+01:00", "allDay": false}
+]}'
+expect "agenda" "$(agenda 2026-12-07 2026-12-07T10:30 <<<"$events")" "$(printf '%s\n' \
+	$'later\tall day\t#bcbcbc\tQuarter\t\t\t' \
+	$'now\t…\t\tOn-call\t\t\t' \
+	$'past\t09:00\t\tStandup\t\t\t09:15' \
+	$'now\t10:00\t\tReview\t\t\t11:00' \
+	$'later\t14:00\t#99cc99\tSync\tmycal://sync\thttps://meet/sync\t14:30')"
+expect "month end" "$(month_end 2028-02-10)" 2028-02-29
+expect "year end" "$(day_shift 2026-12-31 1)" 2027-01-01
+expect "shorten" "$(shorten "Café meeting" 5)" "Café…"
+expect "month grid" "$(month_grid 2026-12-20 $'03\n15' 2026-12-07 | head -3)" "$(printf '%s\n' \
+	' Mo  Tu  We  Th  Fr  Sa  Su' \
+	'      1   2   3·  4   5   6' \
+	'[ 7]  8   9  10  11  12  13')"
+
 echo "sketchybar: ok"

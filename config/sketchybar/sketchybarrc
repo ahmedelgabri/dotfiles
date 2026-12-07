@@ -53,6 +53,11 @@ sketchybar --add item prayer right \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/prayer.sh" \
 	--subscribe prayer system_woke mouse.clicked mouse.exited.global
 
+sketchybar --add item calendar right \
+	--set calendar update_freq=60 icon.drawing=on \
+	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/calendar.sh" \
+	--subscribe calendar system_woke mouse.clicked mouse.exited.global
+
 # Adds item $1 that shows a tmux status script through segment.sh every $2
 # seconds.
 add_segment() {

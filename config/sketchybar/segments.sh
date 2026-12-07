@@ -4,7 +4,8 @@
 # status script and turns its tmux markup into a colour name plus plain text.
 
 # launchd starts SketchyBar, and so its plugins, without the login shell's PATH.
-PATH="$HOME/.config/zsh/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS:$PATH"
+# Homebrew is for `mycal`, which comes from a cask.
+PATH="$HOME/.config/zsh/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS:/opt/homebrew/bin:$PATH"
 export PATH
 
 # The bar must never start a Rex server by itself.
@@ -46,6 +47,9 @@ POPUP_STYLE=(
 # a title ends.
 POPUP_COLUMNS=40
 POPUP_ROW_COLUMNS=$((POPUP_COLUMNS - 5))
+# SketchyBar lays out plain spaces unevenly, which breaks padded columns,
+# so popup rows use figure spaces, which are as wide as a digit.
+FIGURE_SPACE=$'\u2007'
 # Rows that open something end with this icon (open in new).
 OPEN_ICON=$'\U000F03CC'
 
@@ -148,9 +152,11 @@ popup_clear() {
 # without a command is plain text.
 popup_row() {
 	local row="$NAME.row.$1"
+	# The label fills the popup next to the icon. SketchyBar measures figure
+	# spaces too narrow, and a measured width cuts the end of the label off.
 	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
 		icon="$2" icon.drawing=on icon.width=24 icon.color="$COLOR_DIM"
-		label="$3" label.color="$COLOR_FG"
+		label="${3// /$FIGURE_SPACE}" label.color="$COLOR_FG" label.width=$((POPUP_COLUMNS * 13 / 2 - 24))
 		padding_left=10 padding_right=10)
 	if [[ -n "${4-}" ]]; then
 		POPUP_ARGS+=(click_script="$4; sketchybar --set $NAME popup.drawing=off")
@@ -162,7 +168,7 @@ popup_row() {
 popup_title() {
 	local row="$NAME.row.$1"
 	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
-		label="$(popup_columns "$POPUP_COLUMNS" "$2" "$3")"
+		label="$(popup_columns "$POPUP_COLUMNS" "$2" "$3" | sed "s/ /$FIGURE_SPACE/g")"
 		label.font="$BOLD_FONT" label.color="$COLOR_DIM"
 		padding_left=10 padding_right=10)
 }

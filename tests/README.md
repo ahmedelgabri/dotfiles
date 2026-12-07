@@ -242,6 +242,7 @@ The suite sources the real [SketchyBar plugins](../config/sketchybar/) and check
 | `volume.sh` | The five-step meter at 60% and 100%, an empty meter when muted, and one icon for muted and zero volume |
 | `clock.sh` | The offset of another time zone, ahead, behind and the same, with zones that have no summer time so the result does not depend on the date |
 | `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, and a separate clear-sky icon for the night |
+| `calendar.sh` | The agenda rows of one day: an all-day event, an event that began the day before, and past, current and later events with their colour, link and meeting. The month grid, month ends in a leap year, and cutting a title with non-ASCII characters. |
 
 ## Resume after a Rex restart
 
