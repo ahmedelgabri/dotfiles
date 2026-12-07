@@ -9,15 +9,19 @@ source "$HERE/segments.sh"
 
 sketchybar --bar position=top height=32 color=0xff111111 padding_left=10 padding_right=10
 
+# Items have no separators; their padding spaces them.
 sketchybar --default \
 	icon.drawing=off \
-	label.font="PragmataPro VF Liga:Regular:13.0" \
-	label.color=0xffc5c8c6 \
-	padding_left=6 padding_right=6
+	icon.font="$ICON_FONT" \
+	icon.color="$COLOR_MUTED" \
+	icon.padding_right=5 \
+	label.font="$TEXT_FONT" \
+	label.color="$COLOR_MUTED" \
+	padding_left=8 padding_right=8
 
 # Left side, laid out from the screen edge inward.
 sketchybar --add item front_app left \
-	--set front_app label.font="PragmataPro VF Liga:Bold:13.0" script="$HERE/front_app.sh" \
+	--set front_app label.font="$BOLD_FONT" script="$HERE/front_app.sh" \
 	--subscribe front_app front_app_switched
 
 # `agents` never draws: its script adds one `agent.*` item per agent after it.
@@ -30,22 +34,37 @@ sketchybar --add event rex_agents_changed \
 "$HERE/rex-watch.sh" >/dev/null 2>&1 &
 "$HERE/spinner.sh" >/dev/null 2>&1 &
 
-# Right-side items are laid out from the screen edge inward, so this list
-# runs right to left. Format: name:update_freq in seconds.
-# Like tmux, every segment but the rightmost is followed by a separator. Each
-# separator is its own item so it can hide together with an empty segment.
-rightmost=1
-for spec in date:15 cairo:15 prayer:60 wifi:60 battery:60 weather:300 github:300 npm:300; do
-	name="${spec%%:*}"
-	sep=""
-	if ((!rightmost)); then
-		sep="$name.sep"
-		sketchybar --add item "$sep" right --set "$sep" "${SEPARATOR[@]}"
-	fi
-	rightmost=0
-	sketchybar --add item "$name" right \
-		--set "$name" update_freq="${spec##*:}" script="$HERE/segment.sh $sep" \
-		--subscribe "$name" system_woke
-done
+# Right-side items are laid out from the screen edge inward, so they are added
+# right to left.
+sketchybar --add item clock right \
+	--set clock update_freq=15 icon.drawing=on icon.font="$TEXT_FONT" icon.color="$COLOR_DIM" label.color="$COLOR_FG" \
+	script="$HERE/clock.sh" \
+	--subscribe clock system_woke
+
+sketchybar --add item prayer right \
+	--set prayer update_freq=60 icon.drawing=on icon=$'\U000F1827' \
+	background.drawing=on background.height=22 background.corner_radius=6 \
+	icon.padding_left=8 label.padding_right=8 \
+	script="$HERE/prayer.sh" \
+	--subscribe prayer system_woke
+
+# Adds item $1 that shows a tmux status script through segment.sh every $2
+# seconds.
+add_segment() {
+	sketchybar --add item "$1" right \
+		--set "$1" update_freq="$2" script="$HERE/segment.sh" \
+		--subscribe "$1" system_woke
+}
+
+add_segment wifi 60
+add_segment battery 60
+
+sketchybar --add item weather right \
+	--set weather update_freq=300 icon.drawing=on label.color="$COLOR_DIM" icon.color="$COLOR_DIM" \
+	script="$HERE/weather.sh" \
+	--subscribe weather system_woke
+
+add_segment github 300
+add_segment npm 300
 
 sketchybar --update

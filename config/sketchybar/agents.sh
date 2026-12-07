@@ -48,7 +48,7 @@ glyph_and_color() {
 }
 
 agents="$(list_agents)"
-shown="$(sketchybar --query bar | jq -r '.items[] | select(startswith("agent.") and (endswith(".sep") | not))')"
+shown="$(sketchybar --query bar | jq -r '.items[] | select(startswith("agent."))')"
 
 args=()
 order=(front_app agents)
@@ -58,8 +58,7 @@ while IFS=$'\t' read -r item state name; do
 	if ! grep -qxF "$item" <<<"$shown"; then
 		# A fixed icon width keeps the name still while the spinner's frames,
 		# which differ in width, cycle.
-		args+=(--add item "$item.sep" left --set "$item.sep" "${SEPARATOR[@]}"
-			--add item "$item" left
+		args+=(--add item "$item" left
 			--set "$item" icon.font="PragmataPro VF Liga:Regular:13.0" icon.width=12
 			icon.padding_right=4 label.color=0xff666666)
 	fi
@@ -70,12 +69,12 @@ while IFS=$'\t' read -r item state name; do
 	else
 		args+=(--set "$item" icon.drawing=off label="$name")
 	fi
-	order+=("$item.sep" "$item")
+	order+=("$item")
 	[[ "$state" == working ]] && working+=("$item")
 done <<<"$agents"
 
 for item in $shown; do
-	cut -f1 <<<"$agents" | grep -qxF "$item" || args+=(--remove "$item" --remove "$item.sep")
+	cut -f1 <<<"$agents" | grep -qxF "$item" || args+=(--remove "$item")
 done
 
 sketchybar "${args[@]}" --reorder "${order[@]}"

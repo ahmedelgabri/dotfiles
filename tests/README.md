@@ -19,6 +19,7 @@ Run these commands from the repository root.
 | [mx in Rex](#mx-in-rex)                                   | —                                                | `nix/pkgs/mx/tests/live-rex.sh`   |
 | [Rex config](#rex-config)                                 | `rex-init`                                       | `live/rex-init.sh`                |
 | [resume-report](#resume-report)                           | `resume-report`                                  | —                                 |
+| [SketchyBar](#sketchybar) | `sketchybar` | — |
 | [Resume after a Rex restart](#resume-after-a-rex-restart) | —                                                | `live/rex-resume.sh`              |
 | [jj templates](#jj-templates)                             | `jj-templates`                                   | —                                 |
 | [Pi extensions](#pi-extensions)                           | `pi-diff`, `pi-simplify`, `pi-loop`, `pi-notify` | Next to each extension            |
@@ -225,6 +226,20 @@ bash tests/resume-report.sh
 ```
 
 The suite runs the real [`resume-report`](../config/zsh.d/zsh/bin/resume-report) with a fixed clock. It compares the output, byte for byte, with the lazygit example of the [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume#valid-reports). The `mac` in that example is the real hash for its token. Without `OSC7577_TOKEN`, the script must print nothing.
+
+## SketchyBar
+
+```sh
+nix build .#checks.aarch64-darwin.sketchybar
+bash tests/sketchybar.sh
+```
+
+The suite sources the real [SketchyBar plugins](../config/sketchybar/) and checks the functions that turn command output into what the bar shows. Each plugin runs its `main` only when it is executed, so sourcing it does not call SketchyBar.
+
+| Plugin | What the suite checks |
+| --- | --- |
+| `prayer.sh` | The next prayer and the minutes to it, at and after a prayer time, after Isha (tomorrow's Fajr), and with a missing time |
+| `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, and a separate clear-sky icon for the night |
 
 ## Resume after a Rex restart
 

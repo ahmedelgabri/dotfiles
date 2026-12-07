@@ -1,6 +1,6 @@
 # SketchyBar
 
-This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws the tmux status bar over the macOS menu bar. It also shows the coding agents that run in Rex.
+This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a status bar over the macOS menu bar. It reuses some tmux status scripts and shows the coding agents that run in Rex.
 
 ## Install
 
@@ -15,7 +15,7 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws the tmu
 | Side  | Items                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Left  | Front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
-| Right | npm and GitHub incidents, weather, battery, Wi-Fi, next prayer, Cairo time, and date, separated by `⦁` like tmux's `status-right`    |
+| Right | npm and GitHub incidents, weather (condition, temperature, wind speed), battery, Wi-Fi, the next prayer, and the date and time |
 
 Each agent item shows a glyph for the agent's state:
 
@@ -26,15 +26,20 @@ Each agent item shows a glyph for the agent's state:
 | Blocked or failed | Red `▲`      |
 | Idle              | No glyph     |
 
-The left items use the same `⦁` separators as the right side. Both sides get the separator properties from `SEPARATOR` in `segments.sh`.
+The items have no separators. Their padding spaces them. Their text is a muted grey (`COLOR_MUTED`); only the time uses the bright foreground colour.
+
+Within 30 minutes of the next prayer, its item turns into a red pill, like the red title of the Hammerspoon prayer menu.
 
 ## Files
 
 | File           | Role                                                                                                                                          |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sketchybarrc` | Bar, items, and the two background helpers                                                                                                    |
-| `segments.sh`  | Shared library: PATH, the plain-dark palette, the tmux-markup parser, the right-side segment commands, and the helpers' single-instance guard |
-| `segment.sh`   | Plugin for each right-side segment and its separator                                                                                          |
+| `segments.sh`  | Shared library: PATH, the plain-dark palette, fonts, the tmux-markup parser, the tmux segment commands, and the helpers' single-instance guard |
+| `segment.sh`   | Plugin for each item that shows a tmux status script                                                                                          |
+| `clock.sh`     | Plugin for the date and time                                                                                                                  |
+| `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`                                                                                          |
+| `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
 | `rex-watch.sh` | Helper that follows `rex events --all` and triggers `rex_agents_changed` on each agent status change                                          |
@@ -42,7 +47,8 @@ The left items use the same `⦁` separators as the right side. Both sides get t
 
 ## How it works
 
-- The right-side segments run the tmux scripts in [config/tmux/scripts/](../tmux/scripts/). They remove the `#[fg=…]` markup and keep the first colour. Thus the incident and low-battery colours stay.
+- The npm, GitHub, battery and Wi-Fi items run the tmux scripts in [config/tmux/scripts/](../tmux/scripts/). They remove the `#[fg=…]` markup and keep the first colour. Thus the incident and low-battery colours stay.
+- `prayer.sh` and `weather.sh` keep their logic in functions and run `main` only when executed. Thus [tests/sketchybar.sh](../../tests/sketchybar.sh) can source them.
 - The agent list comes from Rex. Programs report their status to Rex with OSC 7501, and Rex keeps it. `agents.sh` reads the status with `rex block call … program_status`.
 - Claude Code reports its status. Other agents show only if they also report a status.
 - `segments.sh` exports `REX_AUTOSTART=0`, so the bar never starts a Rex server.
@@ -50,7 +56,7 @@ The left items use the same `⦁` separators as the right side. Both sides get t
 ## Gotchas
 
 - Use `PragmataPro VF Liga`, not `PragmataPro VF Mono Liga`. The Mono faces make Nerd Font icons one cell wide, and macOS has no system-wide Nerd Font that draws them at full width.
-- `next-prayer` prints tmux markup only when `$TMUX` is set. Otherwise it prints ANSI escapes. Thus the prayer segment runs it with `TMUX=1`.
+- An Arabic word at the start of a label makes the whole label right-to-left. Thus `prayer.sh` wraps the prayer name in a directional isolate (U+2066 to U+2069), so the time stays after it.
 - `segments.sh` sets PATH itself, because the PATH from launchd does not have these:
   - A working per-user Nix profile. The launchd PATH has the entry, but launchd does not expand the `$USER` in it.
   - `~/.config/zsh/bin`, for `wifi`.

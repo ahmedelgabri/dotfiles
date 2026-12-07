@@ -90,6 +90,10 @@
             bash ${source}/tests/resume-report.sh
           '';
 
+          sketchybar = mkCheck "sketchybar-check" [ pkgs.bash pkgs.jq ] ''
+            bash ${source}/tests/sketchybar.sh
+          '';
+
           jj-templates = mkCheck "jj-templates-check" [ pkgs.bash pkgs.jujutsu ] ''
             bash ${source}/tests/jj-templates.sh
           '';

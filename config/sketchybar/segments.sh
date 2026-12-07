@@ -12,8 +12,20 @@ export REX_AUTOSTART=0
 
 TMUX_SCRIPTS="$HOME/.config/tmux/scripts"
 
-# Both sides build their separators from these properties so they match.
-SEPARATOR=(label=⦁ label.color=0xff303030 padding_left=0 padding_right=0)
+# plain-dark, see config/kitty/themes/plain-dark.conf. palette_hex below maps
+# the tmux colour names of the segments to the same values.
+COLOR_FG=0xffc5c8c6
+# Bar text is muted (plain.lua's norm_subtle); only the time uses COLOR_FG.
+COLOR_MUTED=0xff969896
+COLOR_DIM=0xff666666
+COLOR_FAINT=0xff4a4a4a
+COLOR_RED=0xfff2777a
+# Background of the prayer pill, shown when the prayer is close.
+COLOR_PILL_ALERT=0xff2a1d1d
+
+TEXT_FONT="PragmataPro VF Liga:Regular:13.0"
+BOLD_FONT="PragmataPro VF Liga:Bold:13.0"
+ICON_FONT="PragmataPro VF Liga:Regular:15.0"
 
 # agents.sh lists the items of working agents here for spinner.sh to animate.
 AGENTS_WORKING_FILE="${TMPDIR:-/tmp}/sketchybar-agents-working"
@@ -63,13 +75,8 @@ run_segment() {
 	case "$1" in
 	npm) cmd=("$TMUX_SCRIPTS/tmux-statuspage" npm wyvgptkd90hm '\uE616') ;;
 	github) cmd=("$TMUX_SCRIPTS/tmux-statuspage" github kctbh9vrtdwd '\uE709') ;;
-	weather) cmd=("$TMUX_SCRIPTS/tmux-weather") ;;
 	battery) cmd=("$TMUX_SCRIPTS/tmux-battery") ;;
 	wifi) cmd=(wifi) fallback=themedarkgrey ;;
-	# next-prayer prints tmux markup instead of ANSI only when $TMUX is set.
-	prayer) cmd=(env TMUX=1 "$TMUX_SCRIPTS/get-prayer") fallback=brightblack ;;
-	cairo) cmd=(env TZ=:/usr/share/zoneinfo/Africa/Cairo date '+CAI: %H:%M') fallback=themedarkgrey ;;
-	date) cmd=(date '+%A, %d %b %Y %H:%M') fallback=brightblack ;;
 	*) return 1 ;;
 	esac
 	"${cmd[@]}" 2>/dev/null | parse_tmux "$fallback"
