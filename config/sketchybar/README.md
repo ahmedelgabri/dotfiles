@@ -9,6 +9,7 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a statu
 - nix-darwin's `services.sketchybar` starts the bar at login. It starts the bar again if the bar quits.
 - Home Manager links `~/.config/sketchybar` to this folder, out of the Nix store. Thus edits apply on `sketchybar --reload`, without a rebuild.
 - The darwin defaults auto-hide the macOS menu bar, which the bar covers.
+- The bar shows only on the main display, the built-in one. There, macOS keeps the strip beside the notch free of windows. An external display has no such strip, so the bar would cover the top of maximized windows; it keeps the auto-hidden macOS menu bar. If an external display becomes the main one, such as with the lid closed, the bar moves to it.
 
 ## Layout
 

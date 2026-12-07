@@ -9,7 +9,10 @@ source "$HERE/segments.sh"
 
 # topmost keeps the bar above the auto-hidden menu bar, which slides in when
 # the pointer reaches the top of the screen and would take the clicks.
-sketchybar --bar position=top height=32 color=0xff111111 padding_left=10 padding_right=10 topmost=on
+# The bar stays on the main display, the built-in one: macOS keeps the strip
+# beside its notch free of windows, but on an external display maximized
+# windows reach the top and the bar would cover them.
+sketchybar --bar position=top height=32 color=0xff111111 padding_left=10 padding_right=10 topmost=on display=main
 
 # Items have no separators; their padding spaces them.
 sketchybar --default \
