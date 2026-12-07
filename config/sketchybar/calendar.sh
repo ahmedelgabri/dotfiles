@@ -178,11 +178,11 @@ update_item() {
 	next="$(mycal next --json 2>/dev/null | jq -r '.next // empty | [.title, (if .allDay then "" else .start[11:16] end), .color // ""] | @tsv')"
 	# Without a next event a calendar icon stays, so the popup can still open.
 	if [[ -z "$next" ]]; then
-		sketchybar --set "$NAME" icon=$'\U000F00ED' icon.font="$ICON_FONT" icon.color="$COLOR_DIM" label.drawing=off
+		sketchybar --set "$NAME" icon=$'\U000F00ED' icon.font="$ICON_FONT" icon.color="$COLOR_DIM" icon.padding_right=8 label.drawing=off
 		return
 	fi
 	IFS=$'\t' read -r title start color <<<"$next"
-	sketchybar --set "$NAME" icon=● icon.font="$TEXT_FONT" icon.color="$(event_color "$color")" \
+	sketchybar --set "$NAME" icon=● icon.font="$TEXT_FONT" icon.color="$(event_color "$color")" icon.padding_right=5 \
 		label.drawing=on label="${start:+$start }$(shorten "$title" "$CALENDAR_TITLE_LENGTH")"
 }
 

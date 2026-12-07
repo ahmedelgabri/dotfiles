@@ -7,7 +7,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=SCRIPTDIR/segments.sh
 source "$HERE/segments.sh"
 
-sketchybar --bar position=top height=32 color=0xff111111 padding_left=10 padding_right=10
+# topmost keeps the bar above the auto-hidden menu bar, which slides in when
+# the pointer reaches the top of the screen and would take the clicks.
+sketchybar --bar position=top height=32 color=0xff111111 padding_left=10 padding_right=10 topmost=on
 
 # Items have no separators; their padding spaces them.
 sketchybar --default \
@@ -22,7 +24,7 @@ sketchybar --default \
 # Left side, laid out from the screen edge inward.
 sketchybar --add item apple left \
 	--set apple icon=$'\uF8FF' icon.drawing=on icon.font="SF Pro:Regular:16.0" label.drawing=off \
-	padding_right=12 popup.align=left "${POPUP_STYLE[@]}" script="$HERE/apple.sh" \
+	"${ICON_ONLY[@]}" icon.padding_right=12 popup.align=left "${POPUP_STYLE[@]}" script="$HERE/apple.sh" \
 	--subscribe apple mouse.clicked mouse.exited.global
 
 sketchybar --add item front_app left \
@@ -61,20 +63,20 @@ sketchybar --add item prayer right \
 	--subscribe prayer system_woke mouse.clicked mouse.exited.global
 
 sketchybar --add item calendar right \
-	--set calendar update_freq=60 icon.drawing=on \
+	--set calendar update_freq=60 icon.drawing=on "${ICON_ONLY[@]}" label.padding_right=8 \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/calendar.sh" \
 	--subscribe calendar system_woke mouse.clicked mouse.exited.global
 
 # A right click opens the popup, because a left click turns keep-awake on
 # or off.
 sketchybar --add item keep_awake right \
-	--set keep_awake update_freq=30 icon.drawing=on icon=$'\U000F0176' \
+	--set keep_awake update_freq=30 icon.drawing=on icon=$'\U000F0176' "${ICON_ONLY[@]}" label.padding_right=8 \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/keep_awake.sh" \
 	--subscribe keep_awake system_woke mouse.clicked mouse.exited.global
 
 # No font here has the Tailscale logo, so the item uses a network icon.
 sketchybar --add item tailscale right \
-	--set tailscale update_freq=30 icon.drawing=on icon=$'\U000F0317' \
+	--set tailscale update_freq=30 icon.drawing=on icon=$'\U000F0317' "${ICON_ONLY[@]}" \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/tailscale.sh" \
 	--subscribe tailscale system_woke mouse.clicked mouse.exited.global
 

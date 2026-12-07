@@ -41,8 +41,13 @@ POPUP_STYLE=(
 	popup.background.corner_radius=9
 	popup.background.shadow.drawing=on
 	popup.blur_radius=20
-	popup.y_offset=6
+	# No gap under the bar: crossing one would count as leaving the item and
+	# its popup, which closes the popup on the way to it.
+	popup.y_offset=0
 )
+# Only an item's icon and label take clicks, not its padding, so icon-only
+# items keep their spacing inside the icon.
+ICON_ONLY=(padding_left=0 padding_right=0 icon.padding_left=8 icon.padding_right=8)
 # Popups are this many characters wide; the font is monospaced, and a
 # character is 6.5 points wide. A row's 24-point icon and the wider ⌘-style
 # keys take about 5 of them, so text padded to POPUP_ROW_COLUMNS ends where
@@ -123,7 +128,8 @@ popup_event() {
 			if declare -F fill_popup >/dev/null; then
 				fill_popup
 			fi
-			sketchybar --set "$NAME" popup.drawing=on
+			# One popup at a time: the others close as this one opens.
+			sketchybar --set '/.*/' popup.drawing=off --set "$NAME" popup.drawing=on
 		fi
 		;;
 	mouse.exited.global) sketchybar --set "$NAME" popup.drawing=off ;;
