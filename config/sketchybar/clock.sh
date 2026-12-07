@@ -29,22 +29,22 @@ fill_popup() {
 	local day month year spec
 	popup_clear
 	popup_title title DATE "week $(date +%V)"
-	popup_row time "" "$(date +%H:%M)"
-	POPUP_ARGS+=(label.font="PragmataPro VF Liga:Regular:22.0")
-	popup_row date "" "$(date '+%A, %-d %B %Y')"
+	popup_text_row 0 time "" "$(date +%H:%M)"
+	POPUP_ARGS+=(label.font="PragmataPro VF Liga:Regular:22.0" background.height=34)
+	popup_text_row 0 date "" "$(date '+%A, %-d %B %Y')"
+	POPUP_ARGS+=(label.color="$COLOR_MUTED")
 	IFS=$'\t' read -r day month year < <(hijri_date)
 	if [[ -n "$day" ]]; then
-		popup_line line1
-		popup_row hijri $'\U000F0F65' "$(isolate "${ARABIC_WEEKDAYS[$(date +%w)]} $day ${HIJRI_MONTHS_AR[month]} ${year}هـ")"
-		popup_row hijri_en "" "$day ${HIJRI_MONTHS_EN[month]} $year AH"
-		POPUP_ARGS+=(label.color="$COLOR_DIM")
+		popup_text_row 0 hijri "" "$(isolate "${ARABIC_WEEKDAYS[$(date +%w)]} $day ${HIJRI_MONTHS_AR[month]} ${year}هـ")"
+		POPUP_ARGS+=(label.align=right label.font="PragmataPro VF Liga:Regular:15.0" background.height=30)
+		popup_text_row 0 hijri_en "" "$day ${HIJRI_MONTHS_EN[month]} $year AH"
+		POPUP_ARGS+=(label.align=right label.color="$COLOR_DIM")
 	fi
-	popup_line line2
+	popup_line line1
 	for spec in "${CLOCKS[@]}"; do
-		popup_row "zone_${spec%%:*}" "" "$(popup_columns "$POPUP_ROW_COLUMNS" \
-			"$(printf '%-9s%s' "${spec%%:*}" "$(TZ=":${spec#*:}" date +%H:%M)")" "$(zone_offset "${spec#*:}")")"
+		popup_info "zone_${spec%%:*}" "${spec%%:*}" "$(TZ=":${spec#*:}" date +%H:%M)" "$(zone_offset "${spec#*:}")"
 	done
-	sketchybar "${POPUP_ARGS[@]}"
+	popup_send
 }
 
 update_item() {

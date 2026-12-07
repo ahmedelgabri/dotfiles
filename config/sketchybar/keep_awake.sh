@@ -72,7 +72,7 @@ update_item() {
 }
 
 fill_popup() {
-	local me="${BASH_SOURCE[0]}" end=0 minutes=-1 status=off spec name seconds
+	local me="${BASH_SOURCE[0]}" end=0 minutes=-1 status=off spec label name seconds key
 	local -i row=0
 	if read -r _ end minutes < <(keep_awake_state); then
 		status=on
@@ -80,23 +80,29 @@ fill_popup() {
 	fi
 	popup_clear
 	popup_title title "KEEP AWAKE" "$status"
-	for spec in "30:30 minutes" "60:1 hour" "120:2 hours" "0:Until turned off"; do
-		popup_row "for.${spec%%:*}" "$([[ "${spec%%:*}" == "$minutes" ]] && echo ✓)" "${spec#*:}" \
-			"NAME=$NAME '$me' ${spec%%:*}"
+	[[ "$status" != off ]] && POPUP_ARGS+=(label.color="$COLOR_YELLOW")
+	# A popup is all rows or all columns, so the durations are rows, not
+	# the design's buttons.
+	key=for
+	for spec in "30:30m" "60:1h" "120:2h" "0:until off"; do
+		label="${spec#*:}"
+		[[ "${spec%%:*}" == "$minutes" ]] && label+=$'\t'"✓"
+		popup_key "for.${spec%%:*}" "$key" "$label" "NAME=$NAME '$me' ${spec%%:*}"
+		[[ "$label" == *✓ ]] && POPUP_ARGS+=(label.color="$COLOR_YELLOW")
+		key=""
 	done
-	if [[ "$status" != off ]]; then
-		popup_row off "$KEEP_AWAKE_ICON" "Turn off" "NAME=$NAME '$me' off"
-	fi
-	popup_line line1
-	popup_title held "HELD BY" ""
+	key="held by"
 	while IFS=$'\t' read -r name seconds; do
 		[[ -n "$name" ]] || continue
 		row+=1
-		popup_row "held.$row" "" "$(popup_columns "$POPUP_ROW_COLUMNS" "$name" "$(short_duration "$seconds")")"
-		POPUP_ARGS+=(label.color="$COLOR_DIM")
+		popup_info "held.$row" "$key" "$name" "$(short_duration "$seconds")"
+		key=""
 	done < <(pmset -g assertions 2>/dev/null | held_by)
-	((row > 0)) || { popup_row held.none "" "Nothing"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
-	sketchybar "${POPUP_ARGS[@]}"
+	((row > 0)) || popup_info held.none "$key" nothing "" "$COLOR_DIM"
+	if [[ "$status" != off ]]; then
+		popup_key off "$KEEP_AWAKE_ICON" "Turn off" "NAME=$NAME '$me' off"
+	fi
+	popup_send
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

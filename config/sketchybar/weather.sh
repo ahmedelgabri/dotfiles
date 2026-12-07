@@ -87,19 +87,19 @@ fill_popup() {
 	IFS=$'\t' read -r code daytime _ < <(weather_now "$(minute_of_day)" <"$WEATHER_CACHE" 2>/dev/null)
 	popup_clear
 	popup_title title WEATHER "$place"
-	popup_row now "$(weather_icon "$code" "$daytime")" "$temp° feels $feels° · $condition"
-	popup_row wind $'\U000F059D' "$direction $wind km/h"
-	popup_row humidity $'\U000F058E' "$humidity%"
-	popup_row sun $'\U000F059C' "$sunrise  "$'\U000F059B'" $sunset"
-	popup_row moon $'\U000F0F65' "$moon"
+	popup_info now "$(weather_icon "$code" "$daytime")" "$temp°" "feels $feels° · $condition"
+	POPUP_ARGS+=(icon.color="$COLOR_FG")
+	popup_key wind $'\U000F059D' "$direction $wind km/h"
+	popup_key humidity $'\U000F058E' "$humidity%"
+	popup_key sun $'\U000F059C' "$sunrise · "$'\U000F059B'" $sunset"
+	popup_key moon $'\U000F0F65' "$moon"
 	POPUP_ARGS+=(label.color="$COLOR_DIM")
 	popup_line line1
 	while IFS=$'\t' read -r day code max min; do
-		popup_row "day.$day" "$(weather_icon "$code" day)" "$(printf '%-5s%s' "$day" "$max° / $min°")"
+		popup_key "day.$day" "$day" "$(weather_icon "$code" day) $max° / $min°"
 	done < <(weather_forecast <"$WEATHER_CACHE" 2>/dev/null | head -2)
-	popup_line line2
-	popup_row open $'\U000F0599' "wttr.in $OPEN_ICON" "open https://wttr.in"
-	sketchybar "${POPUP_ARGS[@]}"
+	popup_key open open "wttr.in $OPEN_ICON" "open https://wttr.in"
+	popup_send
 }
 
 update_item() {

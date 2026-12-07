@@ -54,6 +54,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
 | `rex-watch.sh` | Helper that follows `rex events --all` and triggers `rex_agents_changed` on each agent status change                                          |
 | `spinner.sh`   | Helper that animates working agents, because `update_freq` cannot be less than one second                                                     |
+| `hover.sh`     | Helper that gives a clickable popup row a background while the pointer is on it |
 
 ## Popups
 
@@ -61,22 +62,24 @@ A click on an item with a popup opens it, and a second click or leaving the item
 
 - `POPUP_STYLE` gives every popup the same look.
 - `popup_event` handles the clicks and the closing. Before a popup opens, it calls the plugin's `fill_popup`, which rebuilds the rows from current data.
-- `popup_title`, `popup_row` and `popup_line` build the rows. A row with a command runs it on click and closes the popup.
+- Rows follow the design's columns: an icon column (`popup_row`) or a dim key column (`popup_key`), the text, and an optional right-aligned part after a tab. `popup_title` and `popup_line` add titles and dividers; `popup_slider` adds a bar with a key and a right-aligned value. A row with a command runs it on click, gets a hover background (`hover.sh`) and closes the popup.
 - Rows that open something end with the "open in new" icon (`OPEN_ICON`).
-- The font is monospaced, so `popup_columns` pads text into a right-aligned column, such as the keyboard shortcuts of the Apple menu.
-- Rows use figure spaces (U+2007) in place of spaces, because SketchyBar lays out plain spaces unevenly. It also measures figure spaces too narrow and cuts the label off, so `popup_row` gives every label the full width of the popup.
+- A row is one SketchyBar item with one icon and one label, so it has two colours. Read-only rows that need three, such as a prayer row, use `popup_info`: a slider without a bar, whose knob is the middle text. Sliders take clicks only on their bar, so a clickable `popup_info` row draws an invisible bar under the middle text, and only that part takes clicks.
+- The font is monospaced, so `popup_fit` pads the right-aligned part into place. ⌘ and ⌥ are two columns wide in this font.
+- Rows use figure spaces (U+2007) in place of spaces, because SketchyBar lays out plain spaces unevenly. It also measures figure spaces too narrow and cuts the label off, so every label gets a fixed width.
+- A popup is all rows or all columns. Thus the design's buttons, such as Join or the keep-awake durations, are rows or the right part of a row.
 
 Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirmation dialog first.
 
 | Item   | Popup                                                                                                                                                                       |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Apple  | The Apple menu that the hidden menu bar takes away, plus a reload of the bar                                                                                                |
-| Prayer | The rows of the Hammerspoon prayer menu: location and mosque, Hijri date, the five prayers with a countdown to the next one, and Refresh. A line shows the day from Fajr to Isha. |
-| Volume | Sliders for the output and mic volume, Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
-| MyCal  | Today and tomorrow from `mycal events --json`. Today's past events fold into one "done" row; the next timed event gets its time to start and a Join row for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today in brackets and a dot on days with timed events, and an Agenda row switches back. |
-| Agents | Every agent with its app, its state and, unless it is working, the time since. A click focuses its Rex pane, as a click on its bar item does. LIMITS LEFT has one bar per plan window, with the percent left and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 30% left and red at 10%; the icon takes the colour of the lowest one. |
-| Keep awake | 30 minutes, 1 hour, 2 hours or until turned off, Turn off, and HELD BY: every app that keeps the Mac or its display awake, from `pmset -g assertions` |
-| Tailscale | Connect or Disconnect, this Mac, and up to 8 other devices, online ones first. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
+| Prayer | The rows of the Hammerspoon prayer menu: location and mosque, the Hijri date, a line for the day from Fajr to Isha with a red mark for now, and the five prayers with a countdown to the next one, which turns red within 30 minutes. Then the source, and Refresh. |
+| Volume | Sliders for the output and mic volume (click to set), Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
+| MyCal  | Today and tomorrow from `mycal events --json`. Time and dot take the colour of the calendar. Only the last two past events of today show, dim and marked done; the next timed event gets a row with its time to start, end, place and Join for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today boxed, a dot under days with timed events and the next three events, and an Agenda row switches back. |
+| Agents | Every agent with its app, and its state in the state's colour with, unless it is working, the time since. A click on the name focuses its Rex pane, as a click on its bar item does. LIMITS LEFT has one bar per plan window, with the percent left and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 30% left and red at 10%; the icon takes the colour of the lowest one. |
+| Keep awake | 30m, 1h, 2h or until off, with a check on the one that runs; "held by": every app that keeps the Mac or its display awake, from `pmset -g assertions`; and Turn off. |
+| Tailscale | The status with Connect or Disconnect, this Mac, and up to 8 other devices, online ones first, with the exit node in use marked. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
 | Weather | The condition, temperature and feels-like, wind, humidity, sunrise and sunset, the moon phase, and the next two days, all from the same cached wttr.in answer as the bar |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
 

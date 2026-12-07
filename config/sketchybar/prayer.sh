@@ -47,7 +47,7 @@ now_minutes() {
 # The Hammerspoon prayer menu's rows: location and mosque, the Hijri date,
 # the five prayers with the next one marked, and the source.
 fill_popup() {
-	local json now next_key left place mosque day month year spec key label row color mark text
+	local json now next_key left place mosque day month year spec key label time
 	json="$("$TMUX_SCRIPTS/get-prayer" --json 2>/dev/null)"
 	now="$(now_minutes)"
 	IFS=$'\t' read -r next_key _ left < <(next_prayer "$now" <<<"$json" 2>/dev/null)
@@ -55,32 +55,35 @@ fill_popup() {
 	mosque="$(jq -r '.mosque.label // .mosque.name // empty' <<<"$json" 2>/dev/null)"
 
 	popup_clear
-	popup_title title PRAYER "$(jq -r '.source // empty' <<<"$json" 2>/dev/null)"
-	if [[ -n "$place$mosque" ]]; then
-		popup_row place $'\U000F034E' "${place}${place:+${mosque:+ · }}$(isolate "$mosque")"
-	fi
+	popup_title title PRAYER "${place}${place:+${mosque:+ · }}$(isolate "$mosque")"
 	IFS=$'\t' read -r day month year < <(hijri_date)
-	if [[ -n "$day" ]]; then
-		popup_row hijri $'\U000F0F65' "$(isolate "$day ${HIJRI_MONTHS_AR[month]} ${year}هـ")"
-	fi
-	popup_slider day "$(day_progress "$now" <<<"$json" 2>/dev/null || echo 0)" Fajr Isha
-	popup_line line1
+	[[ -z "$day" ]] || popup_key hijri Hijri $'\t'"$(isolate "$day ${HIJRI_MONTHS_AR[month]} ${year}هـ")"
+	# The day from Fajr to Isha, with a red mark at the current time.
+	popup_add slider day "$(popup_inner)"
+	POPUP_ARGS+=(icon.drawing=off label.drawing=off slider.percentage="$(day_progress "$now" <<<"$json" 2>/dev/null || echo 0)"
+		slider.background.drawing=on slider.background.color="$COLOR_LINE" slider.background.height=4 slider.background.corner_radius=2
+		slider.highlight_color="$COLOR_DIM" slider.knob.drawing=on slider.knob="┃" slider.knob.font="$TEXT_FONT" slider.knob.color="$COLOR_RED")
 	for spec in "${PRAYER_LABELS[@]}"; do
 		key="${spec%%:*}" label="${spec#*:}"
-		row="$(jq -r --arg k "$key" '.timings[$k] // empty' <<<"$json" 2>/dev/null)"
-		[[ -n "$row" ]] || continue
-		color="$COLOR_DIM" mark=""
-		text="$(printf '%-9s%s' "$label" "$row")"
+		time="$(jq -r --arg k "$key" '.timings[$k] // empty' <<<"$json" 2>/dev/null)"
+		[[ -n "$time" ]] || continue
 		if [[ "$key" == "$next_key" ]]; then
-			color="$COLOR_FG" mark="✓" text+=" $(countdown "$left")"
-			((left <= PRAYER_WARNING_MINUTES)) && color="$COLOR_RED"
+			if ((left <= PRAYER_WARNING_MINUTES)); then
+				popup_info "$key" "✓ $label" "$time $(countdown "$left")" "$(isolate "${PRAYER_ARABIC[$key]}")" "$COLOR_RED" "$COLOR_RED"
+				POPUP_ARGS+=(icon.color="$COLOR_RED" background.color="$COLOR_SELECTED")
+			else
+				popup_info "$key" "✓ $label" "$time $(countdown "$left")" "$(isolate "${PRAYER_ARABIC[$key]}")" "$COLOR_FG" "$COLOR_FG"
+				POPUP_ARGS+=(icon.color="$COLOR_FG")
+			fi
+		else
+			popup_info "$key" "$label" "$time" "$(isolate "${PRAYER_ARABIC[$key]}")" "$COLOR_MUTED"
 		fi
-		popup_row "$key" "$mark" "$(popup_columns "$POPUP_ROW_COLUMNS" "$text" "$(isolate "${PRAYER_ARABIC[$key]}")")"
-		POPUP_ARGS+=(icon.color="$color" label.color="$color")
 	done
-	popup_line line2
+	popup_line line1
+	popup_key source Source "$(jq -r '.source // empty' <<<"$json" 2>/dev/null)"
+	POPUP_ARGS+=(label.color="$COLOR_MUTED")
 	popup_row refresh $'\U000F0453' "Refresh" "NAME=$NAME '${BASH_SOURCE[0]}'"
-	sketchybar "${POPUP_ARGS[@]}"
+	popup_send
 }
 
 update_item() {

@@ -27,23 +27,23 @@ fill_popup() {
 	popup_clear
 	popup_title title "MAC" "up $(uptime_text)"
 	popup_row about $'\uF8FF' "About This Mac" "open -a 'About This Mac'"
-	popup_row settings $'\U000F0493' "$(popup_columns "$POPUP_ROW_COLUMNS" "System Settings…" "⌘,")" "open -a 'System Settings'"
+	popup_row settings $'\U000F0493' "System Settings…"$'\t'"⌘," "open -a 'System Settings'"
 	popup_row activity $'\U000F0430' "Activity Monitor" "open -a 'Activity Monitor'"
 	popup_line line1
-	popup_row force_quit $'\U000F073A' "$(popup_columns "$POPUP_ROW_COLUMNS" "Force Quit…" "⌥⌘Esc")" \
+	popup_row force_quit $'\U000F073A' "Force Quit…"$'\t'"⌥⌘Esc" \
 		"osascript -e '$system_events key code 53 using {command down, option down}'"
 	popup_row reload $'\U000F0453' "Reload the bar" "sketchybar --reload"
 	popup_line line2
-	popup_row lock $'\U000F033E' "$(popup_columns "$POPUP_ROW_COLUMNS" "Lock Screen" "⌃⌘Q")" \
+	popup_row lock $'\U000F033E' "Lock Screen"$'\t'"⌃⌘Q" \
 		"osascript -e '$system_events keystroke \"q\" using {control down, command down}'"
 	popup_row sleep $'\U000F04B2' "Sleep" "pmset sleepnow"
 	popup_row restart $'\U000F0709' "Restart…" "osascript -e 'tell application \"loginwindow\" to «event aevtrrst»'"
 	popup_row shutdown $'\U000F0425' "Shut Down…" "osascript -e 'tell application \"loginwindow\" to «event aevtrsdn»'"
-	popup_row logout $'\U000F0343' "$(popup_columns "$POPUP_ROW_COLUMNS" "Log Out…" "⇧⌘Q")" \
+	popup_row logout $'\U000F0343' "Log Out…"$'\t'"⇧⌘Q" \
 		"osascript -e 'tell application \"loginwindow\" to «event aevtrlgo»'"
 	# The Apple logo exists only in Apple's fonts.
-	POPUP_ARGS+=(--set "$NAME.row.about" icon.font="SF Pro:Regular:14.0")
-	sketchybar "${POPUP_ARGS[@]}"
+	POPUP_ARGS+=(--set "$NAME.row.about" icon.font="SF Pro:Regular:13.0")
+	popup_send
 }
 
 popup_event

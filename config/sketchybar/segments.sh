@@ -23,6 +23,7 @@ COLOR_FAINT=0xff4a4a4a
 COLOR_RED=0xfff2777a
 COLOR_GREEN=0xffb5bd68
 COLOR_YELLOW=0xfff0c674
+COLOR_BLUE=0xff81a2be
 # Background of the prayer pill, shown when the prayer is close.
 COLOR_PILL_ALERT=0xff2a1d1d
 
@@ -41,6 +42,8 @@ POPUP_STYLE=(
 	popup.background.corner_radius=9
 	popup.background.shadow.drawing=on
 	popup.blur_radius=20
+	# Dividers take this height; rows set their own with background.height.
+	popup.height=13
 	# No gap under the bar: crossing one would count as leaving the item and
 	# its popup, which closes the popup on the way to it.
 	popup.y_offset=0
@@ -48,15 +51,25 @@ POPUP_STYLE=(
 # Only an item's icon and label take clicks, not its padding, so icon-only
 # items keep their spacing inside the icon.
 ICON_ONLY=(padding_left=0 padding_right=0 icon.padding_left=8 icon.padding_right=8)
-# Popups are this many characters wide; the font is monospaced, and a
-# character is 6.5 points wide. A row's 24-point icon and the wider ⌘-style
-# keys take about 5 of them, so text padded to POPUP_ROW_COLUMNS ends where
-# a title ends.
-POPUP_COLUMNS=40
-POPUP_ROW_COLUMNS=$((POPUP_COLUMNS - 5))
+# Popup sizes follow the mockup: 340 points wide (420 for the wide ones,
+# set by the plugin before it adds rows), 26-point rows, a 22-point icon or a
+# 70-point key column, and 14 points from the edge to the text. Text is
+# monospaced, 6.5 points per character at 13 points.
+POPUP_WIDTH=340
+POPUP_WIDE=420
+POPUP_ROW_HEIGHT=26
+POPUP_ICON_COLUMN=30
+POPUP_KEY_COLUMN=78
+COLOR_HOVER=0xff232323
+COLOR_SELECTED=0xff2b2020
+COLOR_DIVIDER=0xff262626
+TITLE_FONT="PragmataPro VF Liga:Bold:12.0"
 # SketchyBar lays out plain spaces unevenly, which breaks padded columns,
-# so popup rows use figure spaces, which are as wide as a digit.
+# so popup rows use figure spaces, which are as wide as a digit. SketchyBar
+# also measures them too narrow and cuts labels off, so every popup label
+# gets a fixed width.
 FIGURE_SPACE=$'\u2007'
+SKETCHYBAR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Rows that open something end with this icon (open in new).
 OPEN_ICON=$'\U000F03CC'
 
@@ -147,68 +160,144 @@ popup_columns() {
 	printf '%s%*s%s' "$2" "$gap" '' "$3"
 }
 
+# Prints the width in points of the text between a popup's edges.
+popup_inner() {
+	echo $((POPUP_WIDTH - 28))
+}
+
+# Prints the width in points of $1 in the 13-point text font.
+text_width() {
+	local LC_ALL=C.UTF-8
+	echo $(((${#1} * 13 + 1) / 2))
+}
+
+# Prints label $2 for $1 points with figure spaces, and with the part after
+# a tab aligned right, one column in from the edge so rounding never cuts it.
+# ⌘ and ⌥ come from a fallback font and take two columns; the marks of
+# isolate take none.
+popup_fit() {
+	local LC_ALL=C.UTF-8
+	local text="$2" right wide marks
+	if [[ "$text" == *$'\t'* ]]; then
+		right="${text#*$'\t'}"
+		wide="${right//[^⌘⌥]/}"
+		marks="${text//[^⁦⁩]/}"
+		text="$(popup_columns $(($1 * 2 / 13 - 1 - ${#wide} + ${#marks})) "${text%%$'\t'*}" "$right")"
+	fi
+	printf '%s' "${text// /$FIGURE_SPACE}"
+}
+
 # The popup_* builders below add to the array POPUP_ARGS. The plugin starts
-# it with popup_clear and sends it with `sketchybar "${POPUP_ARGS[@]}"`.
+# with popup_clear and ends with popup_send.
 
 # Removes every row of the popup of $NAME.
 popup_clear() {
 	POPUP_ARGS=(--remove "/^${NAME//./\\.}\\.row\\./")
+	POPUP_SUBSCRIPTIONS=()
 }
 
-# Adds row $1 to the popup of $NAME: icon $2, label $3, and an optional
-# click command $4. A click runs the command and closes the popup; a row
-# without a command is plain text.
+popup_send() {
+	sketchybar "${POPUP_ARGS[@]}" "${POPUP_SUBSCRIPTIONS[@]}"
+}
+
+# Adds row $2 of type $1 (item or slider, with width $3) with the parts every
+# row shares: the insets, and a background that sets the row's height and
+# shows under the pointer.
+popup_add() {
+	local row="$NAME.row.$2"
+	POPUP_ARGS+=(--add "$1" "$row" "popup.$NAME" ${3:+"$3"} --set "$row"
+		padding_left=8 padding_right=8
+		background.drawing=on background.height="$POPUP_ROW_HEIGHT" background.corner_radius=5 background.color=0x00000000
+		icon.drawing=on icon.font="$TEXT_FONT" icon.color="$COLOR_DIM" icon.padding_left=6 icon.padding_right=0
+		label.drawing=on label.font="$TEXT_FONT" label.color="$COLOR_FG" label.padding_left=0 label.padding_right=6)
+}
+
+# Makes row $1 clickable: a click runs $2 and closes the popup, and the row
+# shows a background under the pointer, like a menu. The subscriptions go
+# last, in popup_send, so the caller can still add properties to the row.
+popup_click() {
+	local row="$NAME.row.$1"
+	POPUP_ARGS+=(click_script="$2; sketchybar --set $NAME popup.drawing=off" script="$SKETCHYBAR_DIR/hover.sh")
+	POPUP_SUBSCRIPTIONS+=(--subscribe "$row" mouse.entered mouse.exited)
+}
+
+# Adds a text row $2 after a first column $3 that is $1 points wide, with
+# label $4 (a tab aligns the rest right) and an optional click command $5.
+popup_text_row() {
+	local width=$(($(popup_inner) - $1))
+	popup_add item "$2"
+	POPUP_ARGS+=(icon="$3" icon.width="$1" label="$(popup_fit "$width" "$4")" label.width="$width")
+	[[ -z "${5-}" ]] || popup_click "$2" "$5"
+}
+
+# Adds row $1 with icon $2 and label $3, and an optional click command $4.
 popup_row() {
-	local row="$NAME.row.$1"
-	# The label fills the popup next to the icon. SketchyBar measures figure
-	# spaces too narrow, and a measured width cuts the end of the label off.
-	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
-		icon="$2" icon.drawing=on icon.width=24 icon.color="$COLOR_DIM"
-		label="${3// /$FIGURE_SPACE}" label.color="$COLOR_FG" label.width=$((POPUP_COLUMNS * 13 / 2 - 24))
-		padding_left=10 padding_right=10)
-	if [[ -n "${4-}" ]]; then
-		POPUP_ARGS+=(click_script="$4; sketchybar --set $NAME popup.drawing=off")
+	popup_text_row "$POPUP_ICON_COLUMN" "$@"
+}
+
+# Adds row $1 with the dim key $2 and label $3, and an optional click
+# command $4.
+popup_key() {
+	popup_text_row "$POPUP_KEY_COLUMN" "$@"
+}
+
+# Adds row $1 with three columns in their own colours: key $2, $3 in colour
+# $5, and $4 aligned right in colour $6. A row has only an icon and a label
+# for text, so the middle column is the knob of a slider that shows nothing
+# else. A slider takes clicks only on its bar, so with command $7 the bar is
+# drawn invisible under the middle column, and only that column runs it.
+popup_info() {
+	local right_width middle_width
+	right_width=$(text_width "$4")
+	middle_width=$(($(popup_inner) - POPUP_KEY_COLUMN - right_width))
+	popup_add slider "$1" "$middle_width"
+	POPUP_ARGS+=(icon="$2" icon.width="$POPUP_KEY_COLUMN"
+		slider.percentage=0 slider.background.drawing=off slider.highlight_color=0x00000000
+		slider.knob.font="$TEXT_FONT" slider.knob="${3// /$FIGURE_SPACE}" slider.knob.drawing=on slider.knob.color="${5:-$COLOR_FG}"
+		label="${4// /$FIGURE_SPACE}" label.width="$right_width" label.align=right label.color="${6:-$COLOR_DIM}")
+	if [[ -n "${7-}" ]]; then
+		POPUP_ARGS+=(slider.background.drawing=on slider.background.color=0x00000000
+			slider.background.height="$POPUP_ROW_HEIGHT")
+		popup_click "$1" "$7"
 	fi
 }
 
-# Adds the title row $1 of the popup of $NAME: $2 on the left in bold, $3 on
-# the right.
+# Adds the title row $1: $2 in bold on the left and $3, faint, on the right.
 popup_title() {
-	local row="$NAME.row.$1"
-	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
-		label="$(popup_columns "$POPUP_COLUMNS" "$2" "$3" | sed "s/ /$FIGURE_SPACE/g")"
-		label.font="$BOLD_FONT" label.color="$COLOR_DIM"
-		padding_left=10 padding_right=10)
+	local left_width
+	left_width=$(((${#2} * 12 + 1) / 2))
+	popup_add item "$1"
+	POPUP_ARGS+=(icon="${2// /$FIGURE_SPACE}" icon.font="$TITLE_FONT" icon.width="$left_width"
+		label="${3// /$FIGURE_SPACE}" label.width=$(($(popup_inner) - left_width)) label.align=right label.color="$COLOR_FAINT")
 }
 
-# Adds slider row $1 to the popup of $NAME at $2 percent, with icon $3 and
-# label $4. Without a click command $5 the slider only shows a value; with
-# one, a click or drag runs it with the new value in $PERCENTAGE.
+# Adds slider row $1 at $2 percent, after key $3, with $4 aligned right in
+# colour $6 and the bar in colour $6. Without a click command $5 the slider
+# only shows a value; with one, a click on the bar runs it with the new value
+# in $PERCENTAGE. A clickable bar is taller, because only the bar takes
+# clicks.
 popup_slider() {
-	local row="$NAME.row.$1"
-	POPUP_ARGS+=(--add slider "$row" "popup.$NAME" $((POPUP_COLUMNS * 13 / 2 - 80))
-		--set "$row" slider.percentage="$2"
-		icon="$3" icon.drawing="$([[ -n "$3" ]] && echo on || echo off)" icon.width=40 icon.color="$COLOR_DIM"
-		label="$4" label.width=40 label.align=right
-		slider.highlight_color="$COLOR_DIM" slider.background.color="$COLOR_LINE"
-		slider.background.height=4 slider.background.corner_radius=2
-		padding_left=10 padding_right=10)
-	if [[ -n "${5-}" ]]; then
-		POPUP_ARGS+=(slider.highlight_color="$COLOR_FG" slider.background.height=6 slider.background.corner_radius=3
-			slider.knob=● slider.knob.drawing=on slider.knob.color="$COLOR_FG"
-			click_script="$5")
-	else
-		POPUP_ARGS+=(slider.knob.drawing=off)
-	fi
+	local right_width height=6
+	right_width=$(text_width "$4")
+	[[ -z "${5-}" ]] || height=8
+	popup_add slider "$1" $(($(popup_inner) - POPUP_KEY_COLUMN - right_width - 8))
+	POPUP_ARGS+=(slider.percentage="$2" icon="$3" icon.width="$POPUP_KEY_COLUMN"
+		slider.background.drawing=on slider.background.color="$COLOR_LINE"
+		slider.background.height="$height" slider.background.corner_radius=$((height / 2))
+		slider.highlight_color="${6:-$COLOR_FG}" slider.knob.drawing=off
+		# SketchyBar measures figure spaces too narrow, so right alignment
+		# shifts a value with fewer spaces; a fixed width aligns it instead.
+		label="${4// /$FIGURE_SPACE}" label.padding_left=8 label.width=$((right_width + 8)) label.color="${6:-$COLOR_FG}")
+	[[ -z "${5-}" ]] || POPUP_ARGS+=(click_script="$5")
 }
 
-# Adds a dividing line $1 to the popup of $NAME.
+# Adds a dividing line $1.
 popup_line() {
 	local row="$NAME.row.$1"
 	POPUP_ARGS+=(--add item "$row" "popup.$NAME" --set "$row"
-		label.drawing=off width=$((POPUP_COLUMNS * 13 / 2))
-		background.drawing=on background.height=1 background.color="$COLOR_LINE"
-		padding_left=10 padding_right=10)
+		icon.drawing=off label.drawing=off width="$(popup_inner)"
+		background.drawing=on background.height=1 background.color="$COLOR_DIVIDER"
+		padding_left=14 padding_right=14)
 }
 
 # Prints $1 seconds as "1h 39m" or "12m".

@@ -42,18 +42,18 @@ fill_popup() {
 	local output input muted me="${BASH_SOURCE[0]}"
 	IFS=$'\t' read -r output input muted < <(volume_settings)
 	popup_clear
-	popup_title title VOLUME "scroll to change"
+	popup_title title VOLUME "scroll the icon to change"
 	popup_slider out "$output" out "$output%" \
 		"osascript -e \"set volume output volume \$PERCENTAGE\"; NAME=$NAME '$me'; sketchybar --set $NAME.row.out label=\$PERCENTAGE%"
 	popup_slider mic "$input" mic "$input%" \
 		"osascript -e \"set volume input volume \$PERCENTAGE\"; sketchybar --set $NAME.row.mic label=\$PERCENTAGE%"
-	popup_row mute $'\U000F075F' "$([[ "$muted" == true ]] && echo Unmute || echo Mute)" \
+	popup_key mute $'\U000F075F' "$([[ "$muted" == true ]] && echo Unmute || echo Mute)" \
 		"osascript -e 'set volume output muted not (output muted of (get volume settings))'; NAME=$NAME '$me'"
 	popup_line line1
-	popup_row device $'\U000F02CB' "$(output_device)"
+	popup_key device output "$(output_device)"
 	POPUP_ARGS+=(label.color="$COLOR_DIM")
-	popup_row settings $'\U000F04C3' "Sound Settings $OPEN_ICON" "open 'x-apple.systempreferences:com.apple.Sound-Settings.extension'"
-	sketchybar "${POPUP_ARGS[@]}"
+	popup_key settings open "Sound Settings $OPEN_ICON" "open 'x-apple.systempreferences:com.apple.Sound-Settings.extension'"
+	popup_send
 }
 
 update_item() {

@@ -156,7 +156,7 @@ agent_rows() {
 }
 
 fill_popup() {
-	local now item label text icon icon_color agent window left seconds weekday long shown="" reset color error checked oldest=""
+	local POPUP_WIDTH="$POPUP_WIDE" now item label text icon icon_color agent window left seconds weekday long shown="" reset color error checked oldest=""
 	local -i row=0
 	now="$(date +%s)"
 	popup_clear
@@ -165,12 +165,16 @@ fill_popup() {
 		[[ -n "$item" ]] || continue
 		row+=1
 		read -r icon icon_color < <(sketchybar --query "$item" | jq -r '[(if .icon.drawing == "on" then .icon.value else "·" end), .icon.color] | join(" ")')
-		popup_row "agent.$row" "$icon" "$(popup_columns "$POPUP_ROW_COLUMNS" "$label" "$text")" \
+		case "$text" in
+		waiting*) color="$COLOR_YELLOW" ;;
+		blocked* | failed*) color="$COLOR_RED" ;;
+		*) color="$COLOR_DIM" ;;
+		esac
+		popup_info "agent.$row" "$icon" "$label" "$text" "$([[ "$text" == idle* ]] && echo "$COLOR_DIM" || echo "$COLOR_FG")" "$color" \
 			"rex -s 'block:${item#agent.}' focus 'block:${item#agent.}' && open -a Rex"
 		POPUP_ARGS+=(icon.color="$icon_color")
-		[[ "$text" == idle* ]] && POPUP_ARGS+=(label.color="$COLOR_DIM")
 	done < <(agent_rows)
-	((row > 0)) || { popup_row none "" "No agents"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
+	((row > 0)) || { popup_key none "" "No agents"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
 
 	popup_line line1
 	checked="$(jq -r '[.[].checked | select(. > 0)] | min // empty' "$LIMITS_CACHE" 2>/dev/null)"
@@ -183,19 +187,17 @@ fill_popup() {
 		row+=1
 		if [[ "$long" == true ]]; then reset="$weekday"; else reset="$(short_duration "$seconds")"; fi
 		color="$(limit_color "$left")"
-		popup_slider "limit.$row" "$left" "$([[ "$agent" != "$shown" ]] && echo "$agent")" "$left% $window · $reset"
-		# Only the first window of an agent names it, but every row keeps the
-		# icon's width, so the sliders line up.
-		POPUP_ARGS+=(icon.drawing=on icon.width=56 slider.width=76 label.width=128
-			slider.highlight_color="$color" label.color="$([[ "$color" == "$COLOR_MUTED" ]] && echo "$COLOR_FG" || echo "$color")")
+		[[ "$color" == "$COLOR_MUTED" ]] && color="$COLOR_FG"
+		# Only the first window of an agent names it.
+		popup_slider "limit.$row" "$left" "$([[ "$agent" != "$shown" ]] && echo "$agent")" "$left% $window · $reset" "" "$color"
 		shown="$agent"
 	done < <(limit_rows "$now" <"$LIMITS_CACHE" 2>/dev/null)
 	while IFS=$'\t' read -r agent error; do
-		popup_row "error.$agent" "" "$agent: $error"
+		popup_key "error.$agent" "" "$agent: $error"
 		POPUP_ARGS+=(label.color="$COLOR_DIM")
 	done < <(jq -r 'to_entries[] | select(.value.error != "") | [.key, .value.error] | @tsv' "$LIMITS_CACHE" 2>/dev/null)
-	((row > 0)) || [[ -s "$LIMITS_CACHE" ]] || { popup_row limit.none "" "Not checked yet"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
-	sketchybar "${POPUP_ARGS[@]}"
+	((row > 0)) || [[ -s "$LIMITS_CACHE" ]] || { popup_key limit.none "" "Not checked yet"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
+	popup_send
 }
 
 # Runs a refresh in the background, at most one at a time, and then updates

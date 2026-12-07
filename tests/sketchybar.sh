@@ -83,22 +83,24 @@ events='{"events": [
 	{"title": "Standup", "start": "2026-12-07T09:00:00+01:00", "end": "2026-12-07T09:15:00+01:00", "allDay": false},
 	{"title": "Review", "start": "2026-12-07T10:00:00+01:00", "end": "2026-12-07T11:00:00+01:00", "allDay": false},
 	{"title": "Sync", "start": "2026-12-07T14:00:00+01:00", "end": "2026-12-07T14:30:00+01:00", "allDay": false,
-		"color": "#99cc99", "link": "mycal://sync", "meeting": "https://meet/sync"},
+		"color": "#99cc99", "link": "mycal://sync", "meeting": "https://meet/sync", "location": "Room 3"},
 	{"title": "Tomorrow", "start": "2026-12-08T09:00:00+01:00", "end": "2026-12-08T10:00:00+01:00", "allDay": false}
 ]}'
 expect "agenda" "$(agenda 2026-12-07 2026-12-07T10:30 <<<"$events")" "$(printf '%s\n' \
-	$'later\tall day\t#bcbcbc\tQuarter\t\t\t' \
-	$'now\t…\t\tOn-call\t\t\t' \
-	$'past\t09:00\t\tStandup\t\t\t09:15' \
-	$'now\t10:00\t\tReview\t\t\t11:00' \
-	$'later\t14:00\t#99cc99\tSync\tmycal://sync\thttps://meet/sync\t14:30')"
+	$'later\tall day\t#bcbcbc\tQuarter\t\t\t\t' \
+	$'now\t…\t\tOn-call\t\t\t\t' \
+	$'past\t09:00\t\tStandup\t\t\t09:15\t' \
+	$'now\t10:00\t\tReview\t\t\t11:00\t' \
+	$'later\t14:00\t#99cc99\tSync\tmycal://sync\thttps://meet/sync\t14:30\tRoom 3')"
+expect "upcoming" "$(upcoming 2026-12-07 1 <<<"$events")" $'Tue 8\t\tTomorrow\t09:00\t'
+expect "event days" "$(event_days 2026-12 <<<"$events" | paste -sd ' ')" "07 08"
 expect "month end" "$(month_end 2028-02-10)" 2028-02-29
 expect "year end" "$(day_shift 2026-12-31 1)" 2027-01-01
 expect "shorten" "$(shorten "Café meeting" 5)" "Café…"
-expect "month grid" "$(month_grid 2026-12-20 $'03\n15' 2026-12-07 | head -3)" "$(printf '%s\n' \
-	' Mo  Tu  We  Th  Fr  Sa  Su' \
-	'      1   2   3·  4   5   6' \
-	'[ 7]  8   9  10  11  12  13')"
+expect "month grid" "$(month_grid 2026-12-20 $'03\n07\n15' 2026-12-07 | sed -n '1,2p;$p')" "$(printf '%s\n' \
+	'30:o 1: 2: 3:e 4: 5: 6:' \
+	'7:te 8: 9: 10: 11: 12: 13:' \
+	'28: 29: 30: 31: 1:o 2:o 3:o')"
 
 # shellcheck source=SCRIPTDIR/../config/sketchybar/tailscale.sh
 source "$BAR/tailscale.sh"
@@ -108,14 +110,14 @@ tailnet='{
 	"Peer": {
 		"k1": {"HostName": "old", "DNSName": "old.tail.ts.net.", "TailscaleIPs": ["100.64.0.4"], "Online": false, "LastSeen": "2026-12-04T12:00:00.5Z"},
 		"k2": {"HostName": "localhost", "DNSName": "ipad.tail.ts.net.", "TailscaleIPs": ["100.64.0.3"], "Online": true},
-		"k3": {"HostName": "box", "DNSName": "", "TailscaleIPs": ["100.64.0.2"], "Online": true},
+		"k3": {"HostName": "box", "DNSName": "", "TailscaleIPs": ["100.64.0.2"], "Online": true, "ExitNode": true},
 		"k4": {"HostName": "phone", "DNSName": "phone.tail.ts.net.", "TailscaleIPs": ["100.64.0.5"], "Online": false, "LastSeen": "2026-12-07T11:20:00Z"}
 	}
 }'
 # 2026-12-07T12:00:00Z
 expect "tailnet devices" "$(tailscale_devices 1796644800 <<<"$tailnet")" "$(printf '%s\n' \
 	$'self\tmac\t100.64.0.1\t' \
-	$'online\tbox\t100.64.0.2\t' \
+	$'online\tbox · exit node\t100.64.0.2\t' \
 	$'online\tipad\t100.64.0.3\t' \
 	$'offline\told\t100.64.0.4\t3d ago' \
 	$'offline\tphone\t100.64.0.5\t40m ago')"

@@ -6,8 +6,13 @@
 source "$(dirname "${BASH_SOURCE[0]}")/segments.sh"
 
 CALENDAR_TITLE_LENGTH=24
-CALENDAR_TODAY_ROWS=8
-CALENDAR_TOMORROW_ROWS=5
+CALENDAR_TODAY_ROWS=6
+CALENDAR_TOMORROW_ROWS=3
+CALENDAR_PAST_ROWS=2
+CALENDAR_UPCOMING_ROWS=3
+CALENDAR_UPCOMING_DAYS=14
+# A day of the month grid is six columns of 6.5 points.
+CALENDAR_CELL_WIDTH=39
 
 # Prints $1 cut to $2 characters, with an ellipsis when it was longer.
 shorten() {
@@ -23,7 +28,7 @@ event_color() {
 
 # Reads `mycal events --json` and prints one row per event on day $1
 # (YYYY-MM-DD), at time $2 (YYYY-MM-DDTHH:MM):
-# "<state>\t<time>\t<color>\t<title>\t<link>\t<meeting>\t<end time>"
+# "<state>\t<time>\t<color>\t<title>\t<link>\t<meeting>\t<end time>\t<location>"
 # where state is past, now or later, and time is "all day", the start, or
 # "…" for an event that began on an earlier day. MyCal writes local times,
 # so plain string comparison orders them.
@@ -38,7 +43,8 @@ agenda() {
 				else "later" end),
 			(if .allDay then "all day" elif .start[:10] < $day then "…" else .start[11:16] end),
 			.color // "", .title // "", .link // "", .meeting // "",
-			(if .allDay or .end[:10] > $day then "" else .end[11:16] end)]
+			(if .allDay or .end[:10] > $day then "" else .end[11:16] end),
+			.location // ""]
 		| @tsv'
 }
 
@@ -67,110 +73,221 @@ minutes_between() {
 	echo $(((10#${2:0:2} * 60 + 10#${2:3:2}) - (10#${1:0:2} * 60 + 10#${1:3:2})))
 }
 
+# Adds event row $1 with time $2 and the dot in colour $3, and label $4; a
+# click runs $5. The time takes the colour too, because a row has only two.
+event_row() {
+	local LC_ALL=C.UTF-8 key="$2"
+	while ((${#key} < 9)); do key+=" "; done
+	popup_key "$1" "${key// /$FIGURE_SPACE}●" "$4" "$5"
+	POPUP_ARGS+=(icon.color="$(event_color "$3")")
+}
+
 # Adds one agenda row per event of day $1 (today or tomorrow), at most $2.
+# Only the last CALENDAR_PAST_ROWS past events get a row; one row counts the
+# others.
 add_day() {
-	local which="$1" max="$2" day now events state time color title link meeting end
-	local -i shown=0 done=0 total=0 detailed=0
+	local which="$1" max="$2" day now events state time color title link meeting end location detail right
+	local -i past skip i=0 shown=0 more=0 detailed=0 width
 	day="$(day_shift "$(date +%F)" "$([[ "$which" == today ]] && echo 0 || echo 1)")"
 	now="$(date +%FT%H:%M)"
 	events="$(mycal events --from "$day" --to "$day" --json 2>/dev/null | agenda "$day" "$now")"
-	popup_title "$which" "$(tr '[:lower:]' '[:upper:]' <<<"$which")" ""
-	while IFS=$'\t' read -r state time color title link meeting end; do
+	past=$(grep -c '^past' <<<"$events")
+	skip=$((past > CALENDAR_PAST_ROWS ? past - CALENDAR_PAST_ROWS : 0))
+	popup_title "$which" "$(tr '[:lower:]' '[:upper:]' <<<"$which")" "$([[ "$which" == today ]] && echo MyCal)"
+	if ((skip > 0)); then
+		popup_key "$which.done" "" "$skip earlier done"
+		POPUP_ARGS+=(label.color="$COLOR_DIM")
+	fi
+	# The label column holds 35 characters.
+	width=35
+	while IFS=$'\t' read -r state time color title link meeting end location; do
 		[[ -n "$time" ]] || continue
-		total+=1
-		if [[ "$state" == past ]]; then
-			done+=1
-			continue
-		fi
-		((shown < max)) || continue
+		i+=1
+		((i > skip)) || continue
+		((shown < max)) || { more+=1; continue; }
 		shown+=1
-		popup_row "$which.$total" "●" "$(printf '%-8s%s' "$time" "$(shorten "$title" $((POPUP_ROW_COLUMNS - 8)))")" "mycal open '$link'"
-		POPUP_ARGS+=(icon.color="$(event_color "$color")")
-		[[ "$which" == tomorrow ]] && POPUP_ARGS+=(label.color="$COLOR_DIM")
-		# The first event that is on or next today gets its details and Join.
-		if [[ "$which" == today && $detailed -eq 0 && "$time" != "all day" ]]; then
-			detailed=1
-			local detail
-			if [[ "$state" == now ]]; then detail="now"; else detail="in $(minutes_between "${now:11:5}" "$time")m"; fi
-			[[ -n "$end" ]] && detail+=" · until $end"
-			popup_row "$which.$total.detail" "" "$(printf '%-8s%s' "" "$detail")"
+		right=""
+		[[ "$state" == past ]] && right="done"
+		event_row "$which.$i" "$time" "$color" "$(shorten "$title" $((width - ${#right} - 1)))${right:+$'\t'$right}" "mycal open '$link'"
+		if [[ "$state" == past ]]; then
+			POPUP_ARGS+=(icon.color="$COLOR_FAINT" label.color="$COLOR_DIM")
+		elif [[ "$which" == tomorrow ]]; then
 			POPUP_ARGS+=(label.color="$COLOR_DIM")
-			if [[ -n "$meeting" ]]; then
-				popup_row "$which.$total.join" "" "$(printf '%-8s%s' "" "Join $OPEN_ICON")" "open '$meeting'"
-			fi
+		fi
+		# The first timed event that is on or next today gets its details, and
+		# Join when it has a meeting link.
+		if [[ "$which" == today && "$state" != past && $detailed -eq 0 && "$time" != "all day" ]]; then
+			detailed=1
+			if [[ "$state" == now ]]; then detail="now"; else detail="in $(short_duration $(($(minutes_between "${now:11:5}" "$time") * 60)))"; fi
+			[[ -n "$end" ]] && detail+=" · until $end"
+			[[ -n "$location" ]] && detail+=" · $location"
+			right=""
+			[[ -n "$meeting" ]] && right="Join $OPEN_ICON"
+			# shellcheck disable=SC2016 # in double quotes the single quotes are literal
+			popup_key "$which.$i.detail" "" "$(shorten "$detail" $((width - ${#right} - 1)))${right:+$'\t'$right}" \
+				"${meeting:+open '$meeting'}"
+			POPUP_ARGS+=(label.color="$COLOR_MUTED")
 		fi
 	done <<<"$events"
-	if ((done > 0)); then
-		popup_row "$which.done" "" "$(printf '%-8s%s' "" "$done done")"
+	if ((more > 0)); then
+		popup_key "$which.more" "" "$more more in MyCal"
 		POPUP_ARGS+=(label.color="$COLOR_DIM")
 	fi
-	if ((total - done - shown > 0)); then
-		popup_row "$which.more" "" "$(printf '%-8s%s' "" "$((total - done - shown)) more in MyCal")"
-		POPUP_ARGS+=(label.color="$COLOR_DIM")
-	fi
-	((total > 0)) || { popup_row "$which.none" "" "Nothing"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
+	((i > 0)) || { popup_key "$which.none" "" "Nothing"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
 }
 
-# Prints the month grid of the month of $1 (YYYY-MM-DD) as text rows that
-# start on Monday. Today ($3, or the real date), if it is in that month, is
-# in brackets, and days in the list $2 (DD numbers, one per line) get a dot.
+# Prints the weeks of the month of $1 (YYYY-MM-DD), Monday first: one line
+# per week of seven "<day>:<kinds>" cells. Kinds are "o" for a day of the
+# month before or after, "t" for today ($3, or the real date) and "e" for a
+# day in the list $2 (DD numbers, one per line).
 month_grid() {
-	local first="${1:0:8}01" today="${3:-$(date +%F)}" lead days day cell row="" marks="$2"
+	local first="${1:0:8}01" today="${3:-$(date +%F)}" lead days prev day kinds row=""
+	local -i cells=0
 	lead=$(($(weekday "$first") - 1))
 	days="$(month_end "$first")"
-	days="${days:8:2}"
-	# Each day is four characters, with the number in the middle two, so the
-	# brackets and the dot do not move it.
-	echo " Mo  Tu  We  Th  Fr  Sa  Su"
-	for ((day = 0; day < lead; day++)); do row+="    "; done
-	for ((day = 1; day <= 10#$days; day++)); do
-		if [[ "${1:0:8}$(printf %02d "$day")" == "$today" ]]; then
-			cell="$(printf '[%2d]' "$day")"
-		elif grep -qx "$(printf %02d "$day")" <<<"$marks"; then
-			cell="$(printf ' %2d·' "$day")"
-		else
-			cell="$(printf ' %2d ' "$day")"
-		fi
-		row+="$cell"
-		if (((lead + day) % 7 == 0)); then
-			echo "${row%"${row##*[! ]}"}"
+	days=$((10#${days:8:2}))
+	prev="$(day_shift "$first" -1)"
+	prev=$((10#${prev:8:2}))
+	for ((day = prev - lead + 1; day <= prev; day++)); do row+="$day:o "; done
+	cells=lead
+	for ((day = 1; day <= days; day++)); do
+		kinds=""
+		[[ "${1:0:8}$(printf %02d "$day")" == "$today" ]] && kinds+=t
+		grep -qx "$(printf %02d "$day")" <<<"$2" && kinds+=e
+		row+="$day:$kinds "
+		cells+=1
+		if ((cells % 7 == 0)); then
+			echo "${row% }"
 			row=""
 		fi
 	done
-	[[ -z "$row" ]] || echo "${row%"${row##*[! ]}"}"
+	for ((day = 1; cells % 7 != 0; day++)); do
+		row+="$day:o "
+		cells+=1
+	done
+	[[ -z "$row" ]] || echo "${row% }"
 }
 
-# Days of month $1 (YYYY-MM-DD) with a timed event, as DD numbers. All-day
-# events are left out, because long ones would mark every day.
+# Prints days $@ as grid cells, the number right-aligned in the fourth of
+# six columns, like a printed calendar. An empty day is a blank cell.
+grid_cells() {
+	local day
+	for day in "$@"; do printf '%4s  ' "$day"; done
+}
+
+# Prints days $@ as the text of grid cells, with figure spaces, because the
+# bar trims plain spaces.
+grid_text() {
+	grid_cells "$@" | sed "s/ /$FIGURE_SPACE/g"
+}
+
+# Adds week $2, a line of month_grid, as row $1, and under it a row with a
+# dot under each day with events. A row has two colours: the icon and the
+# label. Days of another month are at the start of the first week or the
+# end of the last, so the faint part is the icon or the label. Today's row
+# puts today in a slider knob instead, and leaves days of other months out.
+add_week() {
+	local id="$1" cell day kinds dots="" today="" margin
+	local -a before=() after=() month=() other=()
+	margin=$((($(popup_inner) - 7 * CALENDAR_CELL_WIDTH) / 2))
+	for cell in $2; do
+		day="${cell%%:*}" kinds="${cell#*:}"
+		if [[ "$kinds" == *e* ]]; then dots+="   ·  "; else dots+="      "; fi
+		if [[ "$kinds" == *o* ]]; then other+=("$day") day=""; else month+=("$day"); fi
+		if [[ "$kinds" == *t* ]]; then
+			today="$day"
+		elif [[ -n "$today" ]]; then
+			after+=("$day")
+		else
+			before+=("$day")
+		fi
+	done
+	if [[ -n "$today" ]]; then
+		popup_add slider "$id" "$CALENDAR_CELL_WIDTH"
+		POPUP_ARGS+=(icon="$(grid_text "${before[@]}")" icon.color="$COLOR_FG"
+			padding_left=$((8 + margin)) icon.padding_left=0 icon.width=$((${#before[@]} * CALENDAR_CELL_WIDTH))
+			slider.percentage=0 slider.background.drawing=off slider.highlight_color=0x00000000
+			slider.knob.font="$BOLD_FONT" slider.knob="$today" slider.knob.drawing=on
+			slider.knob.color=0xff161616 slider.knob.width=30 slider.knob.align=center
+			slider.knob.background.drawing=on slider.knob.background.color="$COLOR_FG"
+			slider.knob.background.height=20 slider.knob.background.corner_radius=4
+			label="$(grid_text "${after[@]}")" label.width=$((${#after[@]} * CALENDAR_CELL_WIDTH)))
+	else
+		local -a first=("${month[@]}") second=() colors=("$COLOR_FG" "$COLOR_FAINT")
+		if [[ "${2%%[ ]*}" == *:*o* ]]; then
+			first=("${other[@]}") second=("${month[@]}") colors=("$COLOR_FAINT" "$COLOR_FG")
+		elif ((${#other[@]} > 0)); then
+			second=("${other[@]}")
+		fi
+		popup_add item "$id"
+		POPUP_ARGS+=(icon="$(grid_text "${first[@]}")" icon.color="${colors[0]}"
+			padding_left=$((8 + margin)) icon.padding_left=0 icon.width=$((${#first[@]} * CALENDAR_CELL_WIDTH))
+			label="$(grid_text "${second[@]}")" label.color="${colors[1]}"
+			label.width=$((${#second[@]} * CALENDAR_CELL_WIDTH)))
+	fi
+	[[ "$dots" == *·* ]] || return 0
+	popup_add item "$id.dots"
+	POPUP_ARGS+=(icon="" padding_left=$((8 + margin)) icon.padding_left=0 icon.width=0 label="${dots// /$FIGURE_SPACE}"
+		label.width=$((7 * CALENDAR_CELL_WIDTH)) label.color="$COLOR_BLUE" background.height=6 label.y_offset=4)
+}
+
+# Reads `mycal events --json` and prints the days of month $1 (YYYY-MM)
+# with a timed event, as DD numbers. All-day events are left out, because
+# long ones would mark every day.
 event_days() {
-	local first="${1:0:8}01"
-	mycal events --from "$first" --to "$(month_end "$first")" --json 2>/dev/null |
-		jq -r --arg m "${1:0:7}" '.events[] | select(.allDay | not) | .start | select(startswith($m)) | .[8:10]' | sort -u
+	jq -r --arg m "$1" '[.events[] | select(.allDay | not) | .start | select(startswith($m)) | .[8:10]] | unique[]'
+}
+
+# Reads `mycal events --json` and prints the first $2 timed events after day
+# $1 (YYYY-MM-DD): "<weekday and day>\t<color>\t<title>\t<start>\t<link>"
+upcoming() {
+	jq -r --arg day "$1" --argjson n "$2" '
+		[.events[] | select((.allDay | not) and .start[:10] > $day)] | sort_by(.start) | .[:$n][]
+		| [(.start[:10] + "T12:00:00Z" | fromdate | strftime("%a %e") | gsub(" +"; " ")),
+			.color // "", .title // "", .start[11:16], .link // ""]
+		| @tsv'
 }
 
 fill_popup() {
-	local view="${1:-agenda}" me="${BASH_SOURCE[0]}" line i=0
+	local view="${1:-agenda}" me="${BASH_SOURCE[0]}" today first last events week key color title start link
+	local -i i=0
 	popup_clear
 	if [[ "$view" == month ]]; then
+		today="$(date +%F)"
+		first="${today:0:8}01"
+		last="$(month_end "$first")"
+		# The list of next events can reach into the next month.
+		[[ "$(day_shift "$today" "$CALENDAR_UPCOMING_DAYS")" > "$last" ]] && last="$(day_shift "$today" "$CALENDAR_UPCOMING_DAYS")"
+		events="$(mycal events --from "$first" --to "$last" --json 2>/dev/null)"
 		popup_title title "$(date '+%B %Y' | tr '[:lower:]' '[:upper:]')" "MyCal"
-		while IFS= read -r line; do
+		popup_add item head
+		POPUP_ARGS+=(icon="" padding_left=$((8 + ($(popup_inner) - 7 * CALENDAR_CELL_WIDTH) / 2)) icon.padding_left=0 icon.width=0
+			label="$(grid_text Mo Tu We Th Fr Sa Su)"
+			label.width=$((7 * CALENDAR_CELL_WIDTH)) label.color="$COLOR_DIM")
+		while IFS= read -r week; do
 			i=$((i + 1))
-			popup_row "grid.$i" "" "$line"
-			((i == 1)) && POPUP_ARGS+=(label.color="$COLOR_DIM")
-		done < <(month_grid "$(date +%F)" "$(event_days "$(date +%F)")")
+			add_week "week.$i" "$week"
+		done < <(month_grid "$today" "$(event_days "${today:0:7}" <<<"$events")")
 		popup_line line1
-		popup_row agenda $'\U000F0EA3' "Agenda"
+		i=0
+		while IFS=$'\t' read -r key color title start link; do
+			[[ -n "$key" ]] || continue
+			i=$((i + 1))
+			event_row "next.$i" "$key" "$color" "$(shorten "$title" 28) $start" "mycal open '$link'"
+		done < <(upcoming "$today" "$CALENDAR_UPCOMING_ROWS" <<<"$events")
+		((i > 0)) && popup_line line2
+		popup_key agenda view "Agenda" :
 		POPUP_ARGS+=(click_script="NAME=$NAME '$me' agenda")
 	else
 		add_day today "$CALENDAR_TODAY_ROWS"
 		popup_line line1
 		add_day tomorrow "$CALENDAR_TOMORROW_ROWS"
 		popup_line line2
-		popup_row month $'\U000F00F0' "Month"
+		popup_key month view "Month" :
 		POPUP_ARGS+=(click_script="NAME=$NAME '$me' month")
 	fi
-	popup_row open $'\U000F00ED' "MyCal $OPEN_ICON" "open -a MyCal"
-	sketchybar "${POPUP_ARGS[@]}"
+	popup_key open open "MyCal $OPEN_ICON" "open -a MyCal"
+	popup_send
 }
 
 update_item() {
