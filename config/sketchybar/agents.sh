@@ -51,7 +51,7 @@ agents="$(list_agents)"
 shown="$(sketchybar --query bar | jq -r '.items[] | select(startswith("agent."))')"
 
 args=()
-order=(apple front_app agents)
+order=(apple front_app agents_menu agents)
 working=()
 while IFS=$'\t' read -r item state name; do
 	[[ -n "$item" ]] || continue
@@ -60,7 +60,8 @@ while IFS=$'\t' read -r item state name; do
 		# which differ in width, cycle.
 		args+=(--add item "$item" left
 			--set "$item" icon.font="PragmataPro VF Liga:Regular:13.0" icon.width=12
-			icon.padding_right=4 label.color=0xff666666)
+			icon.padding_right=4 label.color=0xff666666
+			click_script="rex -s 'block:${item#agent.}' focus 'block:${item#agent.}' && open -a Rex")
 	fi
 	glyph="" color=""
 	read -r glyph color <<<"$(glyph_and_color "$state")"

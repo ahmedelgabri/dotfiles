@@ -125,4 +125,33 @@ expect "held by" "$(held_by <<<"$assertions")" $'Hammerspoon\t40338\ncaffeinate\
 expect "hours" "$(short_duration 5940)" "1h 39m"
 expect "minutes" "$(short_duration 59)" "0m"
 
+# shellcheck source=SCRIPTDIR/../config/sketchybar/agents_menu.sh
+source "$BAR/agents_menu.sh"
+
+claude_usage='{"limits": [
+	{"kind": "session", "group": "session", "percent": 4, "resets_at": "2026-12-07T13:30:00.269468+00:00", "scope": null},
+	{"kind": "weekly_all", "group": "weekly", "percent": 24, "resets_at": "2026-12-10T01:00:00.269490+00:00", "scope": null},
+	{"kind": "weekly_scoped", "group": "weekly", "percent": 10, "resets_at": "2026-12-10T01:00:00+00:00",
+		"scope": {"model": {"id": null, "display_name": "Fable"}}}
+], "extra_usage": {"used_credits": 0.0}}'
+expect "claude windows" "$(claude_windows <<<"$claude_usage")" \
+	'[{"name":"5h","used":4,"resets":1796650200,"long":false},{"name":"week","used":24,"resets":1796864400,"long":true},{"name":"fable","used":10,"resets":1796864400,"long":true}]'
+codex_answer='{"id": 2, "result": {"rateLimits": {
+	"primary": {"usedPercent": 75, "windowDurationMins": 300, "resetsAt": 1796650200},
+	"secondary": {"usedPercent": 92, "windowDurationMins": 10080, "resetsAt": 1796864400}, "planType": "plus"}}}'
+codex="$(codex_windows <<<"$codex_answer")"
+expect "codex windows" "$codex" \
+	'[{"name":"5h","used":75,"resets":1796650200,"long":false},{"name":"week","used":92,"resets":1796864400,"long":true}]'
+expect "codex error" "$(codex_windows <<<'{"id": 2, "error": {"message": "not logged in"}}')" '[]'
+
+cache="$(limits_merge '{}' codex "$codex" 1796644800 0)"
+failed="$(limits_merge "$cache" codex null 1796648400 1)"
+expect "failed check keeps the windows" "$(jq -c '.codex | [.windows == '"$codex"', .checked, .error]' <<<"$failed")" '[true,1796644800,"check failed"]'
+expect "rejected token" "$(limits_merge '{}' claude null 1796644800 2 | jq -r .claude.error)" "paused until Claude Code runs"
+# At 12:00 UTC the 5-hour window resets in 1h 30m; after 13:30 it is reset.
+expect "limit rows" "$(TZ=:UTC limit_rows 1796644800 <<<"$cache")" \
+	"$(printf '%s\n' $'codex\t5h\t25\t5400\tMon\tfalse' $'codex\tweek\t8\t219600\tThu\ttrue')"
+expect "reset window" "$(TZ=:UTC limit_rows 1796650200 <<<"$cache" | head -1 | cut -f3,4)" $'100\t0'
+expect "limit colours" "$(limit_color 31) $(limit_color 30) $(limit_color 10)" "$COLOR_MUTED $COLOR_YELLOW $COLOR_RED"
+
 echo "sketchybar: ok"

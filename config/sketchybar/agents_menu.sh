@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+# The robot icon before the agent items. Its popup lists the agents, which a
+# click focuses in Rex, and what is left of the Claude and Codex plan limits.
+# The limits are checked every 5 minutes, and when the popup opens on older
+# data than LIMITS_MAX_AGE.
+
+# shellcheck source=SCRIPTDIR/segments.sh
+source "$(dirname "${BASH_SOURCE[0]}")/segments.sh"
+
+LIMITS_CACHE="$HOME/.cache/sketchybar/limits.json"
+LIMITS_MAX_AGE=60
+LIMITS_WARN_LEFT=30
+LIMITS_ALERT_LEFT=10
+
+# Prints the Claude windows as JSON, from the usage endpoint with Claude
+# Code's OAuth token. Returns 2 when the token is rejected: the bar never
+# refreshes the token; Claude Code does when it runs.
+claude_limits() {
+	local token response
+	token="$(security find-generic-password -s 'Claude Code-credentials' -w 2>/dev/null |
+		jq -r '.claudeAiOauth.accessToken // empty' 2>/dev/null)"
+	[[ -n "$token" ]] || return 1
+	# The header goes through stdin, so the token never shows in a process list.
+	response="$(printf 'Authorization: Bearer %s\n' "$token" |
+		curl -sS --max-time 15 -H @- -H 'anthropic-beta: oauth-2025-04-20' \
+			-w '\n%{http_code}' https://api.anthropic.com/api/oauth/usage 2>/dev/null)"
+	case "${response##*$'\n'}" in
+	200) claude_windows <<<"${response%$'\n'*}" ;;
+	401) return 2 ;;
+	*) return 1 ;;
+	esac
+}
+
+# Turns the usage endpoint's `limits` into windows:
+# [{name, used (percent), resets (Unix time), long (more than a day)}].
+claude_windows() {
+	jq -c '[.limits[]? | {
+		name: (if .kind == "session" then "5h" elif .kind == "weekly_all" then "week"
+			else (.scope.model.display_name // .kind | ascii_downcase) end),
+		used: .percent,
+		resets: (.resets_at | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdate),
+		long: (.group == "weekly")}]'
+}
+
+# Prints the Codex windows as JSON, from `account/rateLimits/read` of the
+# Codex app server.
+codex_limits() {
+	local line
+	coproc CODEX { CODEX_HOME="${CODEX_HOME:-$HOME/.config/codex}" codex app-server 2>/dev/null; }
+	printf '%s\n' \
+		'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"sketchybar","version":"0"}}}' \
+		'{"jsonrpc":"2.0","method":"initialized"}' \
+		'{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}' >&"${CODEX[1]}"
+	while IFS= read -r -t 20 line <&"${CODEX[0]}"; do
+		[[ "$line" == *'"id":2'* ]] || continue
+		kill "$CODEX_PID" 2>/dev/null
+		codex_windows <<<"$line"
+		return
+	done
+	kill "$CODEX_PID" 2>/dev/null
+	return 1
+}
+
+# Turns an `account/rateLimits/read` answer into windows, like
+# claude_windows.
+codex_windows() {
+	jq -c '[.result.rateLimits | .primary, .secondary | select(. != null) | {
+		name: (if .windowDurationMins == 300 then "5h" elif .windowDurationMins == 10080 then "week"
+			else "\(.windowDurationMins / 60 | floor)h" end),
+		used: .usedPercent,
+		resets: .resetsAt,
+		long: (.windowDurationMins > 1440)}]'
+}
+
+# Prints cache JSON $1 with agent $2's windows $3 checked at Unix time $4.
+# When the check failed, with status $5, the last windows stay with their
+# time, and the error says why.
+limits_merge() {
+	jq -c --arg agent "$2" --argjson windows "${3:-null}" --argjson now "$4" --argjson status "$5" '
+		.[$agent] = if $status == 0 and ($windows | length) > 0
+			then {windows: $windows, checked: $now, error: ""}
+			else (.[$agent] // {windows: [], checked: 0})
+				+ {error: (if $status == 2 then "paused until Claude Code runs" else "check failed" end)} end' <<<"$1"
+}
+
+refresh_limits() {
+	local cache agent windows status
+	mkdir -p "$(dirname "$LIMITS_CACHE")"
+	cache="$(cat "$LIMITS_CACHE" 2>/dev/null)"
+	[[ -n "$cache" ]] || cache='{}'
+	for agent in claude codex; do
+		status=0
+		windows="$("${agent}_limits")" || status=$?
+		((status == 0)) || windows=null
+		cache="$(limits_merge "$cache" "$agent" "$windows" "$(date +%s)" "$status")"
+	done
+	printf '%s\n' "$cache" >"$LIMITS_CACHE.tmp" && mv "$LIMITS_CACHE.tmp" "$LIMITS_CACHE"
+}
+
+# Prints one row per window of the cache on stdin at Unix time $1:
+# "<agent>\t<window>\t<percent left>\t<seconds to reset>\t<weekday of reset>\t<long>"
+# A window whose reset time has passed has all of it left.
+limit_rows() {
+	jq -r --argjson now "$1" 'to_entries[] | .key as $agent | .value.windows[] |
+		[$agent, .name,
+			(if .resets <= $now then 100 else 100 - .used | floor end),
+			([.resets - $now, 0] | max),
+			(.resets | strflocaltime("%a")),
+			.long] | @tsv'
+}
+
+# Prints the colour for $1 percent left.
+limit_color() {
+	if (($1 <= LIMITS_ALERT_LEFT)); then
+		echo "$COLOR_RED"
+	elif (($1 <= LIMITS_WARN_LEFT)); then
+		echo "$COLOR_YELLOW"
+	else
+		echo "$COLOR_MUTED"
+	fi
+}
+
+# The icon takes the colour of the window with the least left.
+update_item() {
+	local least
+	least="$(limit_rows "$(date +%s)" <"$LIMITS_CACHE" 2>/dev/null | cut -f3 | sort -n | head -1)"
+	sketchybar --set "$NAME" icon.color="$(limit_color "${least:-100}")"
+}
+
+# Prints "<item>\t<label>\t<state text>" per agent item in the bar.
+agent_rows() {
+	local item block status app state updated age text
+	for item in $(sketchybar --query bar | jq -r '.items[] | select(startswith("agent."))'); do
+		block="block:${item#agent.}"
+		# A block ID also names its session, and agents can be in any session.
+		status="$(rex -s "$block" block call -b "$block" program_status 2>/dev/null |
+			jq -c '(first(.records[] | select(.id == null)) // .records[0]) // {}')"
+		app="$(jq -r '.effective_app // .app // "" | sub("-code$"; "")' <<<"$status")"
+		state="$(jq -r '.state // ""' <<<"$status")"
+		updated="$(jq -r '.updated_at // ""' <<<"$status")"
+		case "$state" in
+		working) text="working" ;;
+		done) text="waiting" ;;
+		blocked) text="blocked" ;;
+		error) text="failed" ;;
+		*) text="idle" ;;
+		esac
+		# A working agent updates its status all the time, so only the other
+		# states get the time since.
+		if [[ "$state" != working && -n "$updated" ]]; then
+			age=$(($(date +%s) - $(date -d "$updated" +%s 2>/dev/null || date +%s)))
+			text+=" $(short_duration "$age")"
+		fi
+		printf '%s\t%s\t%s\n' "$item" "$(sketchybar --query "$item" | jq -r .label.value)${app:+ · $app}" "$text"
+	done
+}
+
+fill_popup() {
+	local now item label text icon icon_color agent window left seconds weekday long shown="" reset color error checked oldest=""
+	local -i row=0
+	now="$(date +%s)"
+	popup_clear
+	popup_title title AGENTS Rex
+	while IFS=$'\t' read -r item label text; do
+		[[ -n "$item" ]] || continue
+		row+=1
+		read -r icon icon_color < <(sketchybar --query "$item" | jq -r '[(if .icon.drawing == "on" then .icon.value else "·" end), .icon.color] | join(" ")')
+		popup_row "agent.$row" "$icon" "$(popup_columns "$POPUP_ROW_COLUMNS" "$label" "$text")" \
+			"rex -s 'block:${item#agent.}' focus 'block:${item#agent.}' && open -a Rex"
+		POPUP_ARGS+=(icon.color="$icon_color")
+		[[ "$text" == idle* ]] && POPUP_ARGS+=(label.color="$COLOR_DIM")
+	done < <(agent_rows)
+	((row > 0)) || { popup_row none "" "No agents"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
+
+	popup_line line1
+	checked="$(jq -r '[.[].checked | select(. > 0)] | min // empty' "$LIMITS_CACHE" 2>/dev/null)"
+	if [[ -n "$checked" ]]; then
+		if ((now - checked < 60)); then oldest="checked just now"; else oldest="checked $(short_duration $((now - checked))) ago"; fi
+	fi
+	popup_title limits "LIMITS LEFT" "$oldest"
+	row=0
+	while IFS=$'\t' read -r agent window left seconds weekday long; do
+		row+=1
+		if [[ "$long" == true ]]; then reset="$weekday"; else reset="$(short_duration "$seconds")"; fi
+		color="$(limit_color "$left")"
+		popup_slider "limit.$row" "$left" "$([[ "$agent" != "$shown" ]] && echo "$agent")" "$left% $window · $reset"
+		# Only the first window of an agent names it, but every row keeps the
+		# icon's width, so the sliders line up.
+		POPUP_ARGS+=(icon.drawing=on icon.width=56 slider.width=76 label.width=128
+			slider.highlight_color="$color" label.color="$([[ "$color" == "$COLOR_MUTED" ]] && echo "$COLOR_FG" || echo "$color")")
+		shown="$agent"
+	done < <(limit_rows "$now" <"$LIMITS_CACHE" 2>/dev/null)
+	while IFS=$'\t' read -r agent error; do
+		popup_row "error.$agent" "" "$agent: $error"
+		POPUP_ARGS+=(label.color="$COLOR_DIM")
+	done < <(jq -r 'to_entries[] | select(.value.error != "") | [.key, .value.error] | @tsv' "$LIMITS_CACHE" 2>/dev/null)
+	((row > 0)) || [[ -s "$LIMITS_CACHE" ]] || { popup_row limit.none "" "Not checked yet"; POPUP_ARGS+=(label.color="$COLOR_DIM"); }
+	sketchybar "${POPUP_ARGS[@]}"
+}
+
+# Runs a refresh in the background, at most one at a time, and then updates
+# the icon and the open popup.
+refresh_in_background() {
+	(
+		/usr/bin/lockf -t 0 "${TMPDIR:-/tmp}/sketchybar-limits.lock" "${BASH_SOURCE[0]}" refresh || exit
+		update_item
+		[[ "$(sketchybar --query "$NAME" | jq -r .popup.drawing)" == on ]] && fill_popup
+	) >/dev/null 2>&1 &
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+	if [[ "${1-}" == refresh ]]; then
+		refresh_limits
+	elif popup_event; then
+		checked="$(jq -r '[.[].checked] | min // 0' "$LIMITS_CACHE" 2>/dev/null)"
+		if [[ "$SENDER" == mouse.clicked ]] && (($(date +%s) - ${checked:-0} > LIMITS_MAX_AGE)); then
+			refresh_in_background
+		fi
+	else
+		update_item
+		refresh_in_background
+	fi
+fi

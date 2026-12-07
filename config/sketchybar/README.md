@@ -14,7 +14,7 @@ This [SketchyBar](https://github.com/FelixKratz/SketchyBar) config draws a statu
 
 | Side  | Items                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Left  | Apple menu, front app, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
+| Left  | Apple menu, front app, the agents icon, then one item per coding agent in any Rex session, named after its Rex tab (or the agent's directory for an untitled tab) |
 | Right | npm and GitHub incidents, weather (condition, temperature, wind speed), volume, battery, Wi-Fi, Tailscale, keep-awake, the next MyCal event, the next prayer, and the date and time |
 
 Each agent item shows a glyph for the agent's state:
@@ -50,6 +50,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `volume.sh`    | Plugin for the volume icon and meter, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour                                                                |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
+| `agents_menu.sh` | Plugin for the agents icon: the agents popup, and the Claude and Codex plan limits in `~/.cache/sketchybar/limits.json` |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
 | `rex-watch.sh` | Helper that follows `rex events --all` and triggers `rex_agents_changed` on each agent status change                                          |
 | `spinner.sh`   | Helper that animates working agents, because `update_freq` cannot be less than one second                                                     |
@@ -73,6 +74,7 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | Prayer | The rows of the Hammerspoon prayer menu: location and mosque, Hijri date, the five prayers with a countdown to the next one, and Refresh. A line shows the day from Fajr to Isha. |
 | Volume | Sliders for the output and mic volume, Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
 | MyCal  | Today and tomorrow from `mycal events --json`. Today's past events fold into one "done" row; the next timed event gets its time to start and a Join row for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today in brackets and a dot on days with timed events, and an Agenda row switches back. |
+| Agents | Every agent with its app, its state and, unless it is working, the time since. A click focuses its Rex pane, as a click on its bar item does. LIMITS LEFT has one bar per plan window, with the percent left and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 30% left and red at 10%; the icon takes the colour of the lowest one. |
 | Keep awake | 30 minutes, 1 hour, 2 hours or until turned off, Turn off, and HELD BY: every app that keeps the Mac or its display awake, from `pmset -g assertions` |
 | Tailscale | Connect or Disconnect, this Mac, and up to 8 other devices, online ones first. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
@@ -84,6 +86,10 @@ The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like i
 - The volume item updates on `volume_change`, and also polls every 5 seconds, because the mute key sends no `volume_change`. Scrolling on it changes the volume in steps of 5.
 
 - The npm, GitHub, battery and Wi-Fi items run the tmux scripts in [config/tmux/scripts/](../tmux/scripts/). They remove the `#[fg=…]` markup and keep the first colour. Thus the incident and low-battery colours stay.
+- The plan limits come from the same sources as Claude Code's and Codex's own usage views. `agents_menu.sh` checks them every 5 minutes, and when the agents popup opens on data older than a minute; the check runs in the background, and the open popup updates when it ends.
+  - Claude: `GET https://api.anthropic.com/api/oauth/usage` with Claude Code's OAuth token from the Keychain item `Claude Code-credentials`. `curl` reads the header from stdin, so the token never shows in a process list. The bar never refreshes the token. When it has expired, the popup keeps the last numbers and says "paused until Claude Code runs".
+  - Codex: `account/rateLimits/read` of `codex app-server`.
+  - A failed check keeps the last numbers; the title shows their age. A window whose reset time has passed shows 100% left.
 - The plugins keep their logic in functions and update their item only when executed. Thus [tests/sketchybar.sh](../../tests/sketchybar.sh) can source them.
 - The agent list comes from Rex. Programs report their status to Rex with OSC 7501, and Rex keeps it. `agents.sh` reads the status with `rex block call … program_status`.
 - Claude Code reports its status. Other agents show only if they also report a status.
