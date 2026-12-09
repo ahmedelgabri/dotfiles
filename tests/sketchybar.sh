@@ -154,15 +154,9 @@ claude_usage='{"limits": [
 	{"kind": "weekly_scoped", "group": "weekly", "percent": 10, "resets_at": "2026-12-10T01:00:00+00:00",
 		"scope": {"model": {"id": null, "display_name": "Fable"}}}
 ], "extra_usage": {"used_credits": 0.0}}'
-expect "claude windows" "$(claude_windows <<<"$claude_usage")" \
+claude="$(claude_windows <<<"$claude_usage")"
+expect "claude windows" "$claude" \
 	'[{"name":"5h","used":4,"resets":1796650200,"long":false},{"name":"week","used":24,"resets":1796864400,"long":true},{"name":"fable","used":10,"resets":1796864400,"long":true}]'
-codex_answer='{"id": 2, "result": {"rateLimits": {
-	"primary": {"usedPercent": 75, "windowDurationMins": 300, "resetsAt": 1796650200},
-	"secondary": {"usedPercent": 92, "windowDurationMins": 10080, "resetsAt": 1796864400}, "planType": "plus"}}}'
-codex="$(codex_windows <<<"$codex_answer")"
-expect "codex windows" "$codex" \
-	'[{"name":"5h","used":75,"resets":1796650200,"long":false},{"name":"week","used":92,"resets":1796864400,"long":true}]'
-expect "codex error" "$(codex_windows <<<'{"id": 2, "error": {"message": "not logged in"}}')" '[]'
 agy_usage='{"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
 	{"name": "Gemini Models", "buckets": [
 		{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.75, "reset_time": "2026-12-11T12:00:00Z"},
@@ -175,13 +169,13 @@ expect "antigravity windows" "$(jq -c 'map(.used |= round)' <<<"$gemini")" \
 	'[{"name":"5h","used":99,"resets":1796650200,"long":false},{"name":"week","used":25,"resets":1796990400,"long":true}]'
 expect "antigravity error" "$(antigravity_windows gemini <<<'{"status": "ERROR"}')" ''
 
-cache="$(limits_merge '{}' codex "$codex" 1796644800 0)"
-failed="$(limits_merge "$cache" codex null 1796648400 1)"
-expect "failed check keeps the windows" "$(jq -c '.codex | [.windows == '"$codex"', .checked, .error]' <<<"$failed")" '[true,1796644800,"check failed"]'
+cache="$(limits_merge '{}' claude "$claude" 1796644800 0)"
+failed="$(limits_merge "$cache" claude null 1796648400 1)"
+expect "failed check keeps the windows" "$(jq -c '.claude | [.windows == '"$claude"', .checked, .error]' <<<"$failed")" '[true,1796644800,"check failed"]'
 expect "rejected token" "$(limits_merge '{}' claude null 1796644800 2 | jq -r .claude.error)" "paused until Claude Code runs"
 # At 12:00 UTC the 5-hour window resets in 1h 30m; after 13:30 it is reset.
 expect "limit rows" "$(TZ=:UTC limit_rows 1796644800 <<<"$cache")" \
-	"$(printf '%s\n' $'codex\t5h\t75\t5400\tMon\tfalse' $'codex\tweek\t92\t219600\tThu\ttrue')"
+	"$(printf '%s\n' $'claude\t5h\t4\t5400\tMon\tfalse' $'claude\tweek\t24\t219600\tThu\ttrue' $'claude\tfable\t10\t219600\tThu\ttrue')"
 expect "reset window" "$(TZ=:UTC limit_rows 1796650200 <<<"$cache" | head -1 | cut -f3,4)" $'0\t-'
 expect "unused window" "$(limit_rows 1796644800 <<<"{\"agy\": {\"windows\": $(antigravity_windows 3p <<<"$agy_usage")}}")" \
 	"$(printf '%s\n' $'agy\t5h\t0\t-\t-\tfalse' $'agy\tweek\t0\t-\t-\ttrue')"

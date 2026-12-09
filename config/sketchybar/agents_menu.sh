@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # An empty item before the agent items, which holds their popup: the agents,
-# which a click focuses in Rex, and how much of the Claude, Codex and
-# Antigravity plan limits is used. A click on any agent item opens it.
+# which a click focuses in Rex, and how much of the Claude and Antigravity
+# plan limits is used. A click on any agent item opens it.
 # The limits are checked every 5 minutes, and when the popup opens on older
 # data than LIMITS_MAX_AGE.
 
@@ -41,36 +41,6 @@ claude_windows() {
 		used: .percent,
 		resets: (.resets_at | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdate),
 		long: (.group == "weekly")}]'
-}
-
-# Prints the Codex windows as JSON, from `account/rateLimits/read` of the
-# Codex app server.
-codex_limits() {
-	local line
-	coproc CODEX { CODEX_HOME="${CODEX_HOME:-$HOME/.config/codex}" codex app-server 2>/dev/null; }
-	printf '%s\n' \
-		'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"sketchybar","version":"0"}}}' \
-		'{"jsonrpc":"2.0","method":"initialized"}' \
-		'{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}' >&"${CODEX[1]}"
-	while IFS= read -r -t 20 line <&"${CODEX[0]}"; do
-		[[ "$line" == *'"id":2'* ]] || continue
-		kill "$CODEX_PID" 2>/dev/null
-		codex_windows <<<"$line"
-		return
-	done
-	kill "$CODEX_PID" 2>/dev/null
-	return 1
-}
-
-# Turns an `account/rateLimits/read` answer into windows, like
-# claude_windows.
-codex_windows() {
-	jq -c '[.result.rateLimits | .primary, .secondary | select(. != null) | {
-		name: (if .windowDurationMins == 300 then "5h" elif .windowDurationMins == 10080 then "week"
-			else "\(.windowDurationMins / 60 | floor)h" end),
-		used: .usedPercent,
-		resets: .resetsAt,
-		long: (.windowDurationMins > 1440)}]'
 }
 
 # Prints the windows of Antigravity's model group $1 as JSON, from `agy usage`.
@@ -116,7 +86,7 @@ refresh_limits() {
 	mkdir -p "$(dirname "$LIMITS_CACHE")"
 	cache="$(cat "$LIMITS_CACHE" 2>/dev/null)"
 	[[ -n "$cache" ]] || cache='{}'
-	for agent in claude codex gemini agy; do
+	for agent in claude gemini agy; do
 		status=0
 		windows="$("${agent}_limits")" || status=$?
 		((status == 0)) || windows=null
