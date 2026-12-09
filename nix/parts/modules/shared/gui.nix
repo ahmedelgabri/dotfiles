@@ -16,6 +16,7 @@ let
           "handy"
           "peel"
           "ahmedelgabri/tap/mycal"
+          "hiddenbar"
         ];
       };
     };
