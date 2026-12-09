@@ -8,6 +8,7 @@ This folder has a modular Hammerspoon setup. It does these tasks:
 - Gets the location and reverse geocodes it.
 - Detects Wi-Fi changes.
 - Holds keep-awake, with a cup in the menu bar. SketchyBar's cup turns it on and off too.
+- Shows the plan usage of the coding agents in a menu bar menu, which SketchyBar's agent items open too.
 - Gives modal launcher keymaps.
 - Moves and sizes windows on a grid.
 - Makes runtime status snapshots on request, from the Hammerspoon console.
@@ -40,6 +41,7 @@ Contents:
 | `prayer.lua`            | Shows prayer times in the menu bar and sends a notification at each prayer time.                                |
 | `wifi.lua`              | Watches SSID changes, sends notifications, and starts location refreshes.                                       |
 | `keep_awake.lua`        | Keep-awake, with a cup in the menu bar. SketchyBar's cup calls it through the `hs` CLI.                         |
+| `agents.lua`            | The menu bar menu with the plan usage of Claude, Codex and Antigravity. SketchyBar's agent items open it too.   |
 | `spoons.lua`            | Loads SpoonInstall and configures EmmyLua and URLDispatcher.                                                    |
 | `mappings.lua`          | Global hotkeys, modal launcher layers, and meeting mute.                                                        |
 | `window-management.lua` | Grid-based window sizing and screen movement shortcuts.                                                         |
@@ -61,6 +63,7 @@ For the usual changes, start here:
 | Hotkeys or launcher actions              | `mappings.lua`          |
 | Window movement                          | `window-management.lua` |
 | Location output path or minimum interval | `location.lua`          |
+| Agents menu or plan limit checks         | `agents.lua`            |
 | Runtime inspection                       | `status.lua`            |
 
 For a change on one machine only, use a host override file. Do not edit the shared modules for it.
@@ -78,9 +81,9 @@ At startup, `init.lua` does these steps:
 5. Gets the host name with `utils.hostName()`. This function reads the logical host name (the flake host attribute) from `~/.local/share/host-name`, which Home Manager writes. If that file is missing, it uses `hs.host.localizedName()`.
 6. Adds a host-specific Lua path: `~/.local/share/<host>/hammerspoon/?.lua`.
 7. Resolves the app bundle IDs with `utils.setup()`.
-8. Loads the startup modules: `keep_awake`, `layout`, `lifecycle`, `location`, `mappings`, `prayer`, `spoons`, `wifi`, and `window-management`.
+8. Loads the startup modules: `agents`, `keep_awake`, `layout`, `lifecycle`, `location`, `mappings`, `prayer`, `spoons`, `wifi`, and `window-management`.
 9. Tries to load a host override module with the same name as the host.
-10. Runs the setup or start function of each module, in this order: spoons, mappings, window management, location, prayer, keep-awake, Wi-Fi, layout, and lifecycle.
+10. Runs the setup or start function of each module, in this order: spoons, mappings, window management, location, prayer, keep-awake, agents, Wi-Fi, layout, and lifecycle.
 11. Starts config watchers for `hs.configdir` and for the host-specific module directory.
 12. Shows an alert and a notification with the startup time.
 
@@ -126,6 +129,7 @@ An override can also load `status.lua`. Nothing else loads it automatically.
 
 These modules have **no** stable runtime config API. To change them, edit their code:
 
+- `agents`
 - `keep_awake`
 - `location`
 - `mappings`
@@ -174,7 +178,7 @@ Some features need macOS permissions:
 | Accessibility     | Necessary to move and size windows, and for some automation                            |
 | Location Services | Necessary for `location.lua`                                                           |
 | Notifications     | Prayer times, Wi-Fi, layout, meeting mute, app start failures, and the startup message |
-| Network access    | Spoon updates and reverse geocoding                                                    |
+| Network access    | Spoon updates, reverse geocoding, and the Claude plan limits                           |
 
 If Location Services are off, the rest of the config works. Manual status snapshots then show location errors or a degraded state.
 
@@ -522,6 +526,39 @@ This module keeps the Mac awake. It has a cup in the menu bar and no menu: a cli
 
 ---
 
+## `agents.lua`
+
+This module shows how much of the coding agents' plan limits is used. It has a gauge in the menu bar, and a click on it opens the menu. SketchyBar's `agent.*` items also open it: they call `require('agents').show()` through the `hs` CLI on a click, and the menu opens at the pointer.
+
+### What it shows
+
+LIMITS USED: one coloured bar per plan window, drawn with `hs.canvas` like the bars of the old SketchyBar popup, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A row turns yellow at 70% used and red at 90%. The title shows the age of the oldest check.
+
+### Plan limits
+
+The limits come from the same sources as the usage views of each agent:
+
+| Agent       | Source                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Claude      | `GET https://api.anthropic.com/api/oauth/usage`, with Claude Code's OAuth token from the Keychain item `Claude Code-credentials` |
+| Codex       | `account/rateLimits/read` of `codex app-server`, over JSON-RPC on stdin                                                          |
+| Antigravity | One `agy usage --json`. The Gemini group shows as `gemini`; the Claude and GPT group, a quota of Antigravity's own, as `agy`.    |
+
+- The module checks every 5 minutes, and when the menu opens on data older than a minute. The checks run in the background, so the menu shows the last numbers at once.
+- Each source is checked only when its command (`security`, `codex` or `agy`) is on the PATH. The module looks for commands on the same PATH as SketchyBar's `segments.sh`, because Hammerspoon's own PATH has none of the Nix, Rex or Homebrew tools.
+- The Claude token stays in Hammerspoon, so it never shows in a process list. The module never refreshes the token. When it has expired, the menu keeps the last numbers and says "paused until Claude Code runs".
+- A failed check keeps the last numbers. A window whose reset time has passed shows 0% used. An Antigravity window not used yet has no reset time, so it shows none.
+- A check that does not end in 20 seconds counts as failed.
+
+### Public functions
+
+- `agents.setup()`
+- `agents.stop()`
+- `agents.show()`
+- `agents.refresh()`
+
+---
+
 ## `wifi.lua`
 
 This module watches SSID changes.
@@ -785,6 +822,8 @@ Thus the editor support is better after SpoonInstall installs the spoons.
 ### Tests
 
 `prayer.lua` has a Lua 5.4 suite and a live E2E test. For the commands, see [Hammerspoon prayer module](../../tests/README.md#hammerspoon-prayer-module).
+
+`agents.lua` has a Lua 5.4 suite for its parsing and formatting. See [Hammerspoon agents module](../../tests/README.md#hammerspoon-agents-module).
 
 ### Ignored/generated files
 

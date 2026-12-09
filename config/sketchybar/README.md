@@ -31,6 +31,8 @@ The items have no separators. Their padding spaces them. Their text is a muted g
 
 A click on the cup turns keep-awake on or off. Hammerspoon holds it ([`keep_awake.lua`](../.hammerspoon/keep_awake.lua)) and shows a cup of its own in the macOS menu bar, and the bar asks Hammerspoon through the `hs` CLI. A toggle in Hammerspoon triggers `keep_awake_changed`, so this cup follows at once. When keep-awake is on, the cup is yellow. When Hammerspoon does not run, the cup stays faint and a click does nothing.
 
+A click on any agent item opens the agents menu, which Hammerspoon draws ([`agents.lua`](../.hammerspoon/agents.lua)): the plan usage of the coding agents. The bar asks Hammerspoon through the `hs` CLI, so when Hammerspoon does not run, a click does nothing. The Hammerspoon README describes the menu.
+
 The Tailscale icon is muted when Tailscale is connected, faint when it is stopped, and red when it needs a login.
 
 Within 30 minutes of the next prayer, its item turns into a red pill, like the red title of the Hammerspoon prayer menu.
@@ -51,7 +53,6 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `volume.sh`    | Plugin for the volume icon, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour, and the weather popup |
 | `front_app.sh` | Plugin for the front app name                                                                                                                 |
-| `agents_menu.sh` | Plugin for the empty item that holds the agents popup: and the Claude and Antigravity plan limits in `~/.cache/sketchybar/limits.json` |
 | `agents.sh`    | Plugin that adds, updates, orders, and removes the `agent.*` items                                                                            |
 | `rex-watch.sh` | Helper that follows `rex events --all` and triggers `rex_agents_changed` on each agent status change                                          |
 | `spinner.sh`   | Helper that animates working agents, because `update_freq` cannot be less than one second                                                     |
@@ -78,7 +79,6 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | Prayer | The rows of the Hammerspoon prayer menu: location and mosque, the Hijri date, a line for the day from Fajr to Isha with a red mark for now, and the five prayers with a countdown to the next one, which turns red within 30 minutes. Then the source, and Refresh. |
 | Volume | Sliders for the output and mic volume (click to set), Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
 | MyCal  | Today and tomorrow from `mycal events --json`. Time and dot take the colour of the calendar. Only the last two past events of today show, dim and marked done; the next timed event gets a row with its time to start, end, place and Join for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today boxed, a dot under days with timed events and the next three events, and an Agenda row switches back. |
-| Agents | Every agent with its app, and its state in the state's colour with, unless it is working, the time since. A click on any agent item in the bar opens this popup, and a click on an agent's name here focuses its Rex pane. LIMITS USED has one bar per plan window, which fills as the window is used, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 70% used and red at 90%. |
 | Tailscale | The status with Connect or Disconnect, this Mac, and up to 8 other devices, online ones first, with the exit node in use marked. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
 | Weather | The condition, temperature and feels-like, wind, humidity, sunrise and sunset, the moon phase, and the next two days, all from the same cached wttr.in answer as the bar |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |
@@ -90,10 +90,6 @@ The Hijri date comes from the Umm al-Qura calendar of macOS, through JXA, like i
 - The volume item updates on `volume_change`, and also polls every 5 seconds, because the mute key sends no `volume_change`. Scrolling on it changes the volume in steps of 5.
 
 - The npm, GitHub, battery and Wi-Fi items run the tmux scripts in [config/tmux/scripts/](../tmux/scripts/). They remove the `#[fg=…]` markup and keep the first colour. Thus the incident and low-battery colours stay.
-- The plan limits come from the same sources as the usage views of Claude Code and Antigravity. `agents_menu.sh` checks them every 5 minutes, and when the agents popup opens on data older than a minute; the check runs in the background, and the open popup updates when it ends.
-  - Claude: `GET https://api.anthropic.com/api/oauth/usage` with Claude Code's OAuth token from the Keychain item `Claude Code-credentials`. `curl` reads the header from stdin, so the token never shows in a process list. The bar never refreshes the token. When it has expired, the popup keeps the last numbers and says "paused until Claude Code runs".
-  - Antigravity: `agy usage --json`, once per model group. The Gemini group shows as `gemini`; the Claude and GPT group, a quota of Antigravity's own, as `agy`. A window not used yet has no reset time, so it shows none.
-  - A failed check keeps the last numbers; the title shows their age. A window whose reset time has passed shows 0% used.
 - The plugins keep their logic in functions and update their item only when executed. Thus [tests/sketchybar.sh](../../tests/sketchybar.sh) can source them.
 - The agent list comes from Rex. Programs report their status to Rex with OSC 7501, and Rex keeps it. `agents.sh` reads the status with `rex block call … program_status`.
 - Claude Code reports its status. Other agents show only if they also report a status.

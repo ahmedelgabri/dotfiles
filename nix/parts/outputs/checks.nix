@@ -48,6 +48,11 @@
             python3 ${source}/tests/get_prayer_test.py
           '';
 
+          hammerspoon-agents = mkCheck "hammerspoon-agents-check" [ pkgs.lua5_4 pkgs.stylua ] ''
+            stylua --config-path ${source}/.stylua.toml --check ${source}/tests/hammerspoon_agents.lua
+            lua ${source}/tests/hammerspoon_agents.lua ${source}
+          '';
+
           hammerspoon-prayer = mkCheck "hammerspoon-prayer-check" [ pkgs.lua5_4 pkgs.stylua ] ''
             stylua --config-path ${source}/.stylua.toml --check ${source}/tests/hammerspoon_prayer.lua
             lua ${source}/tests/hammerspoon_prayer.lua ${source}

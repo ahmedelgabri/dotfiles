@@ -22,6 +22,7 @@ log.i 'Resolving app map'
 utils.setup()
 
 log.i 'Loading modules'
+local agents = require 'agents'
 local keepAwake = require 'keep_awake'
 local layout = require 'layout'
 local lifecycle = require 'lifecycle'
@@ -55,6 +56,9 @@ prayer.setup()
 
 log.i 'Setting up keep-awake'
 keepAwake.setup()
+
+log.i 'Setting up agents menu'
+agents.setup()
 
 log.i 'Starting Wi-Fi watcher'
 wifi.start()

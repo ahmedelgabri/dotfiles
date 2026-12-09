@@ -47,6 +47,7 @@ CI runs the same app on Ubuntu (`.github/workflows/nix-eval.yml`).
 | `python-startup`      | Startup helpers, history, display hooks, and external editing, with real Python and Vim `ex` in an isolated home                                                              |
 | `next-prayer`         | The Go package builds, and its offline unit and integration tests pass. The [live API tests](../../pkgs/next-prayer/README.md#live-end-to-end-tests) run separately.          |
 | `hammerspoon-prayer`  | Prayer selection, date rollover, notification scheduling, retries, and location changes, in a controlled Lua runtime                                                          |
+| `hammerspoon-agents`  | The plan limit parsing, limit rows, bars, and colours of the agents menu, in a controlled Lua runtime                                                                         |
 | `rex-init`            | The keymap, pane focus, tab, and `mx` picker actions of `config/rex/init.lua`, in Lua 5.1 against a substitute `rex` table. See [tests](../../../tests/README.md#rex-config). |
 | `mx`                  | The `mx` session launcher against a private tmux server. See [mx](../../pkgs/mx/README.md#tests).                                                                             |
 | `resume-report`       | The `resume-report` output is the same, byte for byte, as the Program Resume Protocol example                                                                                 |

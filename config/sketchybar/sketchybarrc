@@ -34,13 +34,6 @@ sketchybar --add item front_app left \
 	--set front_app label.font="$BOLD_FONT" script="$HERE/front_app.sh" \
 	--subscribe front_app front_app_switched
 
-# An empty item before the agents holds their popup: the agents and the plan
-# limits left. A click on any agent item opens it; agents.sh sizes it.
-sketchybar --add item agents_menu left \
-	--set agents_menu update_freq=300 icon.drawing=off label.drawing=on label="" padding_left=0 padding_right=0 \
-	popup.align=left "${POPUP_STYLE[@]}" script="$HERE/agents_menu.sh" \
-	--subscribe agents_menu system_woke mouse.clicked mouse.exited.global
-
 # `agents` never draws: its script adds one `agent.*` item per agent after it.
 # updates=on keeps it running while hidden, and the poll catches panes that
 # close without an event.

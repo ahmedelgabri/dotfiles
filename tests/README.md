@@ -12,6 +12,7 @@ Run these commands from the repository root.
 | [Python startup](#python-startup)                         | `python-startup`                                 | —                                 |
 | [Prayer wrapper](#prayer-wrapper)                         | `get-prayer`                                     | `live/get_prayer_test.py`         |
 | [Hammerspoon prayer module](#hammerspoon-prayer-module)   | `hammerspoon-prayer`                             | `live/hammerspoon_prayer_test.py` |
+| [Hammerspoon agents module](#hammerspoon-agents-module)   | `hammerspoon-agents`                             | —                                 |
 | [Doctor](#doctor)                                         | `doctor-tests`                                   | `live/doctor_test.py`             |
 | [Bootstrap](#bootstrap)                                   | `bootstrap-args`, `bootstrap-fonts`              | —                                 |
 | [aerc hooks](#aerc-hooks)                                 | `aerc-mailsync-hooks`                            | —                                 |
@@ -123,6 +124,21 @@ The Lua 5.4 suite runs the real prayer and utility modules, with a controlled cl
 The suite asserts the expected failure logs.
 
 The E2E test needs a running Hammerspoon app with its `hs` CLI. It loads a separate instance of the module. It uses the real task and calendar APIs to get an Aladhan schedule through `get-prayer`, and checks the status that results. The test does not replace the active prayer module, make a menubar item, or send notifications. It isolates its config, cache, Lua modules, and task, and removes them at the end.
+
+## Hammerspoon agents module
+
+```sh
+nix build .#checks.aarch64-darwin.hammerspoon-agents
+lua tests/hammerspoon_agents.lua "$PWD"
+```
+
+The Lua 5.4 suite loads the real agents module with weekdays in UTC. It covers:
+
+- ISO times with `Z`, a fraction, and `+` and `-` offsets
+- Claude's usage `limits`, Codex's `account/rateLimits/read` answer, and the buckets of one `agy usage` model group, turned into the same windows; no windows for a failed `agy usage` or a Codex error
+- A failed check that keeps the last windows and their time, and the message for a rejected Claude token
+- Limit rows in a fixed agent order, percent used and reset times (0% after a reset), and unused Antigravity windows with no reset
+- The filled width of the bars and the warning colours
 
 ## Doctor
 
@@ -243,7 +259,6 @@ The suite sources the real [SketchyBar plugins](../config/sketchybar/) and check
 | `segments.sh` | A popup click command brings the plugin's PATH, with a space in it, into a shell with an empty environment. Durations as `1h 39m` and `0m`. |
 | `clock.sh` | The offset of another time zone, ahead, behind and the same, with zones that have no summer time so the result does not depend on the date |
 | `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, a separate clear-sky icon for the night, the popup details with 24-hour times (also at 12 PM), and the forecast days with their noon condition |
-| `agents_menu.sh` | Claude's usage `limits` and the buckets of one `agy usage` model group turned into the same windows, no windows for a failed `agy usage`, unused Antigravity windows with no reset, a failed check that keeps the last windows and their time, the message for a rejected Claude token, percent used and reset times (0% after a reset), and the warning colours |
 | `tailscale.sh` | The device list: this Mac first, then online devices before offline ones, names from the DNS name (iOS devices all report `localhost`) with the host name as a fallback, the exit node in use, and the last-seen time of offline devices |
 | `calendar.sh` | The agenda rows of one day: an all-day event, an event that began the day before, and past, current and later events with their colour, link, meeting and place. The next events after a day, the days with events, the month grid with days of other months, today and event days, month ends in a leap year, and cutting a title with non-ASCII characters. |
 
