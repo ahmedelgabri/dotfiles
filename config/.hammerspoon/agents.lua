@@ -139,6 +139,17 @@ function M.codexWindows(answer)
 	return windows
 end
 
+-- The check status of an `account/rateLimits/read` answer: 0 for rate
+-- limits, 3 when Codex is not logged in, 1 for any other error.
+function M.codexStatus(answer)
+	local err = type(answer) == 'table' and answer.error
+	if type(err) ~= 'table' then
+		return 0
+	end
+	local message = type(err.message) == 'string' and err.message or ''
+	return message:find('authentication required', 1, true) and 3 or 1
+end
+
 -- Turns `agy usage --json` into windows for the model group whose bucket IDs
 -- start with "<group>-", or nil when the check failed. A bucket that is not
 -- used has no reset time.
@@ -170,8 +181,8 @@ function M.antigravityWindows(usage, group)
 end
 
 -- Records agent's windows checked at `now`. A failed check, with status 2 for
--- a rejected Claude token, keeps the last windows and their time, and says
--- why.
+-- a rejected Claude token or 3 for a Codex that is not logged in, keeps the
+-- last windows and their time, and says why.
 function M.merge(limits, agent, windows, now, status)
 	if status == 0 and windows and #windows > 0 then
 		limits[agent] = { windows = windows, checked = now, error = '' }
@@ -181,7 +192,9 @@ function M.merge(limits, agent, windows, now, status)
 	limits[agent] = {
 		windows = last.windows,
 		checked = last.checked,
-		error = status == 2 and 'paused until Claude Code runs' or 'check failed',
+		error = status == 2 and 'paused until Claude Code runs'
+			or status == 3 and 'not logged in'
+			or 'check failed',
 	}
 end
 
@@ -331,7 +344,7 @@ local function checkCodex()
 	local task = startTask(codex, { 'app-server' }, function(code, stdout)
 		local ok, answer = pcall(hs.json.decode, stdout or '')
 		if code == 0 and ok then
-			finishCheck('codex', M.codexWindows(answer), 0)
+			finishCheck('codex', M.codexWindows(answer), M.codexStatus(answer))
 		else
 			finishCheck('codex', nil, 1)
 		end

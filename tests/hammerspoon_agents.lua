@@ -155,6 +155,19 @@ equal(limits.claude.error, 'check failed', 'failed check message')
 local rejected = {}
 agents.merge(rejected, 'claude', nil, NOON, 2)
 equal(rejected.claude.error, 'paused until Claude Code runs', 'rejected token')
+-- The answer of a Codex app server that has no `auth.json` in CODEX_HOME.
+local loggedOut = {
+	id = 2,
+	error = {
+		code = -32600,
+		message = 'codex account authentication required to read rate limits',
+	},
+}
+equal(agents.codexStatus(loggedOut), 3, 'codex not logged in')
+equal(agents.codexStatus { id = 2, error = {} }, 1, 'codex other error')
+equal(agents.codexStatus { id = 2, result = {} }, 0, 'codex answer')
+agents.merge(rejected, 'codex', agents.codexWindows(loggedOut), NOON, 3)
+equal(rejected.codex.error, 'not logged in', 'codex not logged in message')
 
 local function rows(list)
 	local parts = {}

@@ -544,7 +544,7 @@ The limits come from the same sources as the usage views of each agent:
 
 - The module checks every 5 minutes. The checks run in the background, so the menu shows the last numbers at once.
 - Each source is checked only when its command (`security`, `codex` or `agy`) is on the PATH. The module looks for commands on `utils.toolPath()`, because Hammerspoon's own PATH has none of the Nix, Rex or Homebrew tools.
-- The Claude token stays in Hammerspoon, so it never shows in a process list. The module never refreshes the token. When it has expired, the menu keeps the last numbers and says "paused until Claude Code runs".
+- The Claude token stays in Hammerspoon, so it never shows in a process list. The module never refreshes the token. When it has expired, the menu keeps the last numbers and says "paused until Claude Code runs". When Codex is not logged in, the menu says "not logged in" for it.
 - A failed check keeps the last numbers. A window whose reset time has passed shows 0% used. An Antigravity window not used yet has no reset time, so it shows none.
 - A check that does not end in 20 seconds counts as failed.
 
