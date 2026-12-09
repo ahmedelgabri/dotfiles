@@ -50,7 +50,7 @@ The repository has two main parts: reusable Nix modules in [nix/](./nix/), and a
 
 ### Agent skills
 
-- Agent [skills](./config/agents/README.md) that Claude, Pi, and Codex share are in `config/agents/skills`.
+- Agent [skills](./config/agents/README.md) that Claude, Pi, Codex, and Antigravity share are in `config/agents/skills`.
 - Skills for one harness only are in `config/<harness>/skills`.
 
 ## Supported targets

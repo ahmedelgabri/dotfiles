@@ -148,49 +148,86 @@ let
             echo "Wrote $lockfile"
           '';
         };
-        mkConfigTree =
-          { dir, target }:
-          config.lib.file.mkOutOfStoreTree {
-            source = ../../../../config + "/${dir}";
-            sourceRoot = "${dotfilesConfig}/${dir}";
-            targetRoot = target;
-          };
-        mkClaudeTree =
-          { sub, target }:
-          mkConfigTree {
-            dir = "claude/${sub}";
-            inherit target;
-          };
         configHome = lib.removePrefix "${config.home.homeDirectory}/" config.xdg.configHome;
-        # Pi and Codex read ~/.agents/skills on their own, so shared skills
-        # only need extra links for harnesses that don't. Harness-specific
-        # trees come after the shared one so they win on a path collision.
-        skillTrees = [
+        # Pi, Codex and Antigravity read ~/.agents/skills on their own, so
+        # shared skills only need extra links for harnesses that don't.
+        # Harness rows come after the shared one so they win on a collision.
+        #
+        # Skill rows link each skill folder whole, so a file added inside a
+        # skill applies without a rebuild. The skills targets can't be whole
+        # links themselves: `rex skill setup` and Claude Code write their own
+        # skills there, and those would land in this checkout.
+        agentConfigLinks = [
           {
             dir = "agents/skills";
             targets = [
               ".agents/skills"
               ".claude/skills"
             ];
+            perEntry = true;
           }
           {
             dir = "claude/skills";
             targets = [ ".claude/skills" ];
-          }
-          {
-            dir = "pi/skills";
-            targets = [ "${configHome}/pi/agent/skills" ];
+            perEntry = true;
           }
           {
             dir = "codex/skills";
             targets = [ "${configHome}/codex/skills" ];
+            perEntry = true;
+          }
+          {
+            dir = "claude/agents";
+            targets = [ ".claude/agents" ];
+          }
+          {
+            dir = "claude/docs";
+            targets = [ ".claude/docs" ];
+          }
+          {
+            dir = "claude/commands";
+            targets = [ ".claude/commands" ];
+          }
+          {
+            dir = "claude/hooks";
+            targets = [ ".claude/hooks" ];
+          }
+          {
+            dir = "claude/scripts";
+            targets = [ ".claude/scripts" ];
           }
         ];
-        mkSkillTrees =
-          { dir, targets }:
+        mkPerEntryLinks =
+          { dir, target }:
+          lib.mapAttrs'
+            (
+              name: _:
+              lib.nameValuePair "${target}/${name}" {
+                source = config.lib.file.mkOutOfStoreSymlink "${dotfilesConfig}/${dir}/${name}";
+              }
+            )
+            (
+              lib.filterAttrs (_: type: type == "directory") (builtins.readDir (../../../../config + "/${dir}"))
+            );
+        mkAgentConfigLinks =
+          {
+            dir,
+            targets,
+            perEntry ? false,
+          }:
           # Git does not track empty directories, so a harness may have none.
           lib.optionals (builtins.pathExists (../../../../config + "/${dir}")) (
-            map (target: mkConfigTree { inherit dir target; }) targets
+            map (
+              target:
+              if perEntry then
+                mkPerEntryLinks { inherit dir target; }
+              else
+                config.lib.file.mkOutOfStoreTree {
+                  source = ../../../../config + "/${dir}";
+                  sourceRoot = "${dotfilesConfig}/${dir}";
+                  targetRoot = target;
+                }
+            ) targets
           );
       in
       {
@@ -241,29 +278,7 @@ let
           };
 
           file = lib.mergeAttrsList (
-            map mkClaudeTree [
-              {
-                sub = "agents";
-                target = ".claude/agents";
-              }
-              {
-                sub = "docs";
-                target = ".claude/docs";
-              }
-              {
-                sub = "commands";
-                target = ".claude/commands";
-              }
-              {
-                sub = "hooks";
-                target = ".claude/hooks";
-              }
-              {
-                sub = "scripts";
-                target = ".claude/scripts";
-              }
-            ]
-            ++ lib.concatMap mkSkillTrees skillTrees
+            lib.concatMap mkAgentConfigLinks agentConfigLinks
             ++ [
               {
                 ".claude/CLAUDE.md".source =
