@@ -53,7 +53,7 @@ location.setup()
 log.i 'Setting up prayer menu'
 prayer.setup()
 
-log.i 'Setting up keep-awake menu'
+log.i 'Setting up keep-awake'
 keepAwake.setup()
 
 log.i 'Starting Wi-Fi watcher'

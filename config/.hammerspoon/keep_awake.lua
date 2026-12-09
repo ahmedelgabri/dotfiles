@@ -1,133 +1,139 @@
--- A menu bar item for the bar's keep-awake. SketchyBar's keep_awake.sh owns
--- the one `caffeinate` and its state; this menu only runs that script, so
--- the bar and the menu always show the same state.
+-- Keep-awake, with a cup in the menu bar. A click on the cup, or on
+-- SketchyBar's cup, which calls this module through the `hs` CLI, turns it on
+-- or off. Hammerspoon holds the assertion itself, so it ends when Hammerspoon
+-- quits and no stray `caffeinate` outlives it.
 
 local log = require 'log'
+local utils = require 'utils'
 
-local SCRIPT = os.getenv 'HOME' .. '/.config/sketchybar/keep_awake.sh'
--- Hammerspoon's PATH has only the system bash 3.2, which the script cannot
--- run.
-local BASH = '/run/current-system/sw/bin/bash'
-local STATE_FILE = 'sketchybar-keep-awake'
--- The Caffeine spoon's icons, MIT licensed.
-local ICON_ON = hs.configdir .. '/icons/caffeine-on.pdf'
-local ICON_OFF = hs.configdir .. '/icons/caffeine-off.pdf'
-local DURATIONS = {
-	{ minutes = '30', title = '30m' },
-	{ minutes = '60', title = '1h' },
-	{ minutes = '120', title = '2h' },
-	{ minutes = '0', title = 'Until off' },
-}
--- A timed `caffeinate` ends by itself, which changes no file.
-local REFRESH_SECONDS = 30
+-- Keeping the display awake keeps the system awake too, like
+-- `caffeinate -di`.
+local KIND = 'displayIdle'
 
 local M = {
-	menuBar = nil,
-	timer = nil,
-	watcher = nil,
+	menu = nil,
+	-- Keeps the running trigger from being garbage-collected.
+	barTask = nil,
 }
 
--- NAME makes the script update the bar's item too.
-local function run(command)
-	local output, ok = hs.execute(
-		string.format("NAME=keep_awake '%s' '%s' %s", BASH, SCRIPT, command)
-	)
-	if not ok then
-		log.wf('keep_awake.sh %s failed', command)
-		return ''
+function M.isOn()
+	return hs.caffeinate.get(KIND)
+end
+
+-- A cup like the Caffeine spoon's, 16 points square: full and steaming when
+-- on, empty when off. It is drawn as a template image, so it takes the menu
+-- bar's colour.
+local function cupIcon(on)
+	local black = { white = 0 }
+	local function bowl(top)
+		return {
+			{ x = 1.5, y = top },
+			{ x = 11.5, y = top },
+			{ x = 6.5, y = 15, c1x = 11.5, c1y = 12.5, c2x = 9.5, c2y = 15 },
+			{ x = 1.5, y = top, c1x = 3.5, c1y = 15, c2x = 1.5, c2y = 12.5 },
+		}
 	end
-	return output
-end
-
-local function status()
-	local minutes, text = run('status'):match '^(%S+)\t([^\n]*)'
-	return minutes or '-1', text or 'off'
-end
-
-local function setIcon(minutes)
-	M.menuBar:setIcon(minutes == '-1' and ICON_OFF or ICON_ON)
-end
-
-function M.update()
-	if M.menuBar then
-		setIcon(status())
-	end
-end
-
-local function action(command)
-	return function()
-		run(command)
-		M.update()
-	end
-end
-
-function M.menu()
-	local minutes, text = status()
-	setIcon(minutes)
-	local items = {
-		{ title = 'Keep awake: ' .. text, disabled = true },
-		{ title = '-' },
+	local canvas = hs.canvas.new { x = 0, y = 0, w = 16, h = 16 }
+	canvas:appendElements {
+		type = 'circle',
+		action = 'stroke',
+		strokeColor = black,
+		strokeWidth = 1.8,
+		center = { x = 12.9, y = 9.2 },
+		radius = 2.1,
 	}
-	for _, duration in ipairs(DURATIONS) do
-		table.insert(items, {
-			title = duration.title,
-			checked = duration.minutes == minutes,
-			fn = action(duration.minutes),
+	if on then
+		-- The rim and the coffee, with a gap between them.
+		canvas:appendElements({
+			type = 'segments',
+			action = 'stroke',
+			strokeColor = black,
+			strokeWidth = 1.8,
+			coordinates = { { x = 0.6, y = 6.9 }, { x = 12.4, y = 6.9 } },
+		}, {
+			type = 'segments',
+			action = 'fill',
+			fillColor = black,
+			closed = true,
+			coordinates = bowl(8.6),
 		})
+		for _, x in ipairs { 4.6, 7.6 } do
+			canvas:appendElements {
+				type = 'segments',
+				action = 'stroke',
+				strokeColor = black,
+				strokeWidth = 1.4,
+				strokeCapStyle = 'round',
+				coordinates = {
+					{ x = x, y = 5 },
+					{ x = x, y = 3, c1x = x - 1, c1y = 4.4, c2x = x - 1, c2y = 3.6 },
+					{ x = x, y = 1, c1x = x + 1, c1y = 2.4, c2x = x + 1, c2y = 1.6 },
+				},
+			}
+		end
+	else
+		canvas:appendElements {
+			type = 'segments',
+			action = 'stroke',
+			strokeColor = black,
+			strokeWidth = 1.8,
+			strokeJoinStyle = 'round',
+			closed = true,
+			coordinates = bowl(7),
+		}
 	end
-	if minutes ~= '-1' then
-		table.insert(items, { title = 'Turn off', fn = action 'off' })
-	end
+	local image = canvas:imageFromCanvas()
+	canvas:delete()
+	return image
+end
 
-	table.insert(items, { title = '-' })
-	table.insert(items, { title = 'Held by', disabled = true })
-	local held = run 'held'
-	for name, time in held:gmatch '([^\t\n]+)\t([^\n]+)' do
-		table.insert(items, { title = name .. '\t' .. time, disabled = true })
+local function showState()
+	if not M.menu then
+		return
 	end
-	if held == '' then
-		table.insert(items, { title = 'Nothing', disabled = true })
+	local on = M.isOn()
+	M.menu:setIcon(cupIcon(on), true)
+	M.menu:setTooltip(on and 'Keep awake: on' or 'Keep awake: off')
+end
+
+-- SketchyBar's cup checks only every 30 seconds, so a change tells it at once.
+local function tellBar()
+	local sketchybar = utils.findCommand 'sketchybar'
+	if sketchybar then
+		M.barTask =
+			hs.task.new(sketchybar, nil, { '--trigger', 'keep_awake_changed' })
+		if M.barTask then
+			M.barTask:start()
+		end
 	end
-	return items
+end
+
+-- Returns the new state.
+function M.toggle()
+	local on = hs.caffeinate.toggle(KIND)
+	showState()
+	tellBar()
+	return on
 end
 
 function M.setup()
 	M.stop()
-	M.menuBar = hs.menubar.new(true, 'keep_awake')
-	if not M.menuBar then
-		log.e 'Unable to create keep-awake menubar item'
+	M.menu = hs.menubar.new(true, 'keep-awake')
+	if not M.menu then
+		log.e 'Unable to create the keep-awake menu bar item'
 		return false
 	end
-
-	M.menuBar:setTooltip 'Keep awake'
-	M.menuBar:setMenu(M.menu)
-	M.update()
-	M.timer = hs.timer.doEvery(REFRESH_SECONDS, M.update)
-	-- A click on the bar writes or removes the state file.
-	M.watcher = hs.pathwatcher.new(os.getenv 'TMPDIR', function(files)
-		for _, file in ipairs(files) do
-			if file:sub(-#STATE_FILE) == STATE_FILE then
-				M.update()
-				return
-			end
-		end
+	M.menu:setClickCallback(function()
+		M.toggle()
 	end)
-	M.watcher:start()
+	showState()
 	return true
 end
 
 function M.stop()
-	if M.timer then
-		M.timer:stop()
-		M.timer = nil
-	end
-	if M.watcher then
-		M.watcher:stop()
-		M.watcher = nil
-	end
-	if M.menuBar then
-		M.menuBar:delete()
-		M.menuBar = nil
+	if M.menu then
+		M.menu:delete()
+		M.menu = nil
 	end
 end
 

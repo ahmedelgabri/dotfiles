@@ -71,12 +71,11 @@ sketchybar --add item prayer right \
 	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/prayer.sh" \
 	--subscribe prayer system_woke mouse.clicked mouse.exited.global
 
-# A right click opens the popup, because a left click turns keep-awake on
-# or off.
-sketchybar --add item keep_awake right \
-	--set keep_awake update_freq=30 icon.drawing=on icon=$'\U000F0176' "${ICON_ONLY[@]}" label.padding_right=8 \
-	popup.align=right "${POPUP_STYLE[@]}" script="$HERE/keep_awake.sh" \
-	--subscribe keep_awake system_woke mouse.clicked mouse.exited.global
+sketchybar --add event keep_awake_changed \
+	--add item keep_awake right \
+	--set keep_awake update_freq=30 icon.drawing=on icon=$'\U000F0176' "${ICON_ONLY[@]}" \
+	script="$HERE/keep_awake.sh" \
+	--subscribe keep_awake system_woke mouse.clicked keep_awake_changed
 
 # No font here has the Tailscale logo, so the item uses a network icon.
 sketchybar --add item tailscale right \

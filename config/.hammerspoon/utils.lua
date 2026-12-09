@@ -172,6 +172,38 @@ function M.firstExistingPath(paths)
 	end
 end
 
+-- Hammerspoon's PATH has none of the Nix, Rex or Homebrew tools, so commands
+-- are looked up on the same PATH as config/sketchybar/segments.sh. It is built
+-- on each call, because HOME and USER are not always set.
+function M.toolPath()
+	local home = os.getenv 'HOME' or ''
+	return table.concat({
+		home .. '/.config/zsh/bin',
+		'/etc/profiles/per-user/' .. (os.getenv 'USER' or '') .. '/bin',
+		'/run/current-system/sw/bin',
+		'/nix/var/nix/profiles/default/bin',
+		home
+			.. '/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS',
+		'/opt/homebrew/bin',
+		'/usr/bin',
+		'/bin',
+		'/usr/sbin',
+		'/sbin',
+	}, ':')
+end
+
+-- Returns the full path of command `name` on M.toolPath(), or nil when it is
+-- missing.
+function M.findCommand(name)
+	for dir in M.toolPath():gmatch '[^:]+' do
+		local path = dir .. '/' .. name
+		if hs.fs.attributes(path, 'mode') == 'file' then
+			return path
+		end
+	end
+	return nil
+end
+
 function M.bundleIDForPath(path)
 	local expanded = M.expandPath(path)
 	if not expanded then

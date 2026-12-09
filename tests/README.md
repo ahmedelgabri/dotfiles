@@ -240,11 +240,10 @@ The suite sources the real [SketchyBar plugins](../config/sketchybar/) and check
 | --- | --- |
 | `prayer.sh` | The next prayer and the minutes to it, at and after a prayer time, after Isha (tomorrow's Fajr), and with a missing time. The countdown format, and the day line from Fajr to Isha. |
 | `volume.sh` | One icon for muted and zero volume |
-| `segments.sh` | A popup click command brings the plugin's PATH, with a space in it, into a shell with an empty environment |
+| `segments.sh` | A popup click command brings the plugin's PATH, with a space in it, into a shell with an empty environment. Durations as `1h 39m` and `0m`. |
 | `clock.sh` | The offset of another time zone, ahead, behind and the same, with zones that have no summer time so the result does not depend on the date |
 | `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, a separate clear-sky icon for the night, the popup details with 24-hour times (also at 12 PM), and the forecast days with their noon condition |
 | `agents_menu.sh` | Claude's usage `limits` and the buckets of one `agy usage` model group turned into the same windows, no windows for a failed `agy usage`, unused Antigravity windows with no reset, a failed check that keeps the last windows and their time, the message for a rejected Claude token, percent used and reset times (0% after a reset), and the warning colours |
-| `keep_awake.sh` | Which processes `pmset -g assertions` lists as keeping the Mac awake: powerd and `UserIsActive` are left out, and a process with two assertions shows its longest one. Durations as `1h 39m`. The status lines that the Hammerspoon menu reads: off, timed with the time left, and until off. |
 | `tailscale.sh` | The device list: this Mac first, then online devices before offline ones, names from the DNS name (iOS devices all report `localhost`) with the host name as a fallback, the exit node in use, and the last-seen time of offline devices |
 | `calendar.sh` | The agenda rows of one day: an all-day event, an event that began the day before, and past, current and later events with their colour, link, meeting and place. The next events after a day, the days with events, the month grid with days of other months, today and event days, month ends in a leap year, and cutting a title with non-ASCII characters. |
 

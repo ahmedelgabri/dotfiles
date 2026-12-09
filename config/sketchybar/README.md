@@ -29,7 +29,7 @@ Each agent item shows a glyph for the agent's state:
 
 The items have no separators. Their padding spaces them. Their text is a muted grey (`COLOR_MUTED`); only the time uses the bright foreground colour.
 
-A left click on the cup turns keep-awake on until turned off, or off; a right click opens its popup. The bar runs its own `caffeinate -di` and keeps its pid in `$TMPDIR/sketchybar-keep-awake`, so it never stops a `caffeinate` of another app. The Hammerspoon Caffeine item stays as it is. When keep-awake is on, the cup is yellow, with the time left for a timed one.
+A click on the cup turns keep-awake on or off. Hammerspoon holds it ([`keep_awake.lua`](../.hammerspoon/keep_awake.lua)) and shows a cup of its own in the macOS menu bar, and the bar asks Hammerspoon through the `hs` CLI. A toggle in Hammerspoon triggers `keep_awake_changed`, so this cup follows at once. When keep-awake is on, the cup is yellow. When Hammerspoon does not run, the cup stays faint and a click does nothing.
 
 The Tailscale icon is muted when Tailscale is connected, faint when it is stopped, and red when it needs a login.
 
@@ -46,7 +46,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `calendar.sh`  | Plugin for the next MyCal event, from `mycal next --json`, and the agenda and month popup |
 | `clock.sh`     | Plugin for the date and time, and the date popup                                                                                              |
 | `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`, and the prayer popup                                                                    |
-| `keep_awake.sh` | Plugin for keep-awake: the bar's own `caffeinate`, its popup, and the apps that keep the Mac awake. Hammerspoon's keep-awake menu runs it too, with `status`, `held`, a duration in minutes, or `off` |
+| `keep_awake.sh` | Plugin for keep-awake: turns it on or off in Hammerspoon on a click, and shows its state |
 | `tailscale.sh` | Plugin for the Tailscale state, from `tailscale status --json`, and the device popup |
 | `volume.sh`    | Plugin for the volume icon, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour, and the weather popup |
@@ -68,7 +68,7 @@ A click on an item with a popup opens it, and a second click or leaving the item
 - A row is one SketchyBar item with one icon and one label, so it has two colours. Read-only rows that need three, such as a prayer row, use `popup_info`: a slider without a bar, whose knob is the middle text. Sliders take clicks only on their bar, so a clickable `popup_info` row draws an invisible bar under the middle text, and only that part takes clicks.
 - The font is monospaced, so `popup_fit` pads the right-aligned part into place. ⌘ and ⌥ are two columns wide in this font.
 - Rows use figure spaces (U+2007) in place of spaces, because SketchyBar lays out plain spaces unevenly. It also measures figure spaces too narrow and cuts the label off, so every label gets a fixed width.
-- A popup is all rows or all columns. Thus the design's buttons, such as Join or the keep-awake durations, are rows or the right part of a row.
+- A popup is all rows or all columns. Thus the design's buttons, such as Join, are rows or the right part of a row.
 
 Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirmation dialog first.
 
@@ -79,7 +79,6 @@ Restart, Shut Down and Log Out ask `loginwindow`, which shows the macOS confirma
 | Volume | Sliders for the output and mic volume (click to set), Mute, the name of the output device, and Sound Settings. The output cannot be switched here; Control Center does that. |
 | MyCal  | Today and tomorrow from `mycal events --json`. Time and dot take the colour of the calendar. Only the last two past events of today show, dim and marked done; the next timed event gets a row with its time to start, end, place and Join for its meeting link. A click on an event opens it in MyCal. A Month row switches to a month grid, with today boxed, a dot under days with timed events and the next three events, and an Agenda row switches back. |
 | Agents | Every agent with its app, and its state in the state's colour with, unless it is working, the time since. A click on any agent item in the bar opens this popup, and a click on an agent's name here focuses its Rex pane. LIMITS USED has one bar per plan window, which fills as the window is used, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 70% used and red at 90%. |
-| Keep awake | 30m, 1h, 2h or until off, with a check on the one that runs; "held by": every app that keeps the Mac or its display awake, from `pmset -g assertions`; and Turn off. |
 | Tailscale | The status with Connect or Disconnect, this Mac, and up to 8 other devices, online ones first, with the exit node in use marked. A click on a device copies its IP; offline devices show when they were last seen. Admin console opens the web admin. |
 | Weather | The condition, temperature and feels-like, wind, humidity, sunrise and sunset, the moon phase, and the next two days, all from the same cached wttr.in answer as the bar |
 | Date   | The time, the date and its ISO week, the Hijri date in Arabic and in English, and the time in Cairo and UTC (`CLOCKS` in `clock.sh`)                                        |

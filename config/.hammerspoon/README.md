@@ -7,7 +7,7 @@ This folder has a modular Hammerspoon setup. It does these tasks:
 - Runs refresh steps after wake and unlock.
 - Gets the location and reverse geocodes it.
 - Detects Wi-Fi changes.
-- Shows the bar's keep-awake in the menu bar.
+- Holds keep-awake, with a cup in the menu bar. SketchyBar's cup turns it on and off too.
 - Gives modal launcher keymaps.
 - Moves and sizes windows on a grid.
 - Makes runtime status snapshots on request, from the Hammerspoon console.
@@ -39,14 +39,13 @@ Contents:
 | `location.lua`          | Gets the current location, reverse geocodes it, and writes it as JSON.                                          |
 | `prayer.lua`            | Shows prayer times in the menu bar and sends a notification at each prayer time.                                |
 | `wifi.lua`              | Watches SSID changes, sends notifications, and starts location refreshes.                                       |
-| `keep_awake.lua`        | Shows the bar's keep-awake in the menu bar. SketchyBar's `keep_awake.sh` owns the `caffeinate` and its state.    |
+| `keep_awake.lua`        | Keep-awake, with a cup in the menu bar. SketchyBar's cup calls it through the `hs` CLI.                         |
 | `spoons.lua`            | Loads SpoonInstall and configures EmmyLua and URLDispatcher.                                                    |
 | `mappings.lua`          | Global hotkeys, modal launcher layers, and meeting mute.                                                        |
 | `window-management.lua` | Grid-based window sizing and screen movement shortcuts.                                                         |
 | `status.lua`            | Snapshot and logging helper for the console. `init.lua` does not load it.                                       |
 | `.luarc.jsonc`          | LuaLS configuration for Hammerspoon globals and EmmyLua annotations.                                            |
 | `.gitignore`            | Ignores the generated `Spoons/` (except `SpoonInstall.spoon`) and `.DS_Store`.                                  |
-| `icons/`                | The Caffeine spoon's cup icons for `keep_awake.lua` (MIT licensed).                                             |
 
 ---
 
@@ -245,6 +244,7 @@ Most-used helpers:
 - `utils.deepCopy(value)`
 - `utils.deepMerge(base, override)`
 - `utils.hostName()`
+- `utils.findCommand(name)`: the full path of a command on `utils.toolPath()`, the same PATH as SketchyBar's `segments.sh`, or nil
 
 ### Merge behavior
 
@@ -504,25 +504,21 @@ Notification:
 
 ## `keep_awake.lua`
 
-This module adds a menu bar item for keep-awake, with the same choices as the SketchyBar popup.
+This module keeps the Mac awake. It has a cup in the menu bar and no menu: a click on the cup turns keep-awake on or off. The module draws the cup with `hs.canvas`, like the Caffeine spoon's: full and steaming when keep-awake is on, empty when it is off. There is no timer: keep-awake is on until a click turns it off.
 
 ### What it does
 
-- Runs `~/.config/sketchybar/keep_awake.sh` for every read and change. The script owns the one `caffeinate` and its state file, so the bar and this menu always agree.
-- Shows the status, 30m, 1h, 2h, and until off (the active one checked), Turn off, and the apps that keep the Mac awake.
-- Shows the Caffeine spoon's full or empty cup (`icons/`, MIT licensed, from the Hammerspoon Spoons repo).
-- Updates the icon when the bar changes the state file, and every 30 seconds, because a timed `caffeinate` ends without a file change.
+- Holds a `displayIdle` assertion with `hs.caffeinate`. That keeps the display and the system awake, like `caffeinate -di`.
+- Hammerspoon holds the assertion itself, so it ends when Hammerspoon quits.
+- SketchyBar's `keep_awake.sh` runs `hs -c "require('keep_awake').toggle()"` on a click and `isOn()` to show the state.
+- Each toggle triggers SketchyBar's `keep_awake_changed` event, when `sketchybar` is on the PATH, so both cups change at once.
 
 ### Public functions
 
 - `keep_awake.setup()`
 - `keep_awake.stop()`
-- `keep_awake.update()`
-- `keep_awake.menu()`
-
-### Notes
-
-- It runs the script with the Nix bash: the system bash 3.2 on Hammerspoon's PATH cannot run it.
+- `keep_awake.isOn()`
+- `keep_awake.toggle()`: returns the new state.
 
 ---
 
