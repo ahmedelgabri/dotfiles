@@ -1,19 +1,16 @@
 -- The agents menu: how much of the Claude, Codex and Antigravity plan limits
--- is used. It has a gauge in the menu bar, and SketchyBar's agent items open
--- it too, through show() and the `hs` CLI. The limits are checked every 5
--- minutes, and when the menu opens on data older than a minute. A source
--- whose command is missing is left out.
+-- is used. It has a gauge in the menu bar. The limits are checked every 5
+-- minutes. A source whose command is missing is left out.
 
 local log = require 'log'
 local utils = require 'utils'
 
 local REFRESH_SECONDS = 300
-local MAX_AGE_SECONDS = 60
 local TASK_TIMEOUT_SECONDS = 20
 local WARN_USED = 70
 local ALERT_USED = 90
--- The bars of the old SketchyBar popup: a 120-point track, 6 points high,
--- after a 56-point column for the agent's name.
+-- A 120-point track, 6 points high, after a 56-point column for the agent's
+-- name.
 local KEY_WIDTH = 56
 local BAR_WIDTH = 120
 local BAR_HEIGHT = 6
@@ -23,7 +20,7 @@ local ROW_HEIGHT = 16
 local LIMIT_AGENTS = { 'claude', 'codex', 'gemini', 'agy' }
 local CLAUDE_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 
--- plain-dark, as in config/sketchybar/segments.sh.
+-- plain-dark, as in config/nvim/colors/plain.lua.
 local FG = { hex = '#c5c8c6' }
 local MUTED = { hex = '#969896' }
 local DIM = { hex = '#666666' }
@@ -522,25 +519,6 @@ function M.menuItems()
 		)
 	end
 	return items
-end
-
--- Opens the menu at the pointer, where the click on SketchyBar's agent item
--- was. The `hs` CLI waits for this call, and the menu blocks until it closes,
--- so the menu opens after the call returns.
-function M.show()
-	hs.timer.doAfter(0, function()
-		local oldest = os.time()
-		for _, limit in pairs(M.limits) do
-			oldest = math.min(oldest, limit.checked)
-		end
-		if not next(M.limits) or os.time() - oldest > MAX_AGE_SECONDS then
-			M.refresh()
-		end
-		if M.menu then
-			M.menu:popupMenu(hs.mouse.absolutePosition())
-		end
-	end)
-	return true
 end
 
 function M.setup()

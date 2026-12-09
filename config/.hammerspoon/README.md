@@ -7,8 +7,8 @@ This folder has a modular Hammerspoon setup. It does these tasks:
 - Runs refresh steps after wake and unlock.
 - Gets the location and reverse geocodes it.
 - Detects Wi-Fi changes.
-- Holds keep-awake, with a cup in the menu bar. SketchyBar's cup turns it on and off too.
-- Shows the plan usage of the coding agents in a menu bar menu, which SketchyBar's agent items open too.
+- Holds keep-awake, with a cup in the menu bar.
+- Shows the plan usage of the coding agents in a menu bar menu.
 - Gives modal launcher keymaps.
 - Moves and sizes windows on a grid.
 - Makes runtime status snapshots on request, from the Hammerspoon console.
@@ -40,8 +40,8 @@ Contents:
 | `location.lua`          | Gets the current location, reverse geocodes it, and writes it as JSON.                                          |
 | `prayer.lua`            | Shows prayer times in the menu bar and sends a notification at each prayer time.                                |
 | `wifi.lua`              | Watches SSID changes, sends notifications, and starts location refreshes.                                       |
-| `keep_awake.lua`        | Keep-awake, with a cup in the menu bar. SketchyBar's cup calls it through the `hs` CLI.                         |
-| `agents.lua`            | The menu bar menu with the plan usage of Claude, Codex and Antigravity. SketchyBar's agent items open it too.   |
+| `keep_awake.lua`        | Keep-awake, with a cup in the menu bar.                                                                         |
+| `agents.lua`            | The menu bar menu with the plan usage of Claude, Codex and Antigravity.                                         |
 | `spoons.lua`            | Loads SpoonInstall and configures EmmyLua and URLDispatcher.                                                    |
 | `mappings.lua`          | Global hotkeys, modal launcher layers, and meeting mute.                                                        |
 | `window-management.lua` | Grid-based window sizing and screen movement shortcuts.                                                         |
@@ -248,7 +248,7 @@ Most-used helpers:
 - `utils.deepCopy(value)`
 - `utils.deepMerge(base, override)`
 - `utils.hostName()`
-- `utils.findCommand(name)`: the full path of a command on `utils.toolPath()`, the same PATH as SketchyBar's `segments.sh`, or nil
+- `utils.findCommand(name)`: the full path of a command on `utils.toolPath()`, a PATH with the Nix, Rex and Homebrew tools, or nil
 
 ### Merge behavior
 
@@ -514,8 +514,6 @@ This module keeps the Mac awake. It has a cup in the menu bar and no menu: a cli
 
 - Holds a `displayIdle` assertion with `hs.caffeinate`. That keeps the display and the system awake, like `caffeinate -di`.
 - Hammerspoon holds the assertion itself, so it ends when Hammerspoon quits.
-- SketchyBar's `keep_awake.sh` runs `hs -c "require('keep_awake').toggle()"` on a click and `isOn()` to show the state.
-- Each toggle triggers SketchyBar's `keep_awake_changed` event, when `sketchybar` is on the PATH, so both cups change at once.
 
 ### Public functions
 
@@ -528,11 +526,11 @@ This module keeps the Mac awake. It has a cup in the menu bar and no menu: a cli
 
 ## `agents.lua`
 
-This module shows how much of the coding agents' plan limits is used. It has a gauge in the menu bar, and a click on it opens the menu. SketchyBar's `agent.*` items also open it: they call `require('agents').show()` through the `hs` CLI on a click, and the menu opens at the pointer.
+This module shows how much of the coding agents' plan limits is used. It has a gauge in the menu bar, and a click on it opens the menu.
 
 ### What it shows
 
-LIMITS USED: one coloured bar per plan window, drawn with `hs.canvas` like the bars of the old SketchyBar popup, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A row turns yellow at 70% used and red at 90%. The title shows the age of the oldest check.
+LIMITS USED: one coloured bar per plan window, drawn with `hs.canvas`, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A row turns yellow at 70% used and red at 90%. The title shows the age of the oldest check.
 
 ### Plan limits
 
@@ -544,8 +542,8 @@ The limits come from the same sources as the usage views of each agent:
 | Codex       | `account/rateLimits/read` of `codex app-server`, over JSON-RPC on stdin                                                          |
 | Antigravity | One `agy usage --json`. The Gemini group shows as `gemini`; the Claude and GPT group, a quota of Antigravity's own, as `agy`.    |
 
-- The module checks every 5 minutes, and when the menu opens on data older than a minute. The checks run in the background, so the menu shows the last numbers at once.
-- Each source is checked only when its command (`security`, `codex` or `agy`) is on the PATH. The module looks for commands on the same PATH as SketchyBar's `segments.sh`, because Hammerspoon's own PATH has none of the Nix, Rex or Homebrew tools.
+- The module checks every 5 minutes. The checks run in the background, so the menu shows the last numbers at once.
+- Each source is checked only when its command (`security`, `codex` or `agy`) is on the PATH. The module looks for commands on `utils.toolPath()`, because Hammerspoon's own PATH has none of the Nix, Rex or Homebrew tools.
 - The Claude token stays in Hammerspoon, so it never shows in a process list. The module never refreshes the token. When it has expired, the menu keeps the last numbers and says "paused until Claude Code runs".
 - A failed check keeps the last numbers. A window whose reset time has passed shows 0% used. An Antigravity window not used yet has no reset time, so it shows none.
 - A check that does not end in 20 seconds counts as failed.
@@ -554,7 +552,6 @@ The limits come from the same sources as the usage views of each agent:
 
 - `agents.setup()`
 - `agents.stop()`
-- `agents.show()`
 - `agents.refresh()`
 
 ---

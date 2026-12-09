@@ -95,11 +95,6 @@
             bash ${source}/tests/resume-report.sh
           '';
 
-          # The sandbox has no /usr/share/zoneinfo for the clock tests.
-          sketchybar = mkCheck "sketchybar-check" [ pkgs.bash pkgs.jq ] ''
-            TZDIR=${pkgs.tzdata}/share/zoneinfo bash ${source}/tests/sketchybar.sh
-          '';
-
           jj-templates = mkCheck "jj-templates-check" [ pkgs.bash pkgs.jujutsu ] ''
             bash ${source}/tests/jj-templates.sh
           '';

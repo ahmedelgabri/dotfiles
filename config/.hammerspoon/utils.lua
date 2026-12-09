@@ -173,8 +173,8 @@ function M.firstExistingPath(paths)
 end
 
 -- Hammerspoon's PATH has none of the Nix, Rex or Homebrew tools, so commands
--- are looked up on the same PATH as config/sketchybar/segments.sh. It is built
--- on each call, because HOME and USER are not always set.
+-- are looked up on this PATH. It is built on each call, because HOME and USER
+-- are not always set.
 function M.toolPath()
 	local home = os.getenv 'HOME' or ''
 	return table.concat({

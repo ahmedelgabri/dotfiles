@@ -1,10 +1,8 @@
--- Keep-awake, with a cup in the menu bar. A click on the cup, or on
--- SketchyBar's cup, which calls this module through the `hs` CLI, turns it on
--- or off. Hammerspoon holds the assertion itself, so it ends when Hammerspoon
+-- Keep-awake, with a cup in the menu bar. A click on the cup turns it on or
+-- off. Hammerspoon holds the assertion itself, so it ends when Hammerspoon
 -- quits and no stray `caffeinate` outlives it.
 
 local log = require 'log'
-local utils = require 'utils'
 
 -- Keeping the display awake keeps the system awake too, like
 -- `caffeinate -di`.
@@ -12,8 +10,6 @@ local KIND = 'displayIdle'
 
 local M = {
 	menu = nil,
-	-- Keeps the running trigger from being garbage-collected.
-	barTask = nil,
 }
 
 function M.isOn()
@@ -96,23 +92,10 @@ local function showState()
 	M.menu:setTooltip(on and 'Keep awake: on' or 'Keep awake: off')
 end
 
--- SketchyBar's cup checks only every 30 seconds, so a change tells it at once.
-local function tellBar()
-	local sketchybar = utils.findCommand 'sketchybar'
-	if sketchybar then
-		M.barTask =
-			hs.task.new(sketchybar, nil, { '--trigger', 'keep_awake_changed' })
-		if M.barTask then
-			M.barTask:start()
-		end
-	end
-end
-
 -- Returns the new state.
 function M.toggle()
 	local on = hs.caffeinate.toggle(KIND)
 	showState()
-	tellBar()
 	return on
 end
 

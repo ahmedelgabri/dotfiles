@@ -25,7 +25,6 @@ let
       imports = [
         inputs.self.modules.darwin.hammerspoon
         inputs.self.modules.darwin.karabiner
-        inputs.self.modules.darwin.sketchybar
         inputs.self.modules.darwin.userscripts
       ];
 
@@ -99,7 +98,7 @@ let
             NSWindowResizeTime = 0.001;
             PMPrintingExpandedStateForPrint = true;
             PMPrintingExpandedStateForPrint2 = true;
-            _HIHideMenuBar = true;
+            _HIHideMenuBar = false;
             "com.apple.mouse.tapBehavior" = 1;
             "com.apple.sound.beep.feedback" = 0;
             "com.apple.springing.delay" = 0.0;

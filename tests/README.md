@@ -20,7 +20,6 @@ Run these commands from the repository root.
 | [mx in Rex](#mx-in-rex)                                   | —                                                | `nix/pkgs/mx/tests/live-rex.sh`   |
 | [Rex config](#rex-config)                                 | `rex-init`                                       | `live/rex-init.sh`                |
 | [resume-report](#resume-report)                           | `resume-report`                                  | —                                 |
-| [SketchyBar](#sketchybar)                                 | `sketchybar`                                     | —                                 |
 | [Resume after a Rex restart](#resume-after-a-rex-restart) | —                                                | `live/rex-resume.sh`              |
 | [jj templates](#jj-templates)                             | `jj-templates`                                   | —                                 |
 | [Pi extensions](#pi-extensions)                           | `pi-diff`, `pi-simplify`, `pi-loop`, `pi-notify` | Next to each extension            |
@@ -242,25 +241,6 @@ bash tests/resume-report.sh
 ```
 
 The suite runs the real [`resume-report`](../config/zsh.d/zsh/bin/resume-report) with a fixed clock. It compares the output, byte for byte, with the lazygit example of the [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume#valid-reports). The `mac` in that example is the real hash for its token. Without `OSC7577_TOKEN`, the script must print nothing.
-
-## SketchyBar
-
-```sh
-nix build .#checks.aarch64-darwin.sketchybar
-bash tests/sketchybar.sh
-```
-
-The suite sources the real [SketchyBar plugins](../config/sketchybar/) and checks the functions that turn command output into what the bar shows. Each plugin updates its item only when it is executed, so sourcing it does not call SketchyBar. The Nix check sets `TZDIR` to the `tzdata` package, because the sandbox has no `/usr/share/zoneinfo`.
-
-| Plugin | What the suite checks |
-| --- | --- |
-| `prayer.sh` | The next prayer and the minutes to it, at and after a prayer time, after Isha (tomorrow's Fajr), and with a missing time. The countdown format, and the day line from Fajr to Isha. |
-| `volume.sh` | One icon for muted and zero volume |
-| `segments.sh` | A popup click command brings the plugin's PATH, with a space in it, into a shell with an empty environment. Durations as `1h 39m` and `0m`. |
-| `clock.sh` | The offset of another time zone, ahead, behind and the same, with zones that have no summer time so the result does not depend on the date |
-| `weather.sh` | Day and night around sunrise and sunset in wttr.in's 12-hour times, a separate clear-sky icon for the night, the popup details with 24-hour times (also at 12 PM), and the forecast days with their noon condition |
-| `tailscale.sh` | The device list: this Mac first, then online devices before offline ones, names from the DNS name (iOS devices all report `localhost`) with the host name as a fallback, the exit node in use, and the last-seen time of offline devices |
-| `calendar.sh` | The agenda rows of one day: an all-day event, an event that began the day before, and past, current and later events with their colour, link, meeting and place. The next events after a day, the days with events, the month grid with days of other months, today and event days, month ends in a leap year, and cutting a title with non-ASCII characters. |
 
 ## Resume after a Rex restart
 

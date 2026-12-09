@@ -30,7 +30,7 @@ The repository has two main parts: reusable Nix modules in [nix/](./nix/), and a
 | Shell and terminal      | Zsh, tmux, Rex, Kitty, the [`mx`](./nix/pkgs/mx/README.md) session launcher, direnv, zoxide, eza, fzf, bat, ripgrep, and Yazi |
 | Editor and coding tools | Neovim, formatters, language servers, and Node/Bun/Python/Go/Rust tools                                                       |
 | Source control          | Git, Jujutsu, gh, tig, and delta                                                                                              |
-| macOS automation        | Hammerspoon, Karabiner-Elements, SketchyBar, system defaults, and window management                                           |
+| macOS automation        | Hammerspoon, Karabiner-Elements, system defaults, and window management                                                       |
 | Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                                           |
 | Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost                        |
 | Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp                        |
@@ -84,7 +84,7 @@ These are the important parts of [nix/](./nix/):
 | [nix/parts/hosts/](./nix/parts/hosts/)                   | Host definitions, one for each machine                                                                                                      |
 | [nix/parts/modules/base/](./nix/parts/modules/base/)     | Identity, user, and Home Manager options that every host shares                                                                             |
 | [nix/parts/modules/shared/](./nix/parts/modules/shared/) | Reusable features such as `shell`, `git`, `vim`, `mail`, `yazi`, `ai`, `node`, and `python`                                                 |
-| [nix/parts/modules/darwin/](./nix/parts/modules/darwin/) | macOS-only modules such as defaults, Hammerspoon, Karabiner, and SketchyBar                                                                 |
+| [nix/parts/modules/darwin/](./nix/parts/modules/darwin/) | macOS-only modules such as defaults, Hammerspoon, and Karabiner                                                                             |
 | [nix/parts/outputs/](./nix/parts/outputs/)               | Flake outputs such as apps, packages, checks, templates, overlays, formatter, and dev shells. See [outputs](./nix/parts/outputs/README.md). |
 | [nix/pkgs/](./nix/pkgs/)                                 | Small custom packages and overrides that the configuration uses                                                                             |
 | [nix/secrets/](./nix/secrets/)                           | age-encrypted or private inputs that the setup uses                                                                                         |
@@ -405,7 +405,6 @@ Some files have their own copy of the palette, because they cannot refer to each
 | Editor accents                                                                                                       | The `themes` table in `plain.lua` has the same accent hexes as the terminal. It also has editor-only structural shades and diff and conflict backgrounds.                                                                                                                                        |
 | Syntax restraint rules                                                                                               | The treesitter groups in `plain.lua` and the scopes in [`plain.tmTheme`](./config/bat/themes/plain.tmTheme) give the same rules for Neovim and for bat/delta. Activation rebuilds the bat cache automatically. For an immediate refresh, run `bat cache --build`.                                |
 | Comment markers (TODO/FIXME/…)                                                                                       | mini.hipatterns extmarks, configured in [`plugin/mini.lua`](./config/nvim/plugin/mini.lua), paint the markers. The `MiniHipatterns*` groups style them, and link to `@comment.*` in `plain.lua`. Style markers through those groups, not through treesitter only.                                |
-| SketchyBar colors                                                                                                    | `palette_hex` in [`segments.sh`](./config/sketchybar/segments.sh) copies the dark accent hexes. The bar has no light mode.                                                                                                                                                                       |
 
 ## Working on this repo
 
