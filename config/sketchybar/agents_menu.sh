@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # An empty item before the agent items, which holds their popup: the agents,
-# which a click focuses in Rex, and what is left of the Claude and Codex plan
-# limits. A click on any agent item opens it.
+# which a click focuses in Rex, and how much of the Claude and Codex plan
+# limits is used. A click on any agent item opens it.
 # The limits are checked every 5 minutes, and when the popup opens on older
 # data than LIMITS_MAX_AGE.
 
@@ -10,8 +10,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/segments.sh"
 
 LIMITS_CACHE="$HOME/.cache/sketchybar/limits.json"
 LIMITS_MAX_AGE=60
-LIMITS_WARN_LEFT=30
-LIMITS_ALERT_LEFT=10
+LIMITS_WARN_USED=70
+LIMITS_ALERT_USED=90
 
 # Prints the Claude windows as JSON, from the usage endpoint with Claude
 # Code's OAuth token. Returns 2 when the token is rejected: the bar never
@@ -99,22 +99,22 @@ refresh_limits() {
 }
 
 # Prints one row per window of the cache on stdin at Unix time $1:
-# "<agent>\t<window>\t<percent left>\t<seconds to reset>\t<weekday of reset>\t<long>"
-# A window whose reset time has passed has all of it left.
+# "<agent>\t<window>\t<percent used>\t<seconds to reset>\t<weekday of reset>\t<long>"
+# A window whose reset time has passed has none of it used.
 limit_rows() {
 	jq -r --argjson now "$1" 'to_entries[] | .key as $agent | .value.windows[] |
 		[$agent, .name,
-			(if .resets <= $now then 100 else 100 - .used | floor end),
+			(if .resets <= $now then 0 else .used | ceil end),
 			([.resets - $now, 0] | max),
 			(.resets | strflocaltime("%a")),
 			.long] | @tsv'
 }
 
-# Prints the colour for $1 percent left.
+# Prints the colour for $1 percent used.
 limit_color() {
-	if (($1 <= LIMITS_ALERT_LEFT)); then
+	if (($1 >= LIMITS_ALERT_USED)); then
 		echo "$COLOR_RED"
-	elif (($1 <= LIMITS_WARN_LEFT)); then
+	elif (($1 >= LIMITS_WARN_USED)); then
 		echo "$COLOR_YELLOW"
 	else
 		echo "$COLOR_MUTED"
@@ -166,7 +166,7 @@ focus_agent() {
 }
 
 fill_popup() {
-	local POPUP_WIDTH="$POPUP_WIDE" now item label text icon icon_color agent window left seconds weekday long shown="" reset color error checked oldest=""
+	local POPUP_WIDTH="$POPUP_WIDE" now item label text icon icon_color agent window used seconds weekday long shown="" reset color error checked oldest=""
 	local -i row=0
 	now="$(date +%s)"
 	popup_clear
@@ -191,18 +191,18 @@ fill_popup() {
 	if [[ -n "$checked" ]]; then
 		if ((now - checked < 60)); then oldest="checked just now"; else oldest="checked $(short_duration $((now - checked))) ago"; fi
 	fi
-	popup_title limits "LIMITS LEFT" "$oldest"
+	popup_title limits "LIMITS USED" "$oldest"
 	row=0
-	while IFS=$'\t' read -r agent window left seconds weekday long; do
+	while IFS=$'\t' read -r agent window used seconds weekday long; do
 		row+=1
 		if [[ "$long" == true ]]; then reset="$weekday"; else reset="$(short_duration "$seconds")"; fi
-		color="$(limit_color "$left")"
+		color="$(limit_color "$used")"
 		[[ "$color" == "$COLOR_MUTED" ]] && color="$COLOR_FG"
 		# Only the first window of an agent names it.
 		# Fixed-width parts give every right column the same width, so the bars
 		# line up.
-		popup_slider "limit.$row" "$left" "$([[ "$agent" != "$shown" ]] && echo "$agent")" \
-			"$(printf '%4s  %-5s %6s' "$left%" "$window" "$reset")" "" "$color"
+		popup_slider "limit.$row" "$used" "$([[ "$agent" != "$shown" ]] && echo "$agent")" \
+			"$(printf '%4s  %-5s %6s' "$used%" "$window" "$reset")" "" "$color"
 		shown="$agent"
 	done < <(limit_rows "$now" <"$LIMITS_CACHE" 2>/dev/null)
 	while IFS=$'\t' read -r agent error; do

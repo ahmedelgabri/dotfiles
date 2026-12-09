@@ -170,8 +170,8 @@ expect "failed check keeps the windows" "$(jq -c '.codex | [.windows == '"$codex
 expect "rejected token" "$(limits_merge '{}' claude null 1796644800 2 | jq -r .claude.error)" "paused until Claude Code runs"
 # At 12:00 UTC the 5-hour window resets in 1h 30m; after 13:30 it is reset.
 expect "limit rows" "$(TZ=:UTC limit_rows 1796644800 <<<"$cache")" \
-	"$(printf '%s\n' $'codex\t5h\t25\t5400\tMon\tfalse' $'codex\tweek\t8\t219600\tThu\ttrue')"
-expect "reset window" "$(TZ=:UTC limit_rows 1796650200 <<<"$cache" | head -1 | cut -f3,4)" $'100\t0'
-expect "limit colours" "$(limit_color 31) $(limit_color 30) $(limit_color 10)" "$COLOR_MUTED $COLOR_YELLOW $COLOR_RED"
+	"$(printf '%s\n' $'codex\t5h\t75\t5400\tMon\tfalse' $'codex\tweek\t92\t219600\tThu\ttrue')"
+expect "reset window" "$(TZ=:UTC limit_rows 1796650200 <<<"$cache" | head -1 | cut -f3,4)" $'0\t0'
+expect "limit colours" "$(limit_color 69) $(limit_color 70) $(limit_color 90)" "$COLOR_MUTED $COLOR_YELLOW $COLOR_RED"
 
 echo "sketchybar: ok"
