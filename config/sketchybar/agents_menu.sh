@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # An empty item before the agent items, which holds their popup: the agents,
-# which a click focuses in Rex, and how much of the Claude and Codex plan
-# limits is used. A click on any agent item opens it.
+# which a click focuses in Rex, and how much of the Claude, Codex and
+# Antigravity plan limits is used. A click on any agent item opens it.
 # The limits are checked every 5 minutes, and when the popup opens on older
 # data than LIMITS_MAX_AGE.
 
@@ -73,6 +73,33 @@ codex_windows() {
 		long: (.windowDurationMins > 1440)}]'
 }
 
+# Prints the windows of Antigravity's model group $1 as JSON, from `agy usage`.
+antigravity_limits() {
+	timeout 20 agy usage --json 2>/dev/null | antigravity_windows "$1"
+}
+
+# Turns `agy usage --json` into windows, like claude_windows, for the group
+# whose bucket IDs start with "$1-". A bucket that is not used has no reset
+# time.
+antigravity_windows() {
+	jq -ce --arg group "$1" 'select(.status == "SUCCESS") | [.command.data.groups[]?.buckets[]?
+		| select(.id | startswith($group + "-")) | {
+			name: (if .window == "weekly" then "week" else .window end),
+			used: ((1 - .remaining_fraction) * 100),
+			resets: (.reset_time // null | if . then sub("\\.[0-9]+"; "") | fromdate else null end),
+			long: (.window == "weekly")}] | sort_by(.long)'
+}
+
+# Antigravity's Gemini models.
+gemini_limits() {
+	antigravity_limits gemini
+}
+
+# Antigravity's Claude and GPT models, which have their own quota.
+agy_limits() {
+	antigravity_limits 3p
+}
+
 # Prints cache JSON $1 with agent $2's windows $3 checked at Unix time $4.
 # When the check failed, with status $5, the last windows stay with their
 # time, and the error says why.
@@ -89,7 +116,7 @@ refresh_limits() {
 	mkdir -p "$(dirname "$LIMITS_CACHE")"
 	cache="$(cat "$LIMITS_CACHE" 2>/dev/null)"
 	[[ -n "$cache" ]] || cache='{}'
-	for agent in claude codex; do
+	for agent in claude codex gemini agy; do
 		status=0
 		windows="$("${agent}_limits")" || status=$?
 		((status == 0)) || windows=null
@@ -100,13 +127,13 @@ refresh_limits() {
 
 # Prints one row per window of the cache on stdin at Unix time $1:
 # "<agent>\t<window>\t<percent used>\t<seconds to reset>\t<weekday of reset>\t<long>"
-# A window whose reset time has passed has none of it used.
+# A window whose reset time has passed, or that has none, has none of it used
+# and "-" for its reset, because `read` merges empty tab-separated fields.
 limit_rows() {
 	jq -r --argjson now "$1" 'to_entries[] | .key as $agent | .value.windows[] |
 		[$agent, .name,
-			(if .resets <= $now then 0 else .used | ceil end),
-			([.resets - $now, 0] | max),
-			(.resets | strflocaltime("%a")),
+			(if (.resets // 0) <= $now then 0, "-", "-" else
+				(.used | round), .resets - $now, (.resets | strflocaltime("%a")) end),
 			.long] | @tsv'
 }
 
@@ -195,7 +222,13 @@ fill_popup() {
 	row=0
 	while IFS=$'\t' read -r agent window used seconds weekday long; do
 		row+=1
-		if [[ "$long" == true ]]; then reset="$weekday"; else reset="$(short_duration "$seconds")"; fi
+		if [[ "$seconds" == - ]]; then
+			reset=""
+		elif [[ "$long" == true ]]; then
+			reset="$weekday"
+		else
+			reset="$(short_duration "$seconds")"
+		fi
 		color="$(limit_color "$used")"
 		[[ "$color" == "$COLOR_MUTED" ]] && color="$COLOR_FG"
 		# Only the first window of an agent names it.

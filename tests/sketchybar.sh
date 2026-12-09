@@ -163,6 +163,17 @@ codex="$(codex_windows <<<"$codex_answer")"
 expect "codex windows" "$codex" \
 	'[{"name":"5h","used":75,"resets":1796650200,"long":false},{"name":"week","used":92,"resets":1796864400,"long":true}]'
 expect "codex error" "$(codex_windows <<<'{"id": 2, "error": {"message": "not logged in"}}')" '[]'
+agy_usage='{"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+	{"name": "Gemini Models", "buckets": [
+		{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.75, "reset_time": "2026-12-11T12:00:00Z"},
+		{"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.0087, "reset_time": "2026-12-07T13:30:00.5Z"}]},
+	{"name": "Claude and GPT models", "buckets": [
+		{"id": "3p-weekly", "window": "weekly", "remaining_fraction": 1},
+		{"id": "3p-5h", "window": "5h", "remaining_fraction": 1}]}]}}}'
+gemini="$(antigravity_windows gemini <<<"$agy_usage")"
+expect "antigravity windows" "$(jq -c 'map(.used |= round)' <<<"$gemini")" \
+	'[{"name":"5h","used":99,"resets":1796650200,"long":false},{"name":"week","used":25,"resets":1796990400,"long":true}]'
+expect "antigravity error" "$(antigravity_windows gemini <<<'{"status": "ERROR"}')" ''
 
 cache="$(limits_merge '{}' codex "$codex" 1796644800 0)"
 failed="$(limits_merge "$cache" codex null 1796648400 1)"
@@ -171,7 +182,9 @@ expect "rejected token" "$(limits_merge '{}' claude null 1796644800 2 | jq -r .c
 # At 12:00 UTC the 5-hour window resets in 1h 30m; after 13:30 it is reset.
 expect "limit rows" "$(TZ=:UTC limit_rows 1796644800 <<<"$cache")" \
 	"$(printf '%s\n' $'codex\t5h\t75\t5400\tMon\tfalse' $'codex\tweek\t92\t219600\tThu\ttrue')"
-expect "reset window" "$(TZ=:UTC limit_rows 1796650200 <<<"$cache" | head -1 | cut -f3,4)" $'0\t0'
+expect "reset window" "$(TZ=:UTC limit_rows 1796650200 <<<"$cache" | head -1 | cut -f3,4)" $'0\t-'
+expect "unused window" "$(limit_rows 1796644800 <<<"{\"agy\": {\"windows\": $(antigravity_windows 3p <<<"$agy_usage")}}")" \
+	"$(printf '%s\n' $'agy\t5h\t0\t-\t-\tfalse' $'agy\tweek\t0\t-\t-\ttrue')"
 expect "limit colours" "$(limit_color 69) $(limit_color 70) $(limit_color 90)" "$COLOR_MUTED $COLOR_YELLOW $COLOR_RED"
 
 echo "sketchybar: ok"
