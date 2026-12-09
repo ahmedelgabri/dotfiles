@@ -1,3 +1,9 @@
+---
+name: session-summary
+description: Create `session_{slug}_{timestamp}.md` with a complete summary of our session.
+disable-model-invocation: true
+---
+
 Create `session_{slug}_{timestamp}.md` with a complete summary of our session.
 Include:
 

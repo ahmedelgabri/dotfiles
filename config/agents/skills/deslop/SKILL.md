@@ -1,3 +1,9 @@
+---
+name: deslop
+description: Remove AI code slop from the diff of this branch against main.
+disable-model-invocation: true
+---
+
 # Remove AI code slop
 
 Check the diff against main, and remove all AI generated slop introduced in this
