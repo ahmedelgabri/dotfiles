@@ -46,7 +46,7 @@ Within 30 minutes of the next prayer, its item turns into a red pill, like the r
 | `calendar.sh`  | Plugin for the next MyCal event, from `mycal next --json`, and the agenda and month popup |
 | `clock.sh`     | Plugin for the date and time, and the date popup                                                                                              |
 | `prayer.sh`    | Plugin for the next prayer, from `get-prayer --json`, and the prayer popup                                                                    |
-| `keep_awake.sh` | Plugin for keep-awake: the bar's own `caffeinate`, its popup, and the apps that keep the Mac awake |
+| `keep_awake.sh` | Plugin for keep-awake: the bar's own `caffeinate`, its popup, and the apps that keep the Mac awake. Hammerspoon's keep-awake menu runs it too, with `status`, `held`, a duration in minutes, or `off` |
 | `tailscale.sh` | Plugin for the Tailscale state, from `tailscale status --json`, and the device popup |
 | `volume.sh`    | Plugin for the volume icon, scrolling on it, and the volume popup                                                                   |
 | `weather.sh`   | Plugin for the weather, from wttr.in's JSON (`format=j1`), cached for an hour, and the weather popup |

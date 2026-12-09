@@ -140,6 +140,10 @@ Kernel Assertions: 0x104=USB,MAGICWAKE
 expect "held by" "$(held_by <<<"$assertions")" $'Hammerspoon\t40338\ncaffeinate\t5940'
 expect "hours" "$(short_duration 5940)" "1h 39m"
 expect "minutes" "$(short_duration 59)" "0m"
+# The Hammerspoon menu parses these lines.
+expect "status off" "$(KEEP_AWAKE_STATE=/nonexistent keep_awake_status)" $'-1\toff'
+expect "status timed" "$(keep_awake_state() { echo "1 $(($(date +%s) + 1530)) 30"; } && keep_awake_status)" $'30\ton · 25m'
+expect "status until off" "$(keep_awake_state() { echo "1 0 0"; } && keep_awake_status)" $'0\ton'
 
 # shellcheck source=SCRIPTDIR/../config/sketchybar/agents_menu.sh
 source "$BAR/agents_menu.sh"

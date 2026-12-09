@@ -15,7 +15,6 @@ local DEFAULT_URL_REDIRECT_DECODERS = {
 
 local MANAGED_SPOONS = {
 	'EmmyLua',
-	'Caffeine',
 	'URLDispatcher',
 }
 
@@ -313,10 +312,6 @@ function M.setup()
 	M.updateSpoons()
 
 	M.install:andUse 'EmmyLua'
-
-	M.install:andUse('Caffeine', {
-		start = true,
-	})
 
 	M.setupComplete = true
 	return M.applyURLDispatcherConfig()

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Keeps the Mac awake with a `caffeinate` that the bar owns. A left click
 # turns it on until turned off, or off; a right click opens the popup with
-# durations and the apps that keep the Mac awake.
+# durations and the apps that keep the Mac awake. Hammerspoon's menu
+# (config/.hammerspoon/keep_awake.lua) runs this script too, so both show
+# the same state.
 
 # shellcheck source=SCRIPTDIR/segments.sh
 source "$(dirname "${BASH_SOURCE[0]}")/segments.sh"
@@ -57,6 +59,27 @@ held_by() {
 	END { for (n in held) printf "%s\t%d\n", n, held[n] }' | sort -t $'\t' -k2,2nr
 }
 
+# Prints "<minutes, 0 for until off, -1 when off>\t<status>", like
+# "30\ton · 25m".
+keep_awake_status() {
+	local end minutes status=on
+	if read -r _ end minutes < <(keep_awake_state); then
+		((end > 0)) && status+=" · $(short_duration $((end - $(date +%s))))"
+		printf '%s\t%s\n' "$minutes" "$status"
+	else
+		printf -- '-1\toff\n'
+	fi
+}
+
+# Prints "<name>\t<time held>" per app that keeps the Mac awake.
+held_rows() {
+	local name seconds
+	while IFS=$'\t' read -r name seconds; do
+		[[ -n "$name" ]] || continue
+		printf '%s\t%s\n' "$name" "$(short_duration "$seconds")"
+	done < <(pmset -g assertions 2>/dev/null | held_by)
+}
+
 update_item() {
 	local end
 	if read -r _ end _ < <(keep_awake_state); then
@@ -72,12 +95,9 @@ update_item() {
 }
 
 fill_popup() {
-	local me="${BASH_SOURCE[0]}" end=0 minutes=-1 status=off spec label name seconds key
+	local me="${BASH_SOURCE[0]}" minutes status spec label name held key
 	local -i row=0
-	if read -r _ end minutes < <(keep_awake_state); then
-		status=on
-		((end > 0)) && status+=" · $(short_duration $((end - $(date +%s))))"
-	fi
+	IFS=$'\t' read -r minutes status < <(keep_awake_status)
 	popup_clear
 	popup_title title "KEEP AWAKE" "$status"
 	[[ "$status" != off ]] && POPUP_ARGS+=(label.color="$COLOR_YELLOW")
@@ -92,12 +112,11 @@ fill_popup() {
 		key=""
 	done
 	key="held by"
-	while IFS=$'\t' read -r name seconds; do
-		[[ -n "$name" ]] || continue
+	while IFS=$'\t' read -r name held; do
 		row+=1
-		popup_info "held.$row" "$key" "$name" "$(short_duration "$seconds")"
+		popup_info "held.$row" "$key" "$name" "$held"
 		key=""
-	done < <(pmset -g assertions 2>/dev/null | held_by)
+	done < <(held_rows)
 	((row > 0)) || popup_info held.none "$key" nothing "" "$COLOR_DIM"
 	if [[ "$status" != off ]]; then
 		popup_key off "$KEEP_AWAKE_ICON" "Turn off" "NAME=$NAME '$me' off"
@@ -107,6 +126,8 @@ fill_popup() {
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 	case "${1-}" in
+	status) keep_awake_status; exit ;;
+	held) held_rows; exit ;;
 	off) keep_awake_stop ;;
 	[0-9]*) keep_awake_start "$1" ;;
 	*)

@@ -7,6 +7,7 @@ This folder has a modular Hammerspoon setup. It does these tasks:
 - Runs refresh steps after wake and unlock.
 - Gets the location and reverse geocodes it.
 - Detects Wi-Fi changes.
+- Shows the bar's keep-awake in the menu bar.
 - Gives modal launcher keymaps.
 - Moves and sizes windows on a grid.
 - Makes runtime status snapshots on request, from the Hammerspoon console.
@@ -38,12 +39,14 @@ Contents:
 | `location.lua`          | Gets the current location, reverse geocodes it, and writes it as JSON.                                          |
 | `prayer.lua`            | Shows prayer times in the menu bar and sends a notification at each prayer time.                                |
 | `wifi.lua`              | Watches SSID changes, sends notifications, and starts location refreshes.                                       |
-| `spoons.lua`            | Loads SpoonInstall and configures EmmyLua, Caffeine, and URLDispatcher.                                         |
+| `keep_awake.lua`        | Shows the bar's keep-awake in the menu bar. SketchyBar's `keep_awake.sh` owns the `caffeinate` and its state.    |
+| `spoons.lua`            | Loads SpoonInstall and configures EmmyLua and URLDispatcher.                                                    |
 | `mappings.lua`          | Global hotkeys, modal launcher layers, and meeting mute.                                                        |
 | `window-management.lua` | Grid-based window sizing and screen movement shortcuts.                                                         |
 | `status.lua`            | Snapshot and logging helper for the console. `init.lua` does not load it.                                       |
 | `.luarc.jsonc`          | LuaLS configuration for Hammerspoon globals and EmmyLua annotations.                                            |
 | `.gitignore`            | Ignores the generated `Spoons/` (except `SpoonInstall.spoon`) and `.DS_Store`.                                  |
+| `icons/`                | The Caffeine spoon's cup icons for `keep_awake.lua` (MIT licensed).                                             |
 
 ---
 
@@ -76,9 +79,9 @@ At startup, `init.lua` does these steps:
 5. Gets the host name with `utils.hostName()`. This function reads the logical host name (the flake host attribute) from `~/.local/share/host-name`, which Home Manager writes. If that file is missing, it uses `hs.host.localizedName()`.
 6. Adds a host-specific Lua path: `~/.local/share/<host>/hammerspoon/?.lua`.
 7. Resolves the app bundle IDs with `utils.setup()`.
-8. Loads the startup modules: `layout`, `lifecycle`, `location`, `mappings`, `prayer`, `spoons`, `wifi`, and `window-management`.
+8. Loads the startup modules: `keep_awake`, `layout`, `lifecycle`, `location`, `mappings`, `prayer`, `spoons`, `wifi`, and `window-management`.
 9. Tries to load a host override module with the same name as the host.
-10. Runs the setup or start function of each module, in this order: spoons, mappings, window management, location, prayer, Wi-Fi, layout, and lifecycle.
+10. Runs the setup or start function of each module, in this order: spoons, mappings, window management, location, prayer, keep-awake, Wi-Fi, layout, and lifecycle.
 11. Starts config watchers for `hs.configdir` and for the host-specific module directory.
 12. Shows an alert and a notification with the startup time.
 
@@ -124,6 +127,7 @@ An override can also load `status.lua`. Nothing else loads it automatically.
 
 These modules have **no** stable runtime config API. To change them, edit their code:
 
+- `keep_awake`
 - `location`
 - `mappings`
 - `prayer`
@@ -498,6 +502,30 @@ Notification:
 
 ---
 
+## `keep_awake.lua`
+
+This module adds a menu bar item for keep-awake, with the same choices as the SketchyBar popup.
+
+### What it does
+
+- Runs `~/.config/sketchybar/keep_awake.sh` for every read and change. The script owns the one `caffeinate` and its state file, so the bar and this menu always agree.
+- Shows the status, 30m, 1h, 2h, and until off (the active one checked), Turn off, and the apps that keep the Mac awake.
+- Shows the Caffeine spoon's full or empty cup (`icons/`, MIT licensed, from the Hammerspoon Spoons repo).
+- Updates the icon when the bar changes the state file, and every 30 seconds, because a timed `caffeinate` ends without a file change.
+
+### Public functions
+
+- `keep_awake.setup()`
+- `keep_awake.stop()`
+- `keep_awake.update()`
+- `keep_awake.menu()`
+
+### Notes
+
+- It runs the script with the Nix bash: the system bash 3.2 on Hammerspoon's PATH cannot run it.
+
+---
+
 ## `wifi.lua`
 
 This module watches SSID changes.
@@ -529,7 +557,6 @@ This module manages SpoonInstall and a small set of spoons.
 ### Managed spoons
 
 - `EmmyLua`
-- `Caffeine`
 - `URLDispatcher`
 
 ### What setup does
@@ -537,8 +564,7 @@ This module manages SpoonInstall and a small set of spoons.
 1. Loads `SpoonInstall`.
 2. Updates the Spoon repos, and installs or updates the managed spoons.
 3. Enables `EmmyLua`.
-4. Starts `Caffeine`.
-5. Makes and applies the URLDispatcher configuration.
+4. Makes and applies the URLDispatcher configuration.
 
 ### URLDispatcher defaults
 

@@ -22,6 +22,7 @@ log.i 'Resolving app map'
 utils.setup()
 
 log.i 'Loading modules'
+local keepAwake = require 'keep_awake'
 local layout = require 'layout'
 local lifecycle = require 'lifecycle'
 local location = require 'location'
@@ -51,6 +52,9 @@ location.setup()
 
 log.i 'Setting up prayer menu'
 prayer.setup()
+
+log.i 'Setting up keep-awake menu'
+keepAwake.setup()
 
 log.i 'Starting Wi-Fi watcher'
 wifi.start()
