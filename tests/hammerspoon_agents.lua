@@ -196,6 +196,36 @@ equal(
 	'reset window'
 )
 
+local function summaries(list)
+	local parts = {}
+	for _, summary in ipairs(list) do
+		local top = summary.top and (summary.top.name .. ' ' .. summary.top.used)
+			or '-'
+		table.insert(
+			parts,
+			string.format('%s %d %s', summary.agent, #summary.rows, top)
+		)
+	end
+	return table.concat(parts, ', ')
+end
+-- Claude's most-used window is the weekly one; Antigravity's windows have no
+-- reset, so none is in use.
+equal(
+	summaries(agents.agentSummaries(agents.limitRows(limits, NOON))),
+	'claude 3 week 24, codex 1 5h 50, agy 2 -',
+	'agent summaries'
+)
+-- A window past its reset does not count, and a tie keeps the first window.
+equal(
+	summaries(agents.agentSummaries {
+		{ agent = 'claude', name = '5h', used = 0 },
+		{ agent = 'claude', name = 'week', used = 7, reset = 'Thu' },
+		{ agent = 'claude', name = 'fable', used = 7, reset = 'Thu' },
+	}),
+	'claude 3 week 7',
+	'agent summary ties'
+)
+
 equal(agents.filledWidth(0, 120), 0, 'empty bar')
 equal(agents.filledWidth(1, 120), 6, 'a used bar keeps its round end')
 equal(agents.filledWidth(50, 120), 60, 'half bar')

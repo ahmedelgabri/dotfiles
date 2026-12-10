@@ -530,7 +530,7 @@ This module shows how much of the coding agents' plan limits is used. It has a g
 
 ### What it shows
 
-LIMITS USED: one coloured bar per plan window, drawn with `hs.canvas`, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A row turns yellow at 70% used and red at 90%. The title shows the age of the oldest check.
+Limits used: one row per agent, with a coloured bar and the percent used of its most-used window, drawn with `hs.canvas`. An agent that has not used any window yet says "not used yet". The submenu of a row has one bar per plan window, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 70% used and red at 90%. The title shows the age of the oldest check.
 
 ### Plan limits
 

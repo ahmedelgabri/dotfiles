@@ -217,6 +217,27 @@ function M.limitRows(limits, now)
 	return rows
 end
 
+-- Groups limit rows by agent, in their order: {agent, rows, top}. `top` is
+-- the most-used row, the first one on a tie. Only a row with a reset time
+-- counts, so `top` is nil when the agent has not used any window yet.
+function M.agentSummaries(rows)
+	local summaries = {}
+	local byAgent = {}
+	for _, row in ipairs(rows) do
+		local summary = byAgent[row.agent]
+		if not summary then
+			summary = { agent = row.agent, rows = {} }
+			byAgent[row.agent] = summary
+			table.insert(summaries, summary)
+		end
+		table.insert(summary.rows, row)
+		if row.reset and (not summary.top or row.used > summary.top.used) then
+			summary.top = row
+		end
+	end
+	return summaries
+end
+
 function M.limitColor(used)
 	if used >= ALERT_USED then
 		return RED
@@ -450,37 +471,82 @@ local function gaugeIcon()
 	return image
 end
 
--- The agent's name and the bar of one limit row, drawn as the image of its
--- menu item: a native menu has no bars, and an image goes before the title.
+-- The image of a menu item, which goes before its title, as a native menu
+-- has no bars: the agent's name when `agent` is given, then the bar of a
+-- limit when `used` is given.
 local function rowImage(agent, used, color)
-	local canvas =
-		hs.canvas.new { x = 0, y = 0, w = KEY_WIDTH + BAR_WIDTH, h = ROW_HEIGHT }
-	local top = (ROW_HEIGHT - BAR_HEIGHT) / 2
-	local radii = { xRadius = BAR_HEIGHT / 2, yRadius = BAR_HEIGHT / 2 }
-	canvas:appendElements({
-		type = 'text',
-		text = text(agent, MUTED),
-		frame = { x = 0, y = 0, w = KEY_WIDTH, h = ROW_HEIGHT },
-	}, {
-		type = 'rectangle',
-		action = 'fill',
-		fillColor = TRACK,
-		roundedRectRadii = radii,
-		frame = { x = KEY_WIDTH, y = top, w = BAR_WIDTH, h = BAR_HEIGHT },
-	})
-	local filled = M.filledWidth(used, BAR_WIDTH)
-	if filled > 0 then
+	local left = agent and KEY_WIDTH or 0
+	local width = left + (used and BAR_WIDTH or 0)
+	local canvas = hs.canvas.new { x = 0, y = 0, w = width, h = ROW_HEIGHT }
+	if agent then
+		canvas:appendElements {
+			type = 'text',
+			text = text(agent, MUTED),
+			frame = { x = 0, y = 0, w = KEY_WIDTH, h = ROW_HEIGHT },
+		}
+	end
+	if used then
+		local top = (ROW_HEIGHT - BAR_HEIGHT) / 2
+		local radii = { xRadius = BAR_HEIGHT / 2, yRadius = BAR_HEIGHT / 2 }
 		canvas:appendElements {
 			type = 'rectangle',
 			action = 'fill',
-			fillColor = color,
+			fillColor = TRACK,
 			roundedRectRadii = radii,
-			frame = { x = KEY_WIDTH, y = top, w = filled, h = BAR_HEIGHT },
+			frame = { x = left, y = top, w = BAR_WIDTH, h = BAR_HEIGHT },
 		}
+		local filled = M.filledWidth(used, BAR_WIDTH)
+		if filled > 0 then
+			canvas:appendElements {
+				type = 'rectangle',
+				action = 'fill',
+				fillColor = color,
+				roundedRectRadii = radii,
+				frame = { x = left, y = top, w = filled, h = BAR_HEIGHT },
+			}
+		end
 	end
 	local image = canvas:imageFromCanvas()
 	canvas:delete()
 	return image
+end
+
+-- One window: its bar, percent used, name and reset. Fixed-width parts give
+-- every row the same width, so the times line up.
+local function windowItem(row)
+	local color = M.limitColor(row.used) or FG
+	return {
+		title = text(
+			string.format('%4s  %-5s %6s', row.used .. '%', row.name, row.reset or ''),
+			color
+		),
+		image = rowImage(nil, row.used, color),
+		disabled = true,
+	}
+end
+
+-- One row per agent with its most-used window, and a submenu with all its
+-- windows. The row stays enabled, because a disabled item opens no submenu.
+local function agentItem(summary)
+	local name = summary.agent:gsub('^%l', string.upper)
+	local top = summary.top
+	if not top then
+		return {
+			title = text('not used yet', DIM),
+			image = rowImage(name),
+			disabled = true,
+		}
+	end
+	local windows = {}
+	for _, row in ipairs(summary.rows) do
+		table.insert(windows, windowItem(row))
+	end
+	local color = M.limitColor(top.used) or FG
+	return {
+		title = text(string.format('%4s  %-5s', top.used .. '%', top.name), color),
+		image = rowImage(name, top.used, color),
+		menu = windows,
+	}
 end
 
 function M.menuItems()
@@ -499,22 +565,11 @@ function M.menuItems()
 	end
 	table.insert(
 		items,
-		{ title = text('LIMITS USED' .. checked, DIM), disabled = true }
+		{ title = text('Limits used' .. checked, DIM), disabled = true }
 	)
-	local shown
-	for _, row in ipairs(M.limitRows(M.limits, now)) do
-		-- Only the first window of an agent names it.
-		-- Fixed-width parts give every row the same width, so the times line
-		-- up.
-		local line =
-			string.format('%4s  %-5s %6s', row.used .. '%', row.name, row.reset or '')
-		local color = M.limitColor(row.used) or FG
-		table.insert(items, {
-			title = text(line, color),
-			image = rowImage(row.agent ~= shown and row.agent or '', row.used, color),
-			disabled = true,
-		})
-		shown = row.agent
+	table.insert(items, { title = '-' })
+	for _, summary in ipairs(M.agentSummaries(M.limitRows(M.limits, now))) do
+		table.insert(items, agentItem(summary))
 	end
 	for _, agent in ipairs(LIMIT_AGENTS) do
 		local limit = M.limits[agent]
