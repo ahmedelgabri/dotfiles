@@ -410,6 +410,21 @@ label("node",
 "node wip" = { fg = "bright yellow" }
 "node private" = { fg = "bright yellow" }
 
+# Graph lines: the same accent cycle as tig's commit graph
+# (config/tig/config), without its bold second pass.
+"graph line0" = "blue"
+"graph line1" = "magenta"
+"graph line2" = "cyan"
+"graph line3" = "green"
+"graph line4" = "bright black"
+"graph line5" = "default"
+"graph line6" = "white"
+"graph line7" = "blue"
+"graph line8" = "magenta"
+"graph line9" = "cyan"
+"graph line10" = "green"
+"graph line11" = "bright black"
+
 # Signatures: recolor the yellow ones.
 "signature display" = "cyan"
 "signature status unknown" = "magenta"
