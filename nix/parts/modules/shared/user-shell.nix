@@ -553,15 +553,13 @@ let
                   gnused
                   coreutils
                   findutils
+                  # nh builds as the user, whose environment already has
+                  # NIX_SSL_CERT_FILE, and keeps it when it calls sudo to
+                  # activate. Homebrew gets its certificate and git settings
+                  # from homebrew.onActivation.extraEnv, because nix-darwin
+                  # runs `brew bundle` through `sudo env` and drops the rest.
                   (pkgs.writeShellScriptBin "nixsw" ''
-                    pushd "$DOTFILES"/ || exit
-                    sudo \
-                      NIX_SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt" \
-                      SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt" \
-                      GIT_SSL_CAINFO="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt" \
-                      HOMEBREW_GIT_PATH="/Library/Developer/CommandLineTools/usr/bin/git" \
-                      darwin-rebuild switch --flake ".#${config.my.hostName}"
-                    popd
+                    exec nh darwin switch "$DOTFILES" --hostname "${config.my.hostName}" "$@"
                   '')
                 ]
                 ++ (lib.optional (stdenv.hostPlatform.system == "aarch64-darwin") lnav);

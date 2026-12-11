@@ -184,10 +184,12 @@ After the first install, rebuild from the local clone in `~/.dotfiles`.
 ```bash
 cd ~/.dotfiles
 nixup # runs `nix flake update` and updates the pi extension type pins
-nixsw # runs `darwin-rebuild switch --flake .#<host>`
+nixsw # runs `nh darwin switch` for this host: shows a package diff, then activates
 ```
 
-The same rebuild as a manual command:
+`nixsw` passes its arguments to `nh darwin switch`. For example, `nixsw --ask` stops for confirmation after the diff, and `nixsw --dry` builds and shows the diff without activating.
+
+The same rebuild without nh:
 
 ```bash
 darwin-rebuild switch --flake ~/.dotfiles#<host>
