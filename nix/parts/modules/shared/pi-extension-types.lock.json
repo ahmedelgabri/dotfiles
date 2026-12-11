@@ -4,36 +4,36 @@
     "version": "0.129.0"
   },
   "@earendil-works/pi-agent-core": {
-    "hash": "sha256-rQIQP0NqSPcYOVNSkHo1EulbdBJ9B9a2ctmRLZtl7Sw=",
-    "version": "1.8.0"
+    "hash": "sha256-CD6Xb5WpJrjG9oyYcvneUpqH7KrJB6T/iVwQxN9CWYE=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-ai": {
-    "hash": "sha256-X4sAL/Djj9e21GN8S8BmC6XQuDNQIBMmOCf9n0COvLw=",
-    "version": "1.8.0"
+    "hash": "sha256-g6nEUD3E9G5CdRO8gL57Y9APTB9/Rl+9nTB8YlN0XXU=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-codemode": {
-    "hash": "sha256-Clt+IwDikNpd+xehyte/lVqSUiWmhsUn8qfz4dGbVu4=",
-    "version": "1.8.0"
+    "hash": "sha256-WELhs2xdErIzw7B/lxH2Cw4LIR3OoCckPsZxFzQQQf4=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-coding-agent": {
-    "hash": "sha256-MrC6bcFRpMo+9GOE56YoNd9aeF90+BugzxHXvipdtrw=",
-    "version": "1.8.0"
+    "hash": "sha256-NfjcybmzPN3jQR+izoBoqZFCF6NEWl+7M9gl5o5POqQ=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-mcp": {
-    "hash": "sha256-/xblX8rj+9+h27RgaS63sJPYGQcZpGlR5BdTBxrfVwI=",
-    "version": "1.8.0"
+    "hash": "sha256-514qtpHafJb/wcyxlGxOpeVZif0PIMpBge5dcPMNDHI=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-schema": {
-    "hash": "sha256-NjsQtaIhT1cUmR5zlwrVJEF/MwqXlZf4e4dQCs+RSAc=",
-    "version": "1.8.0"
+    "hash": "sha256-sA0txhcD59CIi94RreNnAyIdykLBe7N/P/gJJTDZTkA=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-telemetry": {
-    "hash": "sha256-+SJWp565GLGvLVv8X5XD8yAjBvHPkjZzBaDopBDypi4=",
-    "version": "1.8.0"
+    "hash": "sha256-BSww3Tx8h+pH1AYmTvUayz0w1GZF19ITxvmAXAFNLDo=",
+    "version": "1.9.1"
   },
   "@earendil-works/pi-tui": {
-    "hash": "sha256-VCDqg5r3SmikFtByao+d0P47FM6lYVdDgCW/Rc5Imdk=",
-    "version": "1.8.0"
+    "hash": "sha256-g9la5mAFXW670Cr75tdk6P1/owUAD0Xj17gYfF8RE+8=",
+    "version": "1.9.1"
   },
   "@google/genai": {
     "hash": "sha256-65zutVoyNltZbjwKpu0MkXBKEHzZB+5JnjXEjsU26bk=",
@@ -48,8 +48,8 @@
     "version": "0.3.4"
   },
   "@types/node": {
-    "hash": "sha256-uEVAXvN6H0Cn7sSK03nH9NqxbDr6BTVFt0Hi1ZzW3fg=",
-    "version": "26.6.11"
+    "hash": "sha256-b5Ulj7IZHtG9i1xOVAjpBJPiHTNFjhQiMyhhK7LdfMI=",
+    "version": "26.6.12"
   },
   "ajv": {
     "hash": "sha256-svCzqJO7uMxe+2gU8IsUmeGeMdXdc2g/WJM4L0j257M=",
@@ -64,8 +64,8 @@
     "version": "5.3.0"
   },
   "express-rate-limit": {
-    "hash": "sha256-+ZjJHOKAmTCsCfhirwiFM2etTphnxXeGb7dK4CrQQEI=",
-    "version": "8.7.5"
+    "hash": "sha256-kFfJs9bWV3ZpaiWFgNSF86bDurdpmjjEOcFrMvMYbP0=",
+    "version": "8.7.6"
   },
   "fast-deep-equal": {
     "hash": "sha256-sBmgmA8nY43D+Fg2sOR48YjgDXpuWFLAgZ+ob1bke48=",
@@ -128,8 +128,8 @@
     "version": "8.9.0"
   },
   "ws": {
-    "hash": "sha256-hiNujDzE/S0TbUE2cO+1sQXr3fval18RQ7iwQp1YSt4=",
-    "version": "8.23.1"
+    "hash": "sha256-cUDt8kPN2yz6CndUJ30Bz5QgyGUwpez0J6du8/tQq4g=",
+    "version": "8.23.2"
   },
   "zod": {
     "hash": "sha256-hO/RVb7ZMnAobnk/yVG+JwtTbL1bDusRHw+jlnIB1pg=",
