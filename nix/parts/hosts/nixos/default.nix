@@ -24,14 +24,13 @@ let
 
       nix = {
         settings."use-xdg-base-directories" = true;
-        gc = {
-          dates = "daily";
-        };
         registry = {
           nixos.flake = inputs.nixpkgs;
           nixpkgs.flake = inputs.nixpkgs;
         };
       };
+
+      programs.nh.clean.dates = "daily";
 
       boot.loader.systemd-boot.enable = true;
       boot.loader.efi.canTouchEfiVariables = true;

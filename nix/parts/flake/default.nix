@@ -125,11 +125,20 @@
               keep-derivations = true;
               keep-outputs = true;
             };
-            gc = {
-              automatic = true;
-              options = "--delete-older-than 3d";
-            };
             optimise.automatic = optimiseAutomatic;
+          };
+
+          # Replaces nix.gc: `--delete-older-than` keeps only the current
+          # generation once the others are older than 3 days, while `--keep`
+          # always leaves rollback targets.
+          programs.nh = {
+            enable = true;
+            clean = {
+              enable = true;
+              # nix-collect-garbage never removed nix-direnv gcroots; without
+              # --no-direnv, nh would drop the ones older than --keep-since.
+              extraArgs = "--keep 3 --keep-since 3d --no-direnv";
+            };
           };
 
           fonts.packages =
