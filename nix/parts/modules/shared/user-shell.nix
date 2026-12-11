@@ -152,7 +152,6 @@ let
                     ZDOTDIR = "\${ZDOTDIR:-${zdotdir}}";
                     # I use a single zk notes dir, so set it and forget
                     ZK_NOTEBOOK_DIR = "${NOTES_DIR}";
-                    _ZO_DATA_DIR = "${xdg.configHome}/zoxide";
                   };
 
                 systemPackages = with pkgs; [
