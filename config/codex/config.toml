@@ -1,6 +1,9 @@
 personality = "pragmatic"
 model = "gpt-6-astra"
 model_reasoning_effort = "high"
+# Since 0.175 the default sends approval prompts to an AI reviewer
+# (auto_review); keep them with me.
+approvals_reviewer = "user"
 
 [tui]
 theme = "plain"
