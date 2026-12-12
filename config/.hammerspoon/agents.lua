@@ -299,7 +299,10 @@ local function startTask(path, args, done, streaming)
 		USER = os.getenv 'USER',
 		PATH = utils.toolPath(),
 	}
+	-- Hammerspoon starts from launchd, so it never gets the CODEX_HOME that
+	-- nix/parts/modules/shared/ai.nix sets for shells.
 	environment.CODEX_HOME = os.getenv 'CODEX_HOME'
+		or (os.getenv 'HOME' or '') .. '/.config/codex'
 	task:setEnvironment(environment)
 	M.tasks[task] = true
 	if not task:start() then

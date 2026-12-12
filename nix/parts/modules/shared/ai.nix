@@ -11,6 +11,8 @@ let
 
         environment.variables = {
           CLAUDE_CODE_TMPDIR = "$HOME/.claude/agent-tmp-stuff";
+          # config/.hammerspoon/agents.lua repeats this path; Hammerspoon
+          # does not get these variables.
           CODEX_HOME = "$HOME/.config/codex";
           # config/rex/init.lua repeats this path in the pi resume trust rule.
           PI_CODING_AGENT_DIR = "$HOME/.config/pi/agent";
