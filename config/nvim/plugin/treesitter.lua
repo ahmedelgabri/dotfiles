@@ -51,7 +51,6 @@ pack.add {
 				'git_config',
 				'gitattributes',
 				'git_rebase',
-				'diff',
 				'gitcommit', -- requires git_rebase and diff https://github.com/gbprod/tree-sitter-gitcommit#note-about-injected-languages
 				'gitignore',
 				'jsdoc',
