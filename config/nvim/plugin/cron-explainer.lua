@@ -17,47 +17,24 @@ local cron_content_patterns_by_length = {
 
 -- "0 15 * * 1-5"
 
-M.get_cmd = function()
-	if vim.fn.executable 'hcron' == 1 then
-		return 'hcron'
-	end
-end
-
 M.explain = function(cron_expression)
-	local cmd = M.get_cmd()
-	if not cmd then
+	if vim.fn.executable 'hcron' ~= 1 then
 		vim.notify('cron explainer command not found', vim.log.levels.ERROR)
 		return
 	end
 
-	local cached = M._cache[cron_expression]
-
-	if cached then
-		return cached
+	local result = vim
+		.system({ 'hcron', '-24-hour', cron_expression }, { text = true })
+		:wait(2000)
+	if result.code ~= 0 then
+		local message = result.code == 124 and 'hcron timed out'
+			or vim.trim(result.stderr ~= '' and result.stderr or result.stdout)
+		vim.notify(message, vim.log.levels.ERROR)
+		return
 	end
 
-	local full_cmd = { cmd, '-24-hour', cron_expression }
-
-	local output = ''
-
-	local job_id = vim.fn.jobstart(full_cmd, {
-		stdout_buffered = true,
-		stderr_buffered = true,
-		on_stdout = function(_, data, _)
-			output = output .. table.concat(data)
-			M._cache[cron_expression] = output
-		end,
-		on_stderr = function(_, data, _)
-			vim.notify(string.format('Error: %s', vim.inspect(data)))
-		end,
-		pty = true, -- IMPORTANT, otherwise it hangs up!
-	})
-
-	vim.fn.jobwait({ job_id }, 2000)
-
-	-- Empty when the job times out or hcron prints something unexpected.
-	local description = vim.fn.split(output, ': ')[2]
-	if description == nil then
+	local description = result.stdout:match '^[^:]+: (.+)'
+	if not description then
 		vim.notify('cron explainer produced no output', vim.log.levels.ERROR)
 		return
 	end
