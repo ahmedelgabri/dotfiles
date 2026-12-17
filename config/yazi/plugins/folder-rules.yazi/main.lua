@@ -1,11 +1,11 @@
 local function setup()
-	ps.sub('cd', function()
-		local cwd = cx.active.current.cwd
-		if cwd:ends_with 'Downloads' then
-			ya.emit('sort', { 'mtime', reverse = true, dir_first = false })
+	ps.sub('ind-sort-dir', function(opt)
+		if opt.url:ends_with 'Downloads' then
+			opt.by, opt.reverse, opt.dir_first = 'mtime', true, false
 		else
-			ya.emit('sort', { 'natural', reverse = false, dir_first = true })
+			opt.by, opt.reverse, opt.dir_first = 'natural', false, true
 		end
+		return opt
 	end)
 end
 
