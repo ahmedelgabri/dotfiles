@@ -81,11 +81,10 @@ pack.add {
 					end
 
 					-- Use treesitter for folds
-					vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+					vim.wo.foldexpr = vim.treesitter.foldexpr
 
 					-- Use treesitter for indentation
-					vim.bo[bufnr].indentexpr =
-						"v:lua.require'nvim-treesitter'.indentexpr()"
+					vim.bo[bufnr].indentexpr = treesitter.indentexpr
 				end
 			end
 

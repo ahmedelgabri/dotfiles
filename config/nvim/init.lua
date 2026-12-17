@@ -14,7 +14,6 @@ end
 
 -- selene: allow(global_usage)
 _G.__ = {} -- global namespace for helpers called from vimscript expressions
-__.foldexpr = require '_.foldexpr' -- referenced by the foldexpr option below
 
 local root = vim.env.USER == 'root'
 
@@ -147,7 +146,7 @@ vim.o.foldnestmax = 20 -- maximum number of nested folds (20 is the cap)
 vim.o.foldminlines = 1 -- not 0: with 0, treesitter folds error while editing (nvim 0.12.6) when something else parses the buffer, e.g. render-markdown
 vim.o.foldtext = '' -- use the literal first line as fold display (no custom rendering)
 vim.o.foldmethod = 'expr' -- compute folds via an expression
-vim.o.foldexpr = 'v:lua.__.foldexpr(v:lnum)' -- expression returning the fold level for a line
+vim.o.foldexpr = require '_.foldexpr' -- expression returning the fold level for a line
 
 vim.o.linebreak = true -- wrap on word boundaries instead of mid-word
 vim.o.textwidth = 80 -- max line width before auto-wrapping

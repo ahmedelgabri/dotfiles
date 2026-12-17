@@ -56,7 +56,8 @@ end
 --    :set statuscolumn=%l\ %{foldlevel(v:lnum)}
 --    :set numberwidth=6
 --
-local foldexpr = function(line_number)
+local foldexpr = function()
+	local line_number = vim.v.lnum
 	local bufnr = vim.api.nvim_get_current_buf()
 	if not vim.api.nvim_buf_is_loaded(bufnr) then
 		-- Believe it or not, we'll get called before the buffer is loaded, and

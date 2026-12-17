@@ -5,7 +5,7 @@ pack.add {
 		src = 'https://github.com/stevearc/conform.nvim',
 		config = function()
 			-- Use conform for gq.
-			vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+			vim.o.formatexpr = require('conform').formatexpr
 
 			-- Define a command to run async formatting
 			vim.api.nvim_create_user_command('Format', function(args)
