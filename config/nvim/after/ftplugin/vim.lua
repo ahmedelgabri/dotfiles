@@ -1,3 +1,1 @@
-local utils = require '_.utils'
-
-vim.bo.iskeyword = utils.remove(vim.bo.iskeyword, '#')
+vim.opt_local.iskeyword:remove '#'

@@ -16,8 +16,6 @@ end
 _G.__ = {} -- global namespace for helpers called from vimscript expressions
 __.foldexpr = require '_.foldexpr' -- referenced by the foldexpr option below
 
-local utils = require '_.utils'
-
 local root = vim.env.USER == 'root'
 
 vim.g.mapleader = ' ' -- use space as the leader key
@@ -65,7 +63,7 @@ vim.o.wildignore = vim.o.wildignore
 	}, ',') -- patterns to ignore during wildcard/file expansion
 
 vim.o.tagcase = 'followscs' -- tag matching follows smartcase setting
-vim.o.tags = utils.prepend(vim.o.tags, { './.git/tags;' }) -- look for tags in .git/tags first
+vim.opt.tags:prepend './.git/tags;' -- look for tags in .git/tags first
 
 -- https://robots.thoughtbot.com/opt-in-project-specific-vim-spell-checking-and-word-completion
 vim.o.spelllang = 'en,nl' -- spell-check English and Dutch
@@ -74,7 +72,7 @@ vim.o.spelloptions = 'camel' -- treat camelCase parts as separate words
 vim.o.spellfile =
 	string.format('%s%s', vim.fn.stdpath 'config', '/spell/spell.add') -- file `zg` writes added words to
 
-vim.o.complete = utils.append(vim.o.complete, { 'kspell' }) -- include spell dictionary in keyword completion sources
+vim.opt.complete:append 'kspell' -- include spell dictionary in keyword completion sources
 vim.o.completeopt = 'menu,menuone,noselect,fuzzy,preinsert,nearest' -- completion popup behaviour
 
 vim.o.virtualedit = 'block' -- allow cursor past EOL in visual block mode
@@ -92,7 +90,7 @@ vim.o.splitright = true -- vertical splits open to the right of the current wind
 vim.o.ignorecase = true -- case-insensitive search by default
 vim.o.smartcase = true -- case-sensitive when search pattern contains uppercase
 vim.o.infercase = true -- infer case from existing word in keyword completion
-vim.o.iskeyword = utils.append(vim.o.iskeyword, { '-' }) -- treat hyphen as part of a word
+vim.opt.iskeyword:append '-' -- treat hyphen as part of a word
 
 vim.o.timeoutlen = 300 -- wait 300ms for a mapped key sequence to complete
 
@@ -192,7 +190,7 @@ if root then
 	vim.o.undofile = false -- don't create root-owned undo files
 else
 	vim.o.undofile = true -- persist undo history across sessions
-	vim.o.undodir = utils.append(vim.o.undodir, { '.' }) -- also look for undo files in the current directory
+	vim.opt.undodir:append '.' -- also look for undo files in the current directory
 end
 
 if root then
@@ -200,10 +198,10 @@ if root then
 	vim.o.shadafile = 'NONE' -- and don't load any shada file either
 end
 
-vim.o.guicursor = utils.append(vim.o.guicursor, {
+vim.opt.guicursor:append {
 	'n-v-c:blinkon0',
 	'i-ci:ver25-Cursor/lCursor-blinkwait30-blinkoff100-blinkon100',
-}) -- no blinking in normal/visual, blinking vertical bar in insert
+} -- no blinking in normal/visual, blinking vertical bar in insert
 vim.o.cursorline = true -- highlight the line the cursor is on
 vim.o.cursorlineopt = 'screenline,number' -- only highlight the screen line and the line number
 vim.o.smoothscroll = true -- smooth scrolling when soft-wrapped lines exist

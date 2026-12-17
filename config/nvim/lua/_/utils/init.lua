@@ -90,23 +90,6 @@ function M.get_lsp_bin(bin)
 	return nil
 end
 
-function M.append(option, list)
-	return table.concat({ option, unpack(list) }, ',')
-end
-
-function M.prepend(option, list)
-	return table.concat({ unpack(list), option }, ',')
-end
-
-function M.remove(option, item)
-	return vim
-		.iter(vim.split(option, ','))
-		:filter(function(p)
-			return p ~= item
-		end)
-		:join ','
-end
-
 -- Returns an on_dir-style root_dir callback resolving the project root from
 -- the given markers; with_buf_name appends the buffer's own file as a
 -- last-priority marker so standalone files still get a workspace (vim.fs.root
