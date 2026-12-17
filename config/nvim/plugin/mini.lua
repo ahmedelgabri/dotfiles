@@ -222,10 +222,9 @@ pack.add {
 
 				local function highlight_if_ts_capture(capture, hl_group)
 					return function(buf_id, _match, data)
-						local captures = vim.treesitter.get_captures_at_pos(
+						local captures = vim.treesitter.get_captures(
 							buf_id,
-							data.line - 1,
-							data.from_col - 1
+							{ data.line - 1, data.from_col - 1 }
 						)
 
 						local pred = function(t)

@@ -63,7 +63,7 @@ au.augroup('__myautocmds__', {
 		event = 'TextYankPost',
 		pattern = '*',
 		callback = function()
-			vim.hl.on_yank {
+			vim.hl.hl_op {
 				higroup = 'IncSearch',
 			}
 		end,

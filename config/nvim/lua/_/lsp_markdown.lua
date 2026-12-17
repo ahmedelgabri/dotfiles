@@ -230,7 +230,7 @@ function M.configure_hover(bufnr, win, links, source_win)
 	if not vim.b[bufnr].lsp_hover_statusline then
 		vim.b[bufnr].lsp_hover_statusline = true
 		vim.api.nvim_create_autocmd({ 'BufEnter', 'WinEnter' }, {
-			buffer = bufnr,
+			buf = bufnr,
 			callback = function()
 				vim.wo.statusline = ''
 			end,

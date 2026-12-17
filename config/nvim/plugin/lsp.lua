@@ -347,17 +347,17 @@ pack.add {
 							clear = false,
 						})
 						vim.api.nvim_clear_autocmds {
-							buffer = bufnr,
+							buf = bufnr,
 							group = group,
 						}
 						vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
 							group = group,
-							buffer = bufnr,
+							buf = bufnr,
 							callback = vim.lsp.buf.document_highlight,
 						})
 						vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
 							group = group,
-							buffer = bufnr,
+							buf = bufnr,
 							callback = vim.lsp.buf.clear_references,
 						})
 
@@ -370,7 +370,7 @@ pack.add {
 								vim.lsp.buf.clear_references()
 								vim.api.nvim_clear_autocmds {
 									group = group,
-									buffer = ev.buf,
+									buf = ev.buf,
 								}
 							end,
 						})

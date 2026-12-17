@@ -23,7 +23,7 @@ local function preview_markdown()
 	)
 
 	vim.api.nvim_create_autocmd({ 'BufUnload', 'BufDelete' }, {
-		buffer = vim.api.nvim_get_current_buf(),
+		buf = vim.api.nvim_get_current_buf(),
 		callback = function()
 			process:kill 'sigterm'
 			-- timeout (in ms), will call SIGKILL upon timeout
