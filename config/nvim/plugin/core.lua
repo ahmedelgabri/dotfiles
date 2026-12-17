@@ -130,10 +130,6 @@ pack.add {
 		end,
 	},
 	{ src = 'https://github.com/MunifTanjim/nui.nvim' },
-	{
-		src = 'https://github.com/Sebastian-Nielsen/better-type-hover',
-		ft = { 'typescript', 'typescriptreact' },
-	},
 
 	{
 		src = 'https://github.com/tpope/vim-dadbod',
