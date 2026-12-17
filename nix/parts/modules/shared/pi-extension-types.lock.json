@@ -4,36 +4,36 @@
     "version": "0.129.0"
   },
   "@earendil-works/pi-agent-core": {
-    "hash": "sha256-CD6Xb5WpJrjG9oyYcvneUpqH7KrJB6T/iVwQxN9CWYE=",
-    "version": "1.9.1"
+    "hash": "sha256-QSJbBfdGsR8HbDSjVtWtmR+MCYfw96RYfxFuvsMY89I=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-ai": {
-    "hash": "sha256-g6nEUD3E9G5CdRO8gL57Y9APTB9/Rl+9nTB8YlN0XXU=",
-    "version": "1.9.1"
+    "hash": "sha256-9CBEAIPUAZ6VfrqoytZ9gYc8ZmIy8Ii5vE3UrlWNfBE=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-codemode": {
-    "hash": "sha256-WELhs2xdErIzw7B/lxH2Cw4LIR3OoCckPsZxFzQQQf4=",
-    "version": "1.9.1"
+    "hash": "sha256-+2iwibSVuuJUjPyia6tM5rFHCGkvOKPTPsGi3rmKU5U=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-coding-agent": {
-    "hash": "sha256-NfjcybmzPN3jQR+izoBoqZFCF6NEWl+7M9gl5o5POqQ=",
-    "version": "1.9.1"
+    "hash": "sha256-qLbw4FqjDYagEVH66hpVcbiUeD+0wq78GBAFoRnyp/Q=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-mcp": {
-    "hash": "sha256-514qtpHafJb/wcyxlGxOpeVZif0PIMpBge5dcPMNDHI=",
-    "version": "1.9.1"
+    "hash": "sha256-zIuZNeIdfISNISN5+2hyf2JqpweN/J/gl2vviNjRGRo=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-schema": {
-    "hash": "sha256-sA0txhcD59CIi94RreNnAyIdykLBe7N/P/gJJTDZTkA=",
-    "version": "1.9.1"
+    "hash": "sha256-3tdyCiwo5rUe/pt1M/Xt+9/ttkNFm5IsPRT6yMVU+dg=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-telemetry": {
-    "hash": "sha256-BSww3Tx8h+pH1AYmTvUayz0w1GZF19ITxvmAXAFNLDo=",
-    "version": "1.9.1"
+    "hash": "sha256-+ZJRum/sSGIJEFRnkH2uQwh+4sfLNou6T7kRFJ4Oiu0=",
+    "version": "1.10.0"
   },
   "@earendil-works/pi-tui": {
-    "hash": "sha256-g9la5mAFXW670Cr75tdk6P1/owUAD0Xj17gYfF8RE+8=",
-    "version": "1.9.1"
+    "hash": "sha256-5rjqUPv6GtOsH9YgvvgGfa/nVCN2ZHQ+FAIZiKfliTo=",
+    "version": "1.10.0"
   },
   "@google/genai": {
     "hash": "sha256-65zutVoyNltZbjwKpu0MkXBKEHzZB+5JnjXEjsU26bk=",
@@ -128,8 +128,8 @@
     "version": "8.9.0"
   },
   "ws": {
-    "hash": "sha256-cUDt8kPN2yz6CndUJ30Bz5QgyGUwpez0J6du8/tQq4g=",
-    "version": "8.23.2"
+    "hash": "sha256-6ZPu4WF6Uq+ze7KN6Ge/8j2Lhs3nZYLYmbQ7Olc9gOM=",
+    "version": "8.23.3"
   },
   "zod": {
     "hash": "sha256-hO/RVb7ZMnAobnk/yVG+JwtTbL1bDusRHw+jlnIB1pg=",
