@@ -93,7 +93,6 @@ pack.add {
 			end, { noremap = true, desc = 'Enable [V]enn diagramming mode' })
 		end,
 	},
-	{ src = 'https://github.com/fladson/vim-kitty', ft = { 'kitty' } },
 	{
 		src = 'https://github.com/MagicDuck/grug-far.nvim',
 		cmd = { 'GrugFar' },
