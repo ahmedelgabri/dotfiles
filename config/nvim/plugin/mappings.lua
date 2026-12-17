@@ -53,14 +53,6 @@ local mode_keymaps = {
 		},
 	},
 
-	['Y'] = {
-		-- Make `Y` behave like `C` and `D` (to the end of line)
-		{
-			modes = { 'n' },
-			action = 'y$',
-			opts = { desc = '[Y]ank till end of line' },
-		},
-	},
 	-- Disable arrow keys in insert mode
 	-- Use arrow keys to resize the viewports in normal mode
 	['<up>'] = {

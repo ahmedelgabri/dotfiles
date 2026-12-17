@@ -84,10 +84,7 @@ pack.add {
 				end
 
 				vim.wo.virtualedit = ''
-				vim.keymap.del('n', 'J', { buf = 0 })
-				vim.keymap.del('n', 'K', { buf = 0 })
-				vim.keymap.del('n', 'L', { buf = 0 })
-				vim.keymap.del('n', 'H', { buf = 0 })
+				vim.keymap.del('n', { 'J', 'K', 'L', 'H' }, { buf = 0 })
 				vim.keymap.del('v', 'f', { buf = 0 })
 				vim.b.venn_enabled = nil
 			end, { noremap = true, desc = 'Enable [V]enn diagramming mode' })
