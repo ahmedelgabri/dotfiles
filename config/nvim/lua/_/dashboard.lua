@@ -136,16 +136,6 @@ local function edit_file(file)
 	end
 end
 
-local function pack_update(opts)
-	return function()
-		if opts then
-			vim.pack.update(nil, opts)
-		else
-			vim.pack.update()
-		end
-	end
-end
-
 local function pick_files()
 	pcall(vim.cmd.Files)
 end
@@ -218,7 +208,7 @@ local function bookmark_items()
 			key = 'u',
 			icon = '󰚰 ',
 			desc = 'vim.pack Update',
-			action = pack_update(),
+			action = vim.cmd.packupdate,
 		},
 	}
 
@@ -227,7 +217,9 @@ local function bookmark_items()
 			key = 's',
 			icon = '󰑐 ',
 			desc = 'vim.pack Sync',
-			action = pack_update { target = 'lockfile' },
+			action = function()
+				vim.cmd 'packupdate ++lockfile'
+			end,
 		})
 	end
 
@@ -236,7 +228,9 @@ local function bookmark_items()
 			key = 'l',
 			icon = '󰏖 ',
 			desc = 'vim.pack List',
-			action = pack_update { offline = true },
+			action = function()
+				vim.cmd 'packupdate ++offline'
+			end,
 		},
 		{
 			key = 't',
