@@ -34,7 +34,7 @@ The repository has two main parts: reusable Nix modules in [nix/](./nix/), and a
 | Mail and communication  | aerc, isync/mbsync, msmtp, and pass                                                                                           |
 | Browser                 | [Violentmonkey userscripts and Stylus userstyles](./config/userscripts/README.md), served on localhost                        |
 | Notes and media         | zk, markdown-oxide, qmd, [Neovim notes workflow](./config/nvim/lua/_/notes/README.md), mpv, and yt-dlp                        |
-| AI / agent tooling      | Claude, Pi, Codex, `sb`, the [`zh`](./nix/pkgs/zh/README.md) agent shell history, and related llm-agents tools and config     |
+| AI / agent tooling      | Claude, Pi, Codex, the [`zh`](./nix/pkgs/zh/README.md) agent shell history, and related llm-agents tools and config           |
 
 ### Codex
 
@@ -72,7 +72,7 @@ These are the top-level directories:
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [config/](./config/)       | Application configs for Neovim, tmux, git, Rex, Kitty, Yazi, aerc, Hammerspoon, Karabiner, Claude, Pi, and more  |
 | [nix/](./nix/)             | Flake composition, reusable modules, host definitions, overlays, custom packages, and encrypted or private files |
-| [scripts/](./scripts/)     | Bootstrap, `doctor`, and `test-bootstrap` scripts, packaged as flake apps. See [scripts](./scripts/README.md).   |
+| [scripts/](./scripts/)     | Bootstrap and `doctor` scripts, packaged as flake apps. See [scripts](./scripts/README.md).                      |
 | [tests/](./tests/)         | Offline checks that `nix flake check` runs, and live E2E tests. See [tests](./tests/README.md).                  |
 | [templates/](./templates/) | Small flake templates to start new projects                                                                      |
 
@@ -209,12 +209,11 @@ I use [Homebrew][homebrew] mainly for GUI apps.
 
 - Nix and Home Manager support for GUI apps on macOS is awkward, especially the symlinks into `Applications/`.
 - The configuration declares Homebrew too. [`nix-homebrew`][nix-homebrew] installs and controls it, not a manual install.
-- Homebrew also supplies some macOS-only dependencies that are awkward to get through Nix alone. An example is `Tart`, which the `sb` sandbox helper uses.
 
 Tap trust:
 
 - Each macOS host trusts its configured `homebrew.taps` through `nix-homebrew.trust.taps`. Homebrew's trust checks stay enabled.
-- The AI module declares `openai/tools` for Tart on both hosts. Only `rocket` adds the JetBrains and Docker taps.
+- Only `rocket` adds the JetBrains and Docker taps.
 - When you remove a tap from the configuration, Homebrew still trusts it. To revoke the trust, run `brew untrust <tap>`.
 
 ## Machine-local configuration
@@ -420,8 +419,6 @@ The flake has some outputs that help when you edit this repository:
 | `nix develop .#rust`       | Opens the Rust dev shell, with jj, git, and zsh for the [`zh`](./nix/pkgs/zh/README.md) tests                                                                                                                       |
 | `nix build .#<host>`       | Builds the system of a darwin host, but does not switch to it                                                                                                                                                       |
 | `nix run .#lint`           | Runs every repository check that CI runs: formatting, dead-code, type, shell, spelling, workflow, test, Go, Rust, and host evaluation [checks](./nix/parts/outputs/README.md#checks), plus the zizmor online audits |
-| `nix run .#test-bootstrap` | Bootstraps a host in a disposable macOS VM. See [scripts](./scripts/README.md#test-bootstrap).                                                                                                                      |
-| `nix run .#sb`             | Runs the `sb` sandbox VM helper (macOS)                                                                                                                                                                             |
 
 All Python files, including the interactive startup script, use the strict Ruff and ty settings in [`pyproject.toml`](./pyproject.toml). For the local commands and the documented rule exceptions, see [Python checks and tests](./tests/README.md#python-tooling).
 

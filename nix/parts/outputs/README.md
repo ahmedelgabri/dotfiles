@@ -65,7 +65,6 @@ CI runs the same app on Ubuntu (`.github/workflows/nix-eval.yml`).
 | `<host>-eval`    | Every darwin host of the current system evaluates, including its `-without-pragmatapro` variant               |
 | `doctor`         | The `doctor` app builds. The build runs the `writeShellApplication` shellcheck.                               |
 | `zh`             | The Rust package builds, and its `cargo test` suite passes. See [zh](../../pkgs/zh/README.md#build-and-test). |
-| `test-bootstrap` | Darwin only: the `test-bootstrap` app builds. The build runs the `writeShellApplication` shellcheck.          |
 
 ### Darwin host evaluation
 

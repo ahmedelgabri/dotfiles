@@ -295,18 +295,11 @@ let
       };
 
     darwin =
-      { pkgs, ... }:
+      { ... }:
       {
         imports = [ module.commonModule ];
         config = {
-          homebrew = {
-            taps = [ "openai/tools" ];
-            brews = [ "openai/tools/tart" ];
-            casks = [ "claude" ];
-          };
-          my.user.packages = with pkgs; [
-            sb
-          ];
+          homebrew.casks = [ "claude" ];
         };
       };
 

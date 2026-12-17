@@ -6,19 +6,16 @@
       devShells = {
         default = pkgs.mkShell {
           name = "dotfiles";
-          packages =
-            with pkgs;
-            [
-              typos
-              typos-lsp
-              nixfmt-rs
-              inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
-              typescript
-              python3
-              ruff
-              ty
-            ]
-            ++ lib.optional stdenv.hostPlatform.isDarwin sb;
+          packages = with pkgs; [
+            typos
+            typos-lsp
+            nixfmt-rs
+            inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
+            typescript
+            python3
+            ruff
+            ty
+          ];
         };
 
         go = pkgs.mkShell {

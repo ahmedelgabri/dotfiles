@@ -1,37 +1,32 @@
 { inputs, ... }:
 {
-  flake.overlays.default =
-    _final: prev:
-    {
-      pragmatapro = prev.callPackage ../../pkgs/pragmatapro.nix { };
-      hcron = prev.callPackage ../../pkgs/hcron.nix { };
+  flake.overlays.default = _final: prev: {
+    pragmatapro = prev.callPackage ../../pkgs/pragmatapro.nix { };
+    hcron = prev.callPackage ../../pkgs/hcron.nix { };
 
-      next-prayer = prev.callPackage ../../pkgs/next-prayer/next-prayer.nix { };
-      zh = prev.callPackage ../../pkgs/zh/zh.nix { };
-      mx = prev.callPackage ../../pkgs/mx/mx.nix { };
+    next-prayer = prev.callPackage ../../pkgs/next-prayer/next-prayer.nix { };
+    zh = prev.callPackage ../../pkgs/zh/zh.nix { };
+    mx = prev.callPackage ../../pkgs/mx/mx.nix { };
 
-      # markdown-oxide walks the vault without following symlinks, so notes
-      # in a folder linked into the vault are never indexed.
-      # https://github.com/Feel-ix-343/markdown-oxide/pull/522
-      markdown-oxide = prev.markdown-oxide.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ../../pkgs/markdown-oxide-follow-symlinks.patch ];
-      });
+    # markdown-oxide walks the vault without following symlinks, so notes
+    # in a folder linked into the vault are never indexed.
+    # https://github.com/Feel-ix-343/markdown-oxide/pull/522
+    markdown-oxide = prev.markdown-oxide.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ../../pkgs/markdown-oxide-follow-symlinks.patch ];
+    });
 
-      # `zk index` walks the notebook without following symlinks, so notes in
-      # a folder linked into the notebook are never indexed.
-      # https://github.com/zk-org/zk/pull/769
-      zk = prev.zk.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ../../pkgs/zk-follow-symlinks.patch ];
-      });
+    # `zk index` walks the notebook without following symlinks, so notes in
+    # a folder linked into the notebook are never indexed.
+    # https://github.com/zk-org/zk/pull/769
+    zk = prev.zk.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ../../pkgs/zk-follow-symlinks.patch ];
+    });
 
-      llm-agents = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system};
+    llm-agents = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system};
 
-      inherit (inputs.gh-gfm-preview.packages.${prev.stdenv.hostPlatform.system}) gh-gfm-preview;
-      inherit (inputs.git-wt.packages.${prev.stdenv.hostPlatform.system}) git-wt;
-      inherit (inputs.ccpeek.packages.${prev.stdenv.hostPlatform.system}) ccpeek;
-      nixfmt-rs = inputs.nixfmt-rs.packages.${prev.stdenv.hostPlatform.system}.default;
-    }
-    // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
-      sb = prev.callPackage ../../pkgs/sb.nix { };
-    };
+    inherit (inputs.gh-gfm-preview.packages.${prev.stdenv.hostPlatform.system}) gh-gfm-preview;
+    inherit (inputs.git-wt.packages.${prev.stdenv.hostPlatform.system}) git-wt;
+    inherit (inputs.ccpeek.packages.${prev.stdenv.hostPlatform.system}) ccpeek;
+    nixfmt-rs = inputs.nixfmt-rs.packages.${prev.stdenv.hostPlatform.system}.default;
+  };
 }
