@@ -224,6 +224,7 @@ vim.o.exrc = true -- load project-local `.nvim.lua` / `.exrc` files
 local has_ui2, ui2 = pcall(require, 'vim._core.ui2')
 if has_ui2 then
 	vim.o.cmdheight = 0 -- hide the cmdline when not in use (UI2 floats it)
+	vim.opt.messagesopt:append { timeout = 5000 }
 	ui2.enable {
 		enable = true,
 		msg = {
@@ -255,15 +256,11 @@ if has_ui2 then
 				wmsg = 'msg',
 				typed_cmd = 'cmd',
 			},
-			cmd = {
-				height = 0.5,
-			},
 			dialog = {
 				height = 0.5,
 			},
 			msg = {
 				height = 0.3,
-				timeout = 5000,
 			},
 			pager = {
 				height = 0.5,
