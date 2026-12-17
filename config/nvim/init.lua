@@ -226,7 +226,7 @@ if has_ui2 then
 		enable = true,
 		msg = {
 			targets = {
-				[''] = 'msg',
+				default = 'msg',
 				empty = 'cmd',
 				bufwrite = 'msg',
 				confirm = 'cmd',
@@ -235,6 +235,8 @@ if has_ui2 then
 				echomsg = 'msg',
 				echoerr = 'pager',
 				completion = 'cmd',
+				-- Completion scans use a progress ID, not the completion kind.
+				['nvim%.completion$'] = 'cmd',
 				list_cmd = 'pager',
 				lua_error = 'pager',
 				lua_print = 'msg',
