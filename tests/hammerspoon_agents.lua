@@ -30,6 +30,17 @@ env.os = setmetatable({
 	end,
 }, { __index = os })
 env.hs = {
+	fnutils = {
+		ifilter = function(list, keep)
+			local kept = {}
+			for _, item in ipairs(list) do
+				if keep(item) then
+					table.insert(kept, item)
+				end
+			end
+			return kept
+		end,
+	},
 	styledtext = { defaultFonts = { userFixedPitch = { name = 'Menlo' } } },
 }
 env.require = function(name)
@@ -104,6 +115,78 @@ equal(
 )
 equal(windows(agents.codexWindows { id = 2, error = {} }), '', 'codex error')
 
+local function resets(list)
+	local parts = {}
+	for _, reset in ipairs(list) do
+		table.insert(
+			parts,
+			(reset.id or '-') .. ' ' .. agents.resetLabel(reset, NOON)
+		)
+	end
+	return table.concat(parts, '; ')
+end
+local function resetAnswer(summary)
+	return { id = 2, result = { rateLimitResetCredits = summary } }
+end
+local codexResets = agents.codexResets(resetAnswer {
+	availableCount = 3,
+	credits = {
+		{
+			id = 'a',
+			status = 'available',
+			title = 'Full reset',
+			expiresAt = 1796650200,
+		},
+		{ id = 'b', status = 'redeeming', title = 'Full reset' },
+		{ id = 'c', status = 'available', expiresAt = 1798260254 },
+		{ id = 'd', status = 'available', title = 'Full reset' },
+	},
+})
+equal(
+	resets(codexResets),
+	'a Full reset, expires Mon 13:30; c Limit reset, expires 26 Dec; d Full reset',
+	'available codex resets'
+)
+equal(
+	resets(agents.usableResets(codexResets, 1796650200)),
+	'c Limit reset, expires 26 Dec; d Full reset',
+	'expired codex reset'
+)
+equal(#agents.usableResets(nil, NOON), 0, 'an agent with no resets')
+equal(
+	resets(agents.codexResets(resetAnswer { availableCount = 2 })),
+	'- Limit reset',
+	'codex resets with only a count'
+)
+equal(
+	resets(agents.codexResets(resetAnswer { availableCount = 0 })),
+	'',
+	'no codex resets'
+)
+equal(resets(agents.codexResets { id = 2, error = {} }), '', 'resets error')
+
+local function outcome(answer)
+	local message, clear = agents.resetOutcome(answer)
+	return message .. ' ' .. tostring(clear)
+end
+equal(
+	outcome { id = 2, result = { outcome = 'reset' } },
+	'The limits are reset true',
+	'used reset'
+)
+-- The reset may have been used, so the next try must be the same attempt.
+for name, answer in pairs {
+	['no answer'] = false,
+	['reset error'] = { id = 2, error = { message = 'timeout' } },
+	['unknown outcome'] = { id = 2, result = { outcome = 'other' } },
+} do
+	equal(
+		outcome(answer),
+		'Unable to confirm the reset. Check the limits false',
+		name
+	)
+end
+
 local agy = {
 	status = 'SUCCESS',
 	command = {
@@ -152,6 +235,10 @@ agents.merge(limits, 'claude', nil, NOON + 3600, 1)
 equal(limits.claude.windows, claude, 'failed check keeps the windows')
 equal(limits.claude.checked, NOON, 'failed check keeps the time')
 equal(limits.claude.error, 'check failed', 'failed check message')
+local withResets = {}
+agents.merge(withResets, 'codex', claude, NOON, 0, codexResets)
+agents.merge(withResets, 'codex', nil, NOON + 3600, 1)
+equal(withResets.codex.resets, codexResets, 'failed check keeps the resets')
 local rejected = {}
 agents.merge(rejected, 'claude', nil, NOON, 2)
 equal(rejected.claude.error, 'paused until Claude Code runs', 'rejected token')

@@ -136,7 +136,8 @@ The Lua 5.4 suite loads the real agents module with weekdays in UTC. It covers:
 
 - ISO times with `Z`, a fraction, and `+` and `-` offsets
 - Claude's usage `limits`, Codex's `account/rateLimits/read` answer, and the buckets of one `agy usage` model group, turned into the same windows; no windows for a failed `agy usage` or a Codex error
-- A failed check that keeps the last windows and their time, the message for a rejected Claude token, and the "not logged in" status and message for Codex
+- The available Codex resets with their expiry, without the expired ones, also when Codex sends only a count, and the result of using one: an answer that is not clear does not count as used
+- A failed check that keeps the last windows, resets and their time, the message for a rejected Claude token, and the "not logged in" status and message for Codex
 - Limit rows in a fixed agent order, percent used and reset times (0% after a reset), and unused Antigravity windows with no reset
 - The rows grouped by agent, with each agent's most-used window: windows past their reset do not count, and a tie keeps the first window
 - The filled width of the bars and the warning colours

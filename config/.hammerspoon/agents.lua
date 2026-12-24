@@ -1,6 +1,7 @@
 -- The agents menu: how much of the Claude, Codex and Antigravity plan limits
--- is used. It has a gauge in the menu bar. The limits are checked every 5
--- minutes. A source whose command is missing is left out.
+-- is used, and uses the Codex limit resets. It has a gauge in the menu bar.
+-- The limits are checked every 5 minutes. A source whose command is missing is
+-- left out.
 
 local log = require 'log'
 local utils = require 'utils'
@@ -19,6 +20,7 @@ local ROW_HEIGHT = 16
 -- two model groups, which have their own quotas.
 local LIMIT_AGENTS = { 'claude', 'codex', 'gemini', 'agy' }
 local CLAUDE_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
+local CLAUDE_SETTINGS_URL = 'https://claude.ai/settings/usage'
 
 -- plain-dark, as in config/nvim/colors/plain.lua.
 local FG = { hex = '#c5c8c6' }
@@ -27,6 +29,7 @@ local DIM = { hex = '#666666' }
 local TRACK = { hex = '#303030' }
 local RED = { hex = '#f2777a' }
 local YELLOW = { hex = '#f0c674' }
+local GREEN = { hex = '#b5bd68' }
 
 local M = {
 	limits = {},
@@ -34,6 +37,10 @@ local M = {
 	-- The checks that have not answered yet, and when the refresh started.
 	refreshing = 0,
 	refreshStarted = 0,
+	-- The idempotency key of each Codex reset that has had no clear answer yet,
+	-- by its ID, so that a second try cannot use another reset.
+	resetKeys = {},
+	resetting = false,
 	tasks = {},
 	timer = nil,
 }
@@ -150,6 +157,67 @@ function M.codexStatus(answer)
 	return message:find('authentication required', 1, true) and 3 or 1
 end
 
+-- The resets that an `account/rateLimits/read` answer offers: {id, title,
+-- expires (Unix time or nil)}. Codex can send only their count; then there is
+-- one reset with no ID, and Codex picks which one to use.
+function M.codexResets(answer)
+	local resets = {}
+	local result = type(answer) == 'table' and answer.result
+	local summary = type(result) == 'table' and result.rateLimitResetCredits
+	if type(summary) ~= 'table' then
+		return resets
+	end
+	if type(summary.credits) ~= 'table' then
+		if (summary.availableCount or 0) > 0 then
+			table.insert(resets, { title = 'Limit reset' })
+		end
+		return resets
+	end
+	for _, credit in ipairs(summary.credits) do
+		if credit.status == 'available' then
+			table.insert(resets, {
+				id = credit.id,
+				title = credit.title or 'Limit reset',
+				expires = credit.expiresAt,
+			})
+		end
+	end
+	return resets
+end
+
+-- The resets that have not expired. The last check can be older than an expiry.
+function M.usableResets(resets, now)
+	return hs.fnutils.ifilter(resets or {}, function(reset)
+		return not reset.expires or reset.expires > now
+	end)
+end
+
+-- What an `account/rateLimitResetCredit/consume` answer means, and whether it
+-- is clear. With no clear answer, the reset may have been used.
+function M.resetOutcome(answer)
+	local result = type(answer) == 'table' and answer.result
+	local message = type(result) == 'table'
+		and ({
+			reset = 'The limits are reset',
+			nothingToReset = 'No limit to reset. The reset was not used',
+			noCredit = 'No reset is available',
+			alreadyRedeemed = 'This reset was already used',
+		})[result.outcome]
+	if message then
+		return message, true
+	end
+	return 'Unable to confirm the reset. Check the limits', false
+end
+
+-- A reset's label. The weekday alone is not clear a week or more ahead.
+function M.resetLabel(reset, now)
+	if not reset.expires then
+		return reset.title
+	end
+	local format = reset.expires - now < 6 * 86400 and '%a %H:%M' or '%d %b'
+	return reset.title .. ', expires ' .. os.date(format, reset.expires)
+end
+
 -- Turns `agy usage --json` into windows for the model group whose bucket IDs
 -- start with "<group>-", or nil when the check failed. A bucket that is not
 -- used has no reset time.
@@ -180,17 +248,19 @@ function M.antigravityWindows(usage, group)
 	return windows
 end
 
--- Records agent's windows checked at `now`. A failed check, with status 2 for
--- a rejected Claude token or 3 for a Codex that is not logged in, keeps the
--- last windows and their time, and says why.
-function M.merge(limits, agent, windows, now, status)
+-- Records agent's windows and resets checked at `now`. A failed check, with
+-- status 2 for a rejected Claude token or 3 for a Codex that is not logged in,
+-- keeps the last ones and their time, and says why.
+function M.merge(limits, agent, windows, now, status, resets)
 	if status == 0 and windows and #windows > 0 then
-		limits[agent] = { windows = windows, checked = now, error = '' }
+		limits[agent] =
+			{ windows = windows, resets = resets, checked = now, error = '' }
 		return
 	end
 	local last = limits[agent] or { windows = {}, checked = 0 }
 	limits[agent] = {
 		windows = last.windows,
+		resets = last.resets,
 		checked = last.checked,
 		error = status == 2 and 'paused until Claude Code runs'
 			or status == 3 and 'not logged in'
@@ -257,8 +327,8 @@ function M.filledWidth(used, width)
 end
 
 -- Finishes one source's check, and the refresh with the last one.
-local function finishCheck(agent, windows, status)
-	M.merge(M.limits, agent, windows, os.time(), status)
+local function finishCheck(agent, windows, status, resets)
+	M.merge(M.limits, agent, windows, os.time(), status, resets)
 	M.refreshing = math.max(0, M.refreshing - 1)
 end
 
@@ -357,21 +427,13 @@ local function checkClaude()
 	)
 end
 
--- The Codex windows, from `account/rateLimits/read` of the Codex app server.
-local function checkCodex()
-	local codex = utils.findCommand 'codex'
-	if not codex then
-		return
-	end
-	M.refreshing = M.refreshing + 1
+-- Sends one request to the Codex app server. Calls `done(answer)` once, with
+-- nil when there is no answer.
+local function codexRequest(codex, method, params, done)
 	local buffer = ''
 	local task = startTask(codex, { 'app-server' }, function(code, stdout)
 		local ok, answer = pcall(hs.json.decode, stdout or '')
-		if code == 0 and ok then
-			finishCheck('codex', M.codexWindows(answer), M.codexStatus(answer))
-		else
-			finishCheck('codex', nil, 1)
-		end
+		done(code == 0 and ok and answer or nil)
 	end, function(stdout, finish)
 		buffer = buffer .. (stdout or '')
 		while true do
@@ -391,10 +453,72 @@ local function checkCodex()
 		task:setInput(table.concat({
 			'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"hammerspoon","version":"0"}}}',
 			'{"jsonrpc":"2.0","method":"initialized"}',
-			'{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}',
+			hs.json.encode {
+				jsonrpc = '2.0',
+				id = 2,
+				method = method,
+				params = params,
+			},
 			'',
 		}, '\n'))
 	end
+end
+
+-- The Codex windows and resets, from `account/rateLimits/read`.
+local function checkCodex()
+	local codex = utils.findCommand 'codex'
+	if not codex then
+		return
+	end
+	M.refreshing = M.refreshing + 1
+	codexRequest(codex, 'account/rateLimits/read', nil, function(answer)
+		if answer then
+			finishCheck(
+				'codex',
+				M.codexWindows(answer),
+				M.codexStatus(answer),
+				M.codexResets(answer)
+			)
+		else
+			finishCheck('codex', nil, 1)
+		end
+	end)
+end
+
+-- Uses a Codex reset, after the user confirms, and checks the limits again.
+function M.useReset(reset)
+	local codex = utils.findCommand 'codex'
+	if not codex or M.resetting then
+		return
+	end
+	M.resetting = true
+	hs.focus()
+	local choice = hs.dialog.blockAlert(
+		'Use this Codex reset?',
+		M.resetLabel(reset, os.time()) .. '\n\nYou cannot undo this.',
+		'Use reset',
+		'Cancel'
+	)
+	if choice ~= 'Use reset' then
+		M.resetting = false
+		return
+	end
+	local keyName = reset.id or 'any'
+	M.resetKeys[keyName] = M.resetKeys[keyName] or hs.host.uuid()
+	codexRequest(codex, 'account/rateLimitResetCredit/consume', {
+		creditId = reset.id,
+		idempotencyKey = M.resetKeys[keyName],
+	}, function(answer)
+		M.resetting = false
+		local message, clear = M.resetOutcome(answer)
+		if clear then
+			M.resetKeys[keyName] = nil
+		else
+			log.ef('Codex reset: %s', hs.inspect(answer))
+		end
+		hs.notify.show('Codex', '', message)
+		checkCodex()
+	end)
 end
 
 -- The windows of Antigravity's two model groups, from one `agy usage`.
@@ -528,12 +652,41 @@ local function windowItem(row)
 	}
 end
 
+-- The items to click in an agent's submenu. The Claude API answers that
+-- resets are not for this client, so Claude's item opens the settings page.
+local function actionItems(agent, resets, now)
+	local items = {}
+	if agent == 'claude' then
+		table.insert(items, {
+			title = text 'Open usage settings',
+			fn = function()
+				utils.openURL(CLAUDE_SETTINGS_URL)
+			end,
+		})
+	end
+	for _, reset in ipairs(resets) do
+		table.insert(items, {
+			title = text('Use reset: ' .. M.resetLabel(reset, now)),
+			disabled = M.resetting,
+			fn = function()
+				M.useReset(reset)
+			end,
+		})
+	end
+	return items
+end
+
 -- One row per agent with its most-used window, and a submenu with all its
--- windows. The row stays enabled, because a disabled item opens no submenu.
-local function agentItem(summary)
+-- windows and actions. The row stays enabled when it has a submenu, because a
+-- disabled item opens none. It has an icon when a reset is available, so that
+-- you see it without the submenu.
+local function agentItem(summary, now)
 	local name = summary.agent:gsub('^%l', string.upper)
 	local top = summary.top
-	if not top then
+	local resets = M.usableResets(M.limits[summary.agent].resets, now)
+	local actions = actionItems(summary.agent, resets, now)
+	local marker = text(#resets > 0 and '  ↺' or '', GREEN)
+	if not top and #actions == 0 then
 		return {
 			title = text('not used yet', DIM),
 			image = rowImage(name),
@@ -544,9 +697,23 @@ local function agentItem(summary)
 	for _, row in ipairs(summary.rows) do
 		table.insert(windows, windowItem(row))
 	end
+	if #actions > 0 then
+		table.insert(windows, { title = '-' })
+		for _, action in ipairs(actions) do
+			table.insert(windows, action)
+		end
+	end
+	if not top then
+		return {
+			title = text('not used yet', DIM) .. marker,
+			image = rowImage(name),
+			menu = windows,
+		}
+	end
 	local color = M.limitColor(top.used) or FG
 	return {
-		title = text(string.format('%4s  %-5s', top.used .. '%', top.name), color),
+		title = text(string.format('%4s  %-5s', top.used .. '%', top.name), color)
+			.. marker,
 		image = rowImage(name, top.used, color),
 		menu = windows,
 	}
@@ -572,7 +739,7 @@ function M.menuItems()
 	)
 	table.insert(items, { title = '-' })
 	for _, summary in ipairs(M.agentSummaries(M.limitRows(M.limits, now))) do
-		table.insert(items, agentItem(summary))
+		table.insert(items, agentItem(summary, now))
 	end
 	for _, agent in ipairs(LIMIT_AGENTS) do
 		local limit = M.limits[agent]

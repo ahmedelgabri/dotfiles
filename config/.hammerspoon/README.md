@@ -532,6 +532,12 @@ This module shows how much of the coding agents' plan limits is used. It has a g
 
 Limits used: one row per agent, with a coloured bar and the percent used of its most-used window, drawn with `hs.canvas`. An agent that has not used any window yet says "not used yet". The submenu of a row has one bar per plan window, with the percent used and when it resets: the time for the 5-hour window, the weekday for weekly ones. A bar turns yellow at 70% used and red at 90%. The title shows the age of the oldest check.
 
+### Limit resets
+
+Codex can give free resets that you use when you want. When one is available, the Codex row has a green `↺`. The submenu of Codex has one item for each available reset, with its expiry. A click asks you to confirm, uses the reset through `account/rateLimitResetCredit/consume` of `codex app-server`, shows the result in a notification, and checks the Codex limits again. If the result is not clear, the next try on the same reset repeats the same request, so it cannot use a second reset.
+
+The usage endpoint has an undocumented reset status (`?cedar_ember=1`), but it answers this module with `eligible: false` and the reason `surface`. So the Claude submenu has "Open usage settings", which opens `https://claude.ai/settings/usage`. Antigravity reports no resets.
+
 ### Plan limits
 
 The limits come from the same sources as the usage views of each agent:
