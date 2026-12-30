@@ -1807,19 +1807,6 @@ _my_vcs_refresh_prompt() {
   zle -R 2>/dev/null || true
 }
 
-typeset -gi _my_vcs_poll_scheduled=0
-typeset -gi _my_vcs_poll_attempts=0
-
-_my_vcs_has_pending_refresh() {
-  [[ -n ${_my_git_state[stale]:-} || -n ${_my_jj_state[stale]:-} ]] || (( ${_my_git_gitstatus_pending:-0} ))
-}
-
-_my_vcs_process_pending_refresh() {
-  if (( ${_my_git_gitstatus_pending:-0} && ${+functions[gitstatus_process_results_my_git_]} )); then
-    gitstatus_process_results_my_git_ -t 0 MY_GIT 2>/dev/null || true
-  fi
-}
-
 _my_vcs_p9k_worker_invoke() {
   local id=$1 cmd=$2
   (( ${+functions[_p9k_worker_start]} && ${+functions[_p9k_worker_invoke]} )) || return 1
@@ -1853,29 +1840,6 @@ _my_vcs_dispatch_async() {
 
   out=$("_my_${kind}_async" "$PWD")
   "_my_${kind}_apply_output" "$out" "$PWD"
-}
-
-_my_vcs_schedule_poll() {
-  (( _my_vcs_poll_scheduled )) && return
-  _my_vcs_poll_scheduled=1
-  local pid=$$
-  { command sleep 0.05; kill -USR1 $pid 2>/dev/null; } &!
-}
-
-TRAPUSR1() {
-  _my_vcs_poll_scheduled=0
-  _my_vcs_process_pending_refresh
-  if _my_vcs_has_pending_refresh; then
-    if (( _my_vcs_poll_attempts < 40 )); then
-      (( _my_vcs_poll_attempts++ ))
-      _my_vcs_schedule_poll
-    else
-      _my_vcs_poll_attempts=0
-    fi
-  else
-    _my_vcs_poll_attempts=0
-  fi
-  return 0
 }
 
 ##############################################################################
@@ -1916,7 +1880,6 @@ typeset -g  _my_git_last_git_dir=''
 typeset -g  _my_git_worktree_name=''
 typeset -g  _my_git_is_bare=''
 typeset -g  _my_git_gitstatus_started=0
-typeset -g  _my_git_gitstatus_pending=0
 typeset -g  _my_git_gitstatus_pending_git_dir=''
 
 # `stale` field is also blanked here — used by the renderer to pick color.
@@ -2013,15 +1976,12 @@ _my_git_apply_gitstatus() {
 
 _my_git_gitstatus_callback() {
   local pending_git_dir=$_my_git_gitstatus_pending_git_dir
-  _my_git_gitstatus_pending=0
   _my_git_gitstatus_pending_git_dir=''
   [[ $pending_git_dir == "$_my_git_last_git_dir" ]] || return
 
   if [[ ${VCS_STATUS_RESULT:-} == ok-async ]]; then
     _my_git_apply_gitstatus
     _my_vcs_refresh_prompt
-  elif [[ ${VCS_STATUS_RESULT:-} == norepo-async ]]; then
-    _my_git_dispatch_async
   fi
 }
 
@@ -2113,34 +2073,19 @@ _my_git_precmd() {
     _my_vcs_load_cache git "$_my_git_last_git_dir" label || _my_git_blank
   fi
 
-  if _my_git_ensure_gitstatus; then
-    if (( _my_git_gitstatus_pending )); then
-      _my_vcs_process_pending_refresh
-      if (( _my_git_gitstatus_pending )); then
-        _my_git_dispatch_async
-      fi
-      return
-    fi
-
-    if gitstatus_query_my_git_ -d "$PWD" -t 0.005 -c _my_git_gitstatus_callback MY_GIT 2>/dev/null; then
-      case ${VCS_STATUS_RESULT:-} in
-        ok-sync)
-          _my_git_apply_gitstatus
-          return
-        ;;
-        tout)
-          _my_git_gitstatus_pending=1
-          _my_git_gitstatus_pending_git_dir=$_my_git_last_git_dir
-          _my_git_dispatch_async
-          _my_vcs_schedule_poll
-          return
-        ;;
-        norepo-sync)
-          # Fall through to the slow path; this is how relativeWorktrees and
-          # other gitstatusd rejection cases stay feature-complete.
-        ;;
-      esac
-    fi
+  # gitstatus registers a ZLE callback. While it is pending, the worker
+  # provides the fallback for both slow and unsupported repositories.
+  if _my_git_ensure_gitstatus && [[ -z $_my_git_gitstatus_pending_git_dir ]] &&
+      gitstatus_query_my_git_ -d "$PWD" -t 0.005 -c _my_git_gitstatus_callback MY_GIT 2>/dev/null; then
+    case $VCS_STATUS_RESULT in
+      ok-sync)
+        _my_git_apply_gitstatus
+        return
+      ;;
+      tout)
+        _my_git_gitstatus_pending_git_dir=$_my_git_last_git_dir
+      ;;
+    esac
   fi
 
   _my_git_dispatch_async
