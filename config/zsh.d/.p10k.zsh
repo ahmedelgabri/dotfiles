@@ -1745,13 +1745,59 @@ typeset -g POWERLEVEL9K_CONFIG_FILE=${${(%):-%x}:a}
 
 typeset -g _MY_VCS_CACHE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/p10k-vcs-segments
 
+typeset -gA _my_vcs_last_cache
+
 # Convert a repo/workspace path into a filesystem-safe cache key.
-_my_vcs_cache_key() {
-  local key=${1:A}
+_my_vcs_cache_path() {
+  [[ -n $2 ]] || return 1
+  local key=${2:A}
   key=${key//\%/%25}
   key=${key//\//%2F}
   key=${key//:/%3A}
-  REPLY=$key
+  REPLY="$_MY_VCS_CACHE_DIR/$1-$key.zsh"
+}
+
+_my_vcs_cache_payload() {
+  local kind=$1
+  shift
+  local -A cache=( "$@" )
+  unset 'cache[stale]' 'cache[probed_pwd]'
+  # Hash iteration order can change after loading the same fields from disk.
+  local key
+  local -a payload
+  for key in ${(ok)cache}; do
+    payload+=( "${(qq)key}" "${(qq)cache[$key]}" )
+  done
+  REPLY="typeset -gA _my_${kind}_cached_state=( ${(j: :)payload} )"
+}
+
+_my_vcs_store_cache() {
+  local kind=$1
+  _my_vcs_cache_path "$kind" "$2" || return
+  local file=$REPLY tmp="$REPLY.$$"
+  shift 2
+  _my_vcs_cache_payload "$kind" "$@"
+  [[ ${_my_vcs_last_cache[$kind]} == "$file:$REPLY" ]] && return 0
+
+  command mkdir -p -- "${file:h}" 2>/dev/null || return
+  print -r -- "$REPLY" >| "$tmp" 2>/dev/null &&
+    command mv -f -- "$tmp" "$file" 2>/dev/null &&
+    _my_vcs_last_cache[$kind]="$file:$REPLY"
+}
+
+_my_vcs_load_cache() {
+  local kind=$1 required=$3 cached=_my_${1}_cached_state
+  _my_vcs_cache_path "$kind" "$2" || return 1
+  local file=$REPLY
+  [[ -r $file ]] || return 1
+
+  unset "$cached"
+  source "$file" 2>/dev/null || return 1
+  local -A cache=( "${(@kvP)cached}" )
+  [[ -n ${cache[$required]} ]] || return 1
+  set -A "_my_${kind}_state" "${(@kv)cache}" stale 1 probed_pwd "$PWD"
+  _my_vcs_cache_payload "$kind" "${(@kv)cache}"
+  _my_vcs_last_cache[$kind]="$file:$REPLY"
 }
 
 _my_vcs_refresh_prompt() {
@@ -1851,7 +1897,6 @@ typeset -g  _my_git_gitstatus_pending=0
 typeset -g  _my_git_gitstatus_pending_pwd=''
 typeset -g  _my_git_gitstatus_pending_git_dir=''
 typeset -g  _my_git_gitstatus_pending_top=''
-typeset -g  _my_git_last_cache_serial=''
 
 # `stale` field is also blanked here — used by the renderer to pick color.
 _my_git_blank() {
@@ -1868,63 +1913,9 @@ _my_git_is_jj_dir() {
   return 1
 }
 
-_my_git_cache_serial() {
-  REPLY="${_my_git_state[label]:-}|${_my_git_state[sha]:-}|${_my_git_state[dirty]:-}|${_my_git_state[ahead]:-0}|${_my_git_state[behind]:-0}"
-}
-
-_my_git_cache_path() {
-  [[ -n $_my_git_last_git_dir ]] || return 1
-  _my_vcs_cache_key "$_my_git_last_git_dir"
-  REPLY="$_MY_VCS_CACHE_DIR/git-$REPLY.zsh"
-}
-
 _my_git_store_cache() {
-  [[ -n ${_my_git_state[label]:-} ]] || return
-  _my_git_cache_serial
-  [[ $REPLY == $_my_git_last_cache_serial ]] && return
-  _my_git_last_cache_serial=$REPLY
-
-  local file
-  _my_git_cache_path || return
-  file=$REPLY
-  command mkdir -p -- "${file:h}" 2>/dev/null || return
-
-  local -A cache=(
-    label  "${_my_git_state[label]:-}"
-    sha    "${_my_git_state[sha]:-}"
-    dirty  "${_my_git_state[dirty]:-}"
-    ahead  "${_my_git_state[ahead]:-0}"
-    behind "${_my_git_state[behind]:-0}"
-  )
-  local -a payload
-  payload=( ${(qqkv)cache} )
-  local tmp="$file.$$"
-  print -r -- "typeset -gA _my_git_cached_state=( ${(j: :)payload} )" >| "$tmp" 2>/dev/null && \
-    command mv -f -- "$tmp" "$file" 2>/dev/null
-}
-
-_my_git_load_cache() {
-  local file
-  _my_git_cache_path || return 1
-  file=$REPLY
-  [[ -r $file ]] || return 1
-
-  typeset -gA _my_git_cached_state=()
-  source "$file" 2>/dev/null || return 1
-  [[ -n ${_my_git_cached_state[label]:-} ]] || return 1
-
-  _my_git_state=(
-    label      "${_my_git_cached_state[label]:-}"
-    sha        "${_my_git_cached_state[sha]:-}"
-    dirty      "${_my_git_cached_state[dirty]:-}"
-    ahead      "${_my_git_cached_state[ahead]:-0}"
-    behind     "${_my_git_cached_state[behind]:-0}"
-    stale      1
-    probed_pwd "$PWD"
-  )
-  _my_git_cache_serial
-  _my_git_last_cache_serial=$REPLY
-  return 0
+  [[ -n ${_my_git_state[label]} ]] || return
+  _my_vcs_store_cache git "$_my_git_last_git_dir" "${(@kv)_my_git_state}"
 }
 
 # One-shot classification per checkout; populates _my_git_meta[$git_dir].
@@ -2221,11 +2212,7 @@ _my_git_precmd() {
   # or refuses the repo.
   local need_label_probe=0
   if [[ -z "${_my_git_state[label]:-}" ]] || [[ "$PWD" != "${_my_git_state[probed_pwd]:-}" ]]; then
-    if _my_git_load_cache; then
-      _my_git_state[probed_pwd]=$PWD
-    else
-      need_label_probe=1
-    fi
+    _my_vcs_load_cache git "$_my_git_last_git_dir" label || need_label_probe=1
   fi
 
   if _my_git_ensure_gitstatus; then
@@ -2368,69 +2355,9 @@ typeset -g POWERLEVEL9K_MY_JJ_VISUAL_IDENTIFIER_EXPANSION=
 typeset -gA _my_jj_state
 typeset -g  _my_jj_async_pwd=''  # PWD at most recent async dispatch
 typeset -g  _my_jj_last_root=''
-typeset -g  _my_jj_last_cache_serial=''
 
 _my_jj_blank() {
   _my_jj_state=( workspace '' change '' bookmarks '' dirty '' conflict '' stale '' probed_pwd '' )
-}
-
-_my_jj_cache_serial() {
-  REPLY="${_my_jj_state[workspace]:-}|${_my_jj_state[change]:-}|${_my_jj_state[bookmarks]:-}|${_my_jj_state[dirty]:-}|${_my_jj_state[conflict]:-}"
-}
-
-_my_jj_cache_path() {
-  [[ -n $_my_jj_last_root ]] || return 1
-  _my_vcs_cache_key "$_my_jj_last_root"
-  REPLY="$_MY_VCS_CACHE_DIR/jj-$REPLY.zsh"
-}
-
-_my_jj_store_cache() {
-  [[ -n ${_my_jj_state[change]:-} ]] || return
-  _my_jj_cache_serial
-  [[ $REPLY == $_my_jj_last_cache_serial ]] && return
-  _my_jj_last_cache_serial=$REPLY
-
-  local file
-  _my_jj_cache_path || return
-  file=$REPLY
-  command mkdir -p -- "${file:h}" 2>/dev/null || return
-
-  local -A cache=(
-    workspace "${_my_jj_state[workspace]:-}"
-    change    "${_my_jj_state[change]:-}"
-    bookmarks "${_my_jj_state[bookmarks]:-}"
-    dirty     "${_my_jj_state[dirty]:-}"
-    conflict  "${_my_jj_state[conflict]:-}"
-  )
-  local -a payload
-  payload=( ${(qqkv)cache} )
-  local tmp="$file.$$"
-  print -r -- "typeset -gA _my_jj_cached_state=( ${(j: :)payload} )" >| "$tmp" 2>/dev/null && \
-    command mv -f -- "$tmp" "$file" 2>/dev/null
-}
-
-_my_jj_load_cache() {
-  local file
-  _my_jj_cache_path || return 1
-  file=$REPLY
-  [[ -r $file ]] || return 1
-
-  typeset -gA _my_jj_cached_state=()
-  source "$file" 2>/dev/null || return 1
-  [[ -n ${_my_jj_cached_state[change]:-} ]] || return 1
-
-  _my_jj_state=(
-    workspace  "${_my_jj_cached_state[workspace]:-}"
-    change     "${_my_jj_cached_state[change]:-}"
-    bookmarks  "${_my_jj_cached_state[bookmarks]:-}"
-    dirty      "${_my_jj_cached_state[dirty]:-}"
-    conflict   "${_my_jj_cached_state[conflict]:-}"
-    stale      1
-    probed_pwd "$PWD"
-  )
-  _my_jj_cache_serial
-  _my_jj_last_cache_serial=$REPLY
-  return 0
 }
 
 # Parse the newline-delimited output of `_my_jj_async` into `_my_jj_state`.
@@ -2471,7 +2398,7 @@ _my_jj_apply_output() {
       stale      ''
       probed_pwd "$expected_pwd"
     )
-    _my_jj_store_cache
+    _my_vcs_store_cache jj "$_my_jj_last_root" "${(@kv)_my_jj_state}"
   else
     _my_jj_blank
   fi
@@ -2541,7 +2468,7 @@ _my_jj_precmd() {
   # Avoid empty prompts on first visit. Prefer stale cache; if absent, run one
   # synchronous jj template subprocess and cache the result for future shells.
   if [[ -z "${_my_jj_state[change]:-}" ]] || [[ "$PWD" != "${_my_jj_state[probed_pwd]:-}" ]]; then
-    if _my_jj_load_cache; then
+    if _my_vcs_load_cache jj "$_my_jj_last_root" change; then
       _my_jj_dispatch_async
     else
       _my_jj_apply_output "$(_my_jj_async "$PWD")" "$PWD"
