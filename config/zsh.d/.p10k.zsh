@@ -1909,16 +1909,12 @@ typeset -g POWERLEVEL9K_MY_GIT_USE_GITSTATUS=${POWERLEVEL9K_MY_GIT_USE_GITSTATUS
 typeset -g POWERLEVEL9K_MY_GIT_VISUAL_IDENTIFIER_EXPANSION=
 
 typeset -gA _my_git_state                 # current display incl. `stale`
-typeset -gA _my_git_meta                  # per-absolute-gitdir metadata cache
-typeset -g  _my_git_last_pwd=''
 typeset -g  _my_git_last_git_dir=''
-typeset -g  _my_git_last_common_dir=''
-typeset -g  _my_git_last_top=''
+typeset -g  _my_git_worktree_name=''
+typeset -g  _my_git_is_bare=''
 typeset -g  _my_git_gitstatus_started=0
 typeset -g  _my_git_gitstatus_pending=0
-typeset -g  _my_git_gitstatus_pending_pwd=''
 typeset -g  _my_git_gitstatus_pending_git_dir=''
-typeset -g  _my_git_gitstatus_pending_top=''
 
 # `stale` field is also blanked here — used by the renderer to pick color.
 _my_git_blank() {
@@ -1930,67 +1926,40 @@ _my_git_store_cache() {
   _my_vcs_store_cache git "$_my_git_last_git_dir" "${(@kv)_my_git_state}"
 }
 
-# One-shot classification per checkout; populates _my_git_meta[$git_dir].
 _my_git_classify_repo() {
-  local out git_dir common_dir top is_worktree=0 worktree_name=''
-  out=$(command git rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel 2>/dev/null)
-  if (( $? )); then
-    out=$(command git rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null) || return 1
+  local out
+  _my_git_last_git_dir=''
+  _my_git_worktree_name=''
+  out=$(command git rev-parse --path-format=absolute --git-dir --git-common-dir \
+    --is-bare-repository --is-inside-work-tree 2>/dev/null) || return 1
+
+  local -a info=( "${(@f)out}" )
+  local git_dir=$info[1] common_dir=$info[2]
+  _my_git_is_bare=$info[3]
+  if [[ $_my_git_is_bare == true ]]; then
+    # Only the bare root itself gets the worktree-root icon.
+    [[ $git_dir == "$common_dir" && $git_dir != */.git ]] || return 1
+  else
+    [[ $info[4] == true ]] || return 1
+    if [[ $git_dir != "$common_dir" && $git_dir == */worktrees/* ]]; then
+      _my_git_worktree_name=${git_dir:t}
+    fi
   fi
-
-  local -a rev_parse=(${(@f)out})
-  (( $#rev_parse >= 2 )) || return 1
-  git_dir=$rev_parse[1]
-  common_dir=$rev_parse[2]
-  top=${rev_parse[3]:-${PWD:A}}
-
-  if [[ $git_dir != $common_dir && $git_dir == */worktrees/* ]]; then
-    is_worktree=1
-    worktree_name=${git_dir##*/worktrees/}
-    worktree_name=${worktree_name%/}
-  fi
-
-  _my_git_meta[$git_dir]="common_dir=$common_dir|top=$top|is_worktree=$is_worktree|worktree_name=$worktree_name"
   _my_git_last_git_dir=$git_dir
-  _my_git_last_common_dir=$common_dir
-  _my_git_last_top=$top
-  return 0
 }
 
-# Sync label-only probe. Runs in the foreground shell. Cheap and only used
-# when no cached label is available; dirty/ahead/behind are left to gitstatusd
-# or the async refresh.
-_my_git_sync_label_probe() {
-  # Worktree-root: bare repo whose gitdir == its own common dir.
-  if [[ "$(command git rev-parse --is-bare-repository 2>/dev/null)" == "true" ]]; then
-    if [[ -n $_my_git_last_git_dir && $_my_git_last_git_dir == $_my_git_last_common_dir && $_my_git_last_git_dir != */.git ]]; then
-      _my_git_state=( label "$POWERLEVEL9K_MY_GIT_WORKTREE_ROOT_ICON" sha '' dirty '' ahead 0 behind 0 stale 1 probed_pwd "$PWD" )
-      return 0
-    fi
-    _my_git_blank
-    return 1
+# The foreground probe and the fallback worker must agree on the label.
+_my_git_read_head() {
+  if [[ $_my_git_is_bare == true ]]; then
+    reply=( "$POWERLEVEL9K_MY_GIT_WORKTREE_ROOT_ICON" '' )
+    return
   fi
 
-  command git rev-parse --show-toplevel >/dev/null 2>&1 || { _my_git_blank; return 1; }
-
-  local label branch sha
+  local branch sha
   sha=$(command git rev-parse --short HEAD 2>/dev/null)
   branch=$(command git symbolic-ref --short HEAD 2>/dev/null)
-  if [[ -n $branch ]]; then
-    local meta=${_my_git_meta[$_my_git_last_git_dir]:-}
-    local is_worktree=0 worktree_name=''
-    [[ $meta == *is_worktree=1* ]] && is_worktree=1
-    if (( is_worktree )); then
-      worktree_name=${${meta#*worktree_name=}%%|*}
-      label=$worktree_name
-    else
-      label=$branch
-    fi
-  else
-    label='detached'
-  fi
-  _my_git_state=( label "$label" sha "$sha" dirty '' ahead 0 behind 0 stale 1 probed_pwd "$PWD" )
-  return 0
+  [[ -n $branch ]] && branch=${_my_git_worktree_name:-$branch}
+  reply=( "${branch:-detached}" "$sha" )
 }
 
 _my_git_ensure_gitstatus() {
@@ -2018,21 +1987,10 @@ _my_git_ensure_gitstatus() {
 }
 
 _my_git_apply_gitstatus() {
-  local git_dir=$1 pwd=$2
-  local meta=${_my_git_meta[$git_dir]:-}
-  local is_worktree=0 worktree_name=''
-  [[ $meta == *is_worktree=1* ]] && is_worktree=1
-  (( is_worktree )) && worktree_name=${${meta#*worktree_name=}%%|*}
-
-  local label sha=${VCS_STATUS_COMMIT[1,7]:-}
-  if (( is_worktree )) && [[ -n $worktree_name ]]; then
-    label=$worktree_name
-  elif [[ -n ${VCS_STATUS_LOCAL_BRANCH:-} ]]; then
-    label=$VCS_STATUS_LOCAL_BRANCH
-  elif [[ -n ${VCS_STATUS_COMMIT:-} ]]; then
-    label='detached'
-  else
-    label='(no commits)'
+  local label=${_my_git_worktree_name:-$VCS_STATUS_LOCAL_BRANCH}
+  local sha=${VCS_STATUS_COMMIT[1,7]:-}
+  if [[ -z $label ]]; then
+    if [[ -n $sha ]]; then label='detached'; else label='(no commits)'; fi
   fi
 
   local dirty=
@@ -2045,24 +2003,19 @@ _my_git_apply_gitstatus() {
     ahead      "${VCS_STATUS_COMMITS_AHEAD:-0}"
     behind     "${VCS_STATUS_COMMITS_BEHIND:-0}"
     stale      ''
-    probed_pwd "$pwd"
+    probed_pwd "$PWD"
   )
   _my_git_store_cache
 }
 
 _my_git_gitstatus_callback() {
-  local pending_pwd=$_my_git_gitstatus_pending_pwd
   local pending_git_dir=$_my_git_gitstatus_pending_git_dir
-  local pending_top=$_my_git_gitstatus_pending_top
   _my_git_gitstatus_pending=0
-  _my_git_gitstatus_pending_pwd=''
   _my_git_gitstatus_pending_git_dir=''
-  _my_git_gitstatus_pending_top=''
-
-  [[ $pending_top == $_my_git_last_top ]] || return
+  [[ $pending_git_dir == "$_my_git_last_git_dir" ]] || return
 
   if [[ ${VCS_STATUS_RESULT:-} == ok-async ]]; then
-    _my_git_apply_gitstatus "$pending_git_dir" "$pending_pwd"
+    _my_git_apply_gitstatus
     _my_vcs_refresh_prompt
   elif [[ ${VCS_STATUS_RESULT:-} == norepo-async ]]; then
     _my_git_dispatch_async
@@ -2076,47 +2029,13 @@ _my_git_async() {
   cd -q -- "$pwd" 2>/dev/null || return
   print -r -- "pwd=$pwd"
 
-  local out git_dir common_dir top
-  out=$(command git rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel 2>/dev/null)
-  if (( $? )); then
-    out=$(command git rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null) || { print -r -- 'ok=0'; return; }
-  fi
-  local -a rev_parse=(${(@f)out})
-  (( $#rev_parse >= 2 )) || { print -r -- 'ok=0'; return; }
-  git_dir=$rev_parse[1]
-  common_dir=$rev_parse[2]
-  top=${rev_parse[3]:-${PWD:A}}
-
-  # Worktree-root: bare repo whose gitdir == its own common dir.
-  if [[ "$(command git rev-parse --is-bare-repository 2>/dev/null)" == "true" ]]; then
-    if [[ -n $git_dir && $git_dir == $common_dir && $git_dir != */.git ]]; then
-      print -r -- 'ok=1'
-      print -r -- "label=$POWERLEVEL9K_MY_GIT_WORKTREE_ROOT_ICON"
-      print -r -- 'sha='
-      print -r -- 'dirty='
-      print -r -- 'ahead=0'
-      print -r -- 'behind=0'
-    else
-      print -r -- 'ok=0'
-    fi
-    return
-  fi
-
-  command git rev-parse --show-toplevel >/dev/null 2>&1 || { print -r -- 'ok=0'; return; }
-
-  local label branch sha
-  sha=$(command git rev-parse --short HEAD 2>/dev/null)
-  branch=$(command git symbolic-ref --short HEAD 2>/dev/null)
-  if [[ -n $branch ]]; then
-    if [[ $git_dir != $common_dir && $git_dir == */worktrees/* ]]; then
-      label=${git_dir##*/worktrees/}
-      label=${label%/}
-    else
-      label=$branch
-    fi
-  else
-    label='detached'
-  fi
+  _my_git_classify_repo || { print -r -- 'ok=0'; return; }
+  local -a reply
+  _my_git_read_head
+  print -r -- 'ok=1'
+  print -r -- "label=$reply[1]"
+  print -r -- "sha=$reply[2]"
+  [[ $_my_git_is_bare == true ]] && return 0
 
   local dirty=
   if command git rev-parse --verify HEAD >/dev/null 2>&1; then
@@ -2134,9 +2053,6 @@ _my_git_async() {
     behind=${counts##*$'\t'}
   fi
 
-  print -r -- 'ok=1'
-  print -r -- "label=$label"
-  print -r -- "sha=$sha"
   print -r -- "dirty=$dirty"
   print -r -- "ahead=$ahead"
   print -r -- "behind=$behind"
@@ -2173,29 +2089,25 @@ _my_git_apply_output() {
 }
 
 _my_git_dispatch_async() {
-  [[ -n ${_my_git_state[label]:-} ]] || _my_git_sync_label_probe
+  if [[ -z ${_my_git_state[label]} ]]; then
+    local -a reply
+    _my_git_read_head
+    _my_git_state[label]=$reply[1]
+    _my_git_state[sha]=$reply[2]
+    _my_git_state[probed_pwd]=$PWD
+  fi
   _my_git_state[stale]=1
-  _my_git_state[probed_pwd]=$PWD
   _my_vcs_dispatch_async git
 }
 
 _my_git_precmd() {
-  # Re-classify only when PWD changes.
-  if [[ "$PWD" != "$_my_git_last_pwd" ]]; then
-    _my_git_last_pwd=$PWD
+  if [[ $PWD != "${_my_git_state[probed_pwd]}" || -z ${_my_git_state[label]} ]]; then
     if ! _my_git_classify_repo; then
       _my_git_blank
       return
     fi
-  fi
-
-  # On first visit/new shell, prefer cached data (shown stale) over blocking.
-  # If no cache exists, give gitstatusd the first chance to populate the full
-  # state; only fall back to a foreground label probe if gitstatusd times out
-  # or refuses the repo.
-  local need_label_probe=0
-  if [[ -z "${_my_git_state[label]:-}" ]] || [[ "$PWD" != "${_my_git_state[probed_pwd]:-}" ]]; then
-    _my_vcs_load_cache git "$_my_git_last_git_dir" label || need_label_probe=1
+    # On a cache miss, let gitstatusd answer before probing HEAD ourselves.
+    _my_vcs_load_cache git "$_my_git_last_git_dir" label || _my_git_blank
   fi
 
   if _my_git_ensure_gitstatus; then
@@ -2210,19 +2122,12 @@ _my_git_precmd() {
     if gitstatus_query_my_git_ -d "$PWD" -t 0.005 -c _my_git_gitstatus_callback MY_GIT 2>/dev/null; then
       case ${VCS_STATUS_RESULT:-} in
         ok-sync)
-          _my_git_apply_gitstatus "$_my_git_last_git_dir" "$PWD"
+          _my_git_apply_gitstatus
           return
         ;;
         tout)
-          if (( need_label_probe )); then
-            _my_git_sync_label_probe
-            _my_git_state[probed_pwd]=$PWD
-          fi
           _my_git_gitstatus_pending=1
-          _my_git_gitstatus_pending_pwd=$PWD
           _my_git_gitstatus_pending_git_dir=$_my_git_last_git_dir
-          _my_git_gitstatus_pending_top=$_my_git_last_top
-          _my_git_state[stale]=1
           _my_git_dispatch_async
           _my_vcs_schedule_poll
           return
@@ -2235,10 +2140,6 @@ _my_git_precmd() {
     fi
   fi
 
-  if (( need_label_probe )); then
-    _my_git_sync_label_probe
-    _my_git_state[probed_pwd]=$PWD
-  fi
   _my_git_dispatch_async
 }
 
@@ -2457,8 +2358,7 @@ instant_prompt_my_jj() {
 _my_vcs_precmd() {
   if _my_jj_find_root "$PWD"; then
     _my_jj_last_root=$REPLY
-    _my_git_last_pwd=''
-    _my_git_last_top=''
+    _my_git_last_git_dir=''
     _my_git_blank
     _my_jj_precmd
   else
