@@ -1829,6 +1829,29 @@ _my_vcs_p9k_worker_invoke() {
   _p9k_worker_invoke "$id" "$cmd"
 }
 
+_my_vcs_worker_compute() {
+  local kind=$1 pwd=$2 out
+  out=$("_my_${kind}_async" "$pwd")
+  _p9k_worker_reply "_my_vcs_worker_callback $kind ${(qqq)pwd} ${(qqq)out}"
+}
+
+_my_vcs_worker_callback() {
+  local kind=$1 expected_pwd=$2 out=$3
+  [[ $expected_pwd == "$PWD" ]] || return
+  "_my_${kind}_apply_output" "$out" "$expected_pwd" || return
+  reset=2
+}
+
+_my_vcs_dispatch_async() {
+  local kind=$1 out
+  if _my_vcs_p9k_worker_invoke "my_$kind" "_my_vcs_worker_compute $kind ${(qqq)PWD}"; then
+    return
+  fi
+
+  out=$("_my_${kind}_async" "$PWD")
+  "_my_${kind}_apply_output" "$out" "$PWD"
+}
+
 _my_vcs_schedule_poll() {
   (( _my_vcs_poll_scheduled )) && return
   _my_vcs_poll_scheduled=1
@@ -1891,7 +1914,6 @@ typeset -g  _my_git_last_pwd=''
 typeset -g  _my_git_last_git_dir=''
 typeset -g  _my_git_last_common_dir=''
 typeset -g  _my_git_last_top=''
-typeset -g  _my_git_async_pwd=''          # PWD at most recent async dispatch
 typeset -g  _my_git_gitstatus_started=0
 typeset -g  _my_git_gitstatus_pending=0
 typeset -g  _my_git_gitstatus_pending_pwd=''
@@ -1901,16 +1923,6 @@ typeset -g  _my_git_gitstatus_pending_top=''
 # `stale` field is also blanked here — used by the renderer to pick color.
 _my_git_blank() {
   _my_git_state=( label '' sha '' dirty '' ahead 0 behind 0 stale '' probed_pwd '' )
-}
-
-# Walk up from $1 looking for .jj. FS only, no subprocess.
-_my_git_is_jj_dir() {
-  local p=$1
-  while [[ -n $p && $p != / ]]; do
-    [[ -d $p/.jj ]] && return 0
-    p=${p%/*}
-  done
-  return 1
 }
 
 _my_git_store_cache() {
@@ -2130,8 +2142,8 @@ _my_git_async() {
   print -r -- "behind=$behind"
 }
 
-_my_git_apply_async_output() {
-  local out=$1
+_my_git_apply_output() {
+  local out=$1 expected_pwd=$2
   [[ -n $out ]] || return 1
 
   local -A fields=( ok 0 pwd '' label '' sha '' dirty '' ahead 0 behind 0 )
@@ -2141,7 +2153,7 @@ _my_git_apply_async_output() {
     fields[${line%%=*}]=${line#*=}
   done
 
-  [[ ${fields[pwd]} == "$PWD" ]] || return 1
+  [[ ${fields[pwd]} == "$expected_pwd" ]] || return 1
   if [[ ${fields[ok]} != 1 ]]; then
     _my_git_blank
     return 0
@@ -2160,43 +2172,14 @@ _my_git_apply_async_output() {
   return 0
 }
 
-_my_git_worker_compute() {
-  local pwd=$1 out
-  out=$(_my_git_async "$pwd")
-  _p9k_worker_reply "_my_git_worker_callback ${(qqq)pwd} ${(qqq)out}"
-}
-
-_my_git_worker_callback() {
-  local expected_pwd=$1 out=$2
-  [[ $expected_pwd == "$PWD" ]] || return
-  _my_git_apply_async_output "$out" || return
-  reset=2
-}
-
 _my_git_dispatch_async() {
   [[ -n ${_my_git_state[label]:-} ]] || _my_git_sync_label_probe
   _my_git_state[stale]=1
   _my_git_state[probed_pwd]=$PWD
-  _my_git_async_pwd=$PWD
-
-  local out
-  if _my_vcs_p9k_worker_invoke my_git "_my_git_worker_compute ${(qqq)PWD}"; then
-    return
-  fi
-
-  out=$(_my_git_async "$PWD")
-  _my_git_apply_async_output "$out" || return
+  _my_vcs_dispatch_async git
 }
 
 _my_git_precmd() {
-  # jj short-circuit (FS only). We're leaving git territory entirely;
-  # blank the state so we don't show stale data from a previous git repo
-  # in front of a my_jj render.
-  if _my_git_is_jj_dir "$PWD"; then
-    _my_git_blank
-    return
-  fi
-
   # Re-classify only when PWD changes.
   if [[ "$PWD" != "$_my_git_last_pwd" ]]; then
     _my_git_last_pwd=$PWD
@@ -2259,17 +2242,6 @@ _my_git_precmd() {
   _my_git_dispatch_async
 }
 
-_p9k_prompt_my_git_init() {
-  _p9k__async_segments_compute+='_my_git_precmd'
-}
-
-_my_git_init() {
-  _my_git_blank
-  # Pre-populate state before the first real prompt fires. Cached state is
-  # marked stale; otherwise a sync label probe prevents an empty first render.
-  _my_git_precmd
-}
-
 prompt_my_git() {
   local label=${_my_git_state[label]:-}
   [[ -n $label ]] || return
@@ -2315,8 +2287,6 @@ instant_prompt_my_git() {
   prompt_my_git
 }
 
-_my_git_init
-
 ##############################################################################
 # my_jj: custom async jj segment
 #
@@ -2353,7 +2323,6 @@ typeset -g POWERLEVEL9K_MY_JJ_CONFLICT_ICON=${POWERLEVEL9K_MY_JJ_CONFLICT_ICON:-
 typeset -g POWERLEVEL9K_MY_JJ_VISUAL_IDENTIFIER_EXPANSION=
 
 typeset -gA _my_jj_state
-typeset -g  _my_jj_async_pwd=''  # PWD at most recent async dispatch
 typeset -g  _my_jj_last_root=''
 
 _my_jj_blank() {
@@ -2404,11 +2373,11 @@ _my_jj_apply_output() {
   fi
 }
 
-# Walk up looking for .jj. FS only, no subprocess. Echo the root if found.
+# Check on every prompt so jj init takes effect without a directory change.
 _my_jj_find_root() {
   local p=$1
   while [[ -n $p && $p != / ]]; do
-    [[ -d $p/.jj ]] && { echo "$p"; return 0; }
+    [[ -d $p/.jj ]] && { REPLY=$p; return 0; }
     p=${p%/*}
   done
   return 1
@@ -2430,64 +2399,19 @@ _my_jj_async() {
   print -r -- "$out"
 }
 
-_my_jj_worker_compute() {
-  local pwd=$1 out
-  out=$(_my_jj_async "$pwd")
-  _p9k_worker_reply "_my_jj_worker_callback ${(qqq)pwd} ${(qqq)out}"
-}
-
-_my_jj_worker_callback() {
-  local expected_pwd=$1 out=$2
-  [[ $expected_pwd == "$PWD" ]] || return
-  _my_jj_apply_output "$out" "$expected_pwd" || return
-  reset=2
-}
-
-_my_jj_dispatch_async() {
-  _my_jj_state[stale]=1
-  _my_jj_state[probed_pwd]=$PWD
-  _my_jj_async_pwd=$PWD
-
-  local out
-  if _my_vcs_p9k_worker_invoke my_jj "_my_jj_worker_compute ${(qqq)PWD}"; then
-    return
-  fi
-
-  out=$(_my_jj_async "$PWD")
-  _my_jj_apply_output "$out" "$PWD" || return
-}
-
 _my_jj_precmd() {
-  local root
-  if ! root=$(_my_jj_find_root "$PWD"); then
-    _my_jj_blank
-    return
-  fi
-  _my_jj_last_root=$root
-
   # Avoid empty prompts on first visit. Prefer stale cache; if absent, run one
   # synchronous jj template subprocess and cache the result for future shells.
   if [[ -z "${_my_jj_state[change]:-}" ]] || [[ "$PWD" != "${_my_jj_state[probed_pwd]:-}" ]]; then
-    if _my_vcs_load_cache jj "$_my_jj_last_root" change; then
-      _my_jj_dispatch_async
-    else
+    if ! _my_vcs_load_cache jj "$_my_jj_last_root" change; then
       _my_jj_apply_output "$(_my_jj_async "$PWD")" "$PWD"
+      return
     fi
-    return
   fi
 
-  # Same PWD, populated state — mark stale and async-refresh.
-  _my_jj_dispatch_async
-}
-
-_p9k_prompt_my_jj_init() {
-  _p9k__async_segments_compute+='_my_jj_precmd'
-}
-
-_my_jj_init() {
-  _my_jj_blank
-  # Pre-populate state before the first prompt fires so it never renders empty.
-  _my_jj_precmd
+  _my_jj_state[stale]=1
+  _my_jj_state[probed_pwd]=$PWD
+  _my_vcs_dispatch_async jj
 }
 
 prompt_my_jj() {
@@ -2530,7 +2454,29 @@ instant_prompt_my_jj() {
   prompt_my_jj
 }
 
-_my_jj_init
+_my_vcs_precmd() {
+  if _my_jj_find_root "$PWD"; then
+    _my_jj_last_root=$REPLY
+    _my_git_last_pwd=''
+    _my_git_last_top=''
+    _my_git_blank
+    _my_jj_precmd
+  else
+    _my_jj_blank
+    _my_git_precmd
+  fi
+}
+
+# Both segments share a single directory walk and only the active one refreshes.
+function _p9k_prompt_my_git_init _p9k_prompt_my_jj_init {
+  (( ${_p9k__async_segments_compute[(I)_my_vcs_precmd]} )) ||
+    _p9k__async_segments_compute+=_my_vcs_precmd
+}
+
+# Populate state before the first real prompt so it never renders empty.
+_my_git_blank
+_my_jj_blank
+_my_vcs_precmd
 
 (( ${#p10k_config_opts} )) && setopt ${p10k_config_opts[@]}
 'builtin' 'unset' 'p10k_config_opts'
