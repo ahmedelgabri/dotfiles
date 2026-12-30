@@ -1824,6 +1824,9 @@ _my_vcs_p9k_worker_invoke() {
   local id=$1 cmd=$2
   (( ${+functions[_p9k_worker_start]} && ${+functions[_p9k_worker_invoke]} )) || return 1
   [[ -o interactive ]] || return 1
+  # Before the first precmd, p10k hasn't created its request table yet.
+  # Keep the initial label or cache until that precmd dispatches the refresh.
+  (( ${+_p9k__worker_request_map} )) || return 0
   _p9k_worker_start 2>/dev/null || return 1
   [[ -n ${_p9k__worker_resp_fd:-} ]] || return 1
   _p9k_worker_invoke "$id" "$cmd"
